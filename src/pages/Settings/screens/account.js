@@ -34,6 +34,7 @@ import { SETTINGS_SCHEMA, resolve } from '../settingsSchema.js'
 import { cssStops } from '../../../ui/components/account/gradient.js'
 import { COLUMN_W } from '../../../ui/components/settings/layoutRows.js'
 import { navEntry } from '../schemaEntries.js'
+import { rememberMyTheme, savedThemeScreen, themeEntries } from '../../../fluxer/fluxerThemes.js'
 
 export const SCREENS = {}
 export const CUSTOM = {}
@@ -1098,6 +1099,7 @@ const settingLabel = (key, ctx) => {
 const pickTheme = (page, id) => {
   const spec = getAvailableThemes()[id]
   if (!spec) return
+  rememberMyTheme(id) // FLUXER
   selectThemeById(id)
   const changes = themeLayoutChanges(spec.layout, settings.all())
   if (!changes || !page.openConfirm) return
@@ -1192,6 +1194,8 @@ const swatchStops = (swatch) => {
   return four.length && four.every((c) => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) ? four : null
 }
 
+SCREENS.fluxerSavedTheme = savedThemeScreen // FLUXER
+
 SCREENS.themes = {
   clean: true,
   title: () => $L('Theme'),
@@ -1203,7 +1207,8 @@ SCREENS.themes = {
     const restore = hasLayoutSnapshot()
       ? [navEntry('theme-layout-restore', $L('Restore my previous layout'), '', 'restore', { trail: 'none', press: (pg) => restoreThemeLayout().then(() => pg.refresh()) })]
       : []
-    return restore.concat(
+    return themeEntries(page).concat(
+      restore,
       themeCards(
         Object.values(getAvailableThemes()).map((theme) => ({
           sid: 'theme-card-' + theme.id,

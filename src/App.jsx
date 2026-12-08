@@ -51,7 +51,9 @@ import { setupPlatformLifecycle } from './services/video.js'
 import { recheckAccess } from './state/shell/access.js'
 import { afterHomeReady } from './utils/homeReady.js'
 import { isKidsMode } from './utils/kidsMode.js'
-import { copiesOf, hasMergedCopies, mergesLibraries, rememberOpenedCopies } from './utils/mergedCopies.js'
+import { copiesOf, hasMergedCopies, mergesLibraries, rememberOpenedCopies, withoutCopies } from './utils/mergedCopies.js'
+import { detailsData } from './state/libraryRoutes.js'
+import { withoutSameFiles } from './fluxer/fluxerTwins.js'
 import { findEveryCopy } from './services/mergedTitleReads.js'
 import { hasCompanions as hasMultipleServers } from './fluxer/fluxerCompanions.js'
 import { signOut as fluxerSignOut } from './fluxer/fluxerLogin.js'
@@ -323,7 +325,10 @@ const Shell = (props) => {
       card = await findEveryCopy(item).catch(() => item)
     }
     if (ticket !== copyTicket || !hasMergedCopies(card)) return ticket === copyTicket
-    const copy = await pickerRef.pick(card)
+    // FLUXER: el mismo archivo en dos servidores no se pregunta.
+    const shown = await withoutSameFiles(card).catch(() => card)
+    if (ticket !== copyTicket) return false
+    const copy = hasMergedCopies(shown) ? await pickerRef.pick(shown) : withoutCopies(shown)
     if (ticket !== copyTicket) return false
     if (!copy) {
       focusActivePage()
@@ -335,7 +340,7 @@ const Shell = (props) => {
     if (copy.Id === item.Id) return true
     // The router opens what this returns in place of the card's own copy.
     copyBypass = true
-    return { path: String(to.path).replace(item.Id, copy.Id), data: to.data, options: to.options }
+    return { path: String(to.path).replace(item.Id, copy.Id), data: { ...to.data, ...detailsData(copy) }, options: to.options }
   }
 
   // Quick Look opens a picked title in a drawer over the screen or drawer it was picked on. A drawer
@@ -430,6 +435,7 @@ const Shell = (props) => {
   startWatcher({
     ready: () => store.authenticated && !shellBusy() && !shell.saver && routePath().indexOf('/player') !== 0,
     reload: () => reloadLibraries(),
+    openThemes: () => router.to('/settings', { initial: 'themes' }),
   })
 
   // Achievements start over on every sign-in, user switch and sign-out.

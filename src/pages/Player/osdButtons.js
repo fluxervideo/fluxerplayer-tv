@@ -4,6 +4,7 @@ import $L from '../../services/i18n.js'
 import { arrange, OSD_BUTTONS, OSD_ORDER_KEY, OSD_HIDDEN_KEY } from '../../utils/buttonLayout.js'
 import { skipBackSeconds, skipForwardSeconds, zoomSettingFromInternal } from '../../utils/playbackTuning.js'
 import { getZoomModeOptions } from '../Settings/settingsOptions.js'
+import { fs } from '../../fluxer/fluxerStrings.js'
 
 const LIVE_RED = '#f44336ff'
 const FAVORITE_PINK = '#cf6679ff'
@@ -117,7 +118,7 @@ export const osdButtons = (f, s) => {
         info,
       ],
       { order, hidden, catalogue: OSD_BUTTONS }
-    ))
+    ), f.canReport ? [{ id: 'fluxerReport', icon: 'fluxer/report', label: fs.reportProblem, action: 'fluxerReport' }] : []) // FLUXER
   }
   return { top, bottom }
 }

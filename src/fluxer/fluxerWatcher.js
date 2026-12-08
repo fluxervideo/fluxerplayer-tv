@@ -3,6 +3,7 @@ import {syncCompanions} from './fluxerCompanions.js';
 import {fluxerShow} from './fluxerCards.js';
 import {hubAcknowledgeNotice, hubMe} from './fluxerHub.js';
 import {refreshHubHome} from './fluxerHubHome.js';
+import {askThemeOnce} from './fluxerThemes.js';
 import {loadSeen, noticesFor, saveSeen} from './fluxerNotices.js';
 
 const FIRST = 8000;
@@ -12,7 +13,7 @@ const RETRY = 60 * 1000;
 let timer = null;
 
 /** `ready` dice si ahora se puede enseñar algo; `reload` vuelve a leer las bibliotecas. */
-export const startWatcher = ({ready, reload}) => {
+export const startWatcher = ({ready, reload, openThemes}) => {
 	clearTimeout(timer);
 	const check = async () => {
 		let next = EVERY;
@@ -28,6 +29,7 @@ export const startWatcher = ({ready, reload}) => {
 				} else if (!ready()) {
 					next = RETRY;
 				} else {
+					await askThemeOnce(openThemes);
 					const seen = await loadSeen();
 					noticesFor(me, seen).forEach((notice) => fluxerShow({
 						kind: 'card',

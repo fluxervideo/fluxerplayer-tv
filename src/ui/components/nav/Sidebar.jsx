@@ -13,6 +13,7 @@ import { navBack } from './navBack.js'
 import { focusScroll } from './focusScroll.js'
 import SidebarRow from './SidebarRow.jsx'
 import SidebarMusicCard, { sidebarMusicHeight, CARD_KEYS } from '../music/SidebarMusicCard.jsx'
+import { planLine } from '../../../fluxer/fluxerPlan.js'
 import * as audioPlayer from '../../../state/audioPlayer.js'
 
 // The classic sidebar: a 78px rail of icons down the left edge that opens to 280px with labels
@@ -54,6 +55,8 @@ export default function Sidebar(props) {
   const musicOn = () => audioPlayer.audio.active
   const rowNodes = {}
   let userNode
+  // FLUXER: el plan, bajo el nombre.
+  const plan = planLine(() => store.userId, open)
   const slideMs = highMs(250)
   const turnMs = highMs(200)
 
@@ -356,7 +359,7 @@ export default function Sidebar(props) {
             fontFamily={fontFor(userName(), 'medium')}
             fontSize={20}
             x={79}
-            y={32 + faceDy(20, true)}
+            y={(plan() ? 20 : 32) + faceDy(20, true)}
             lineHeight={1}
             maxWidth={166}
             maxLines={1}
@@ -365,6 +368,20 @@ export default function Sidebar(props) {
             transition={{ color: { duration: fx }, alpha: { duration: 150 } }}
           >
             {userName()}
+          </text>
+          <text
+            fontFamily={fontFor(plan(), 'medium')}
+            fontSize={15}
+            x={79}
+            y={45}
+            lineHeight={18}
+            maxWidth={166}
+            maxLines={1}
+            color={userFocused() ? t().navFocusInk : t().navItem}
+            alpha={open() && plan() ? 0.8 : 0}
+            transition={{ alpha: { duration: 150 } }}
+          >
+            {plan() || ' '}
           </text>
         </view>
         <view y={116} width={280} height={navClipH()} clipping>
@@ -394,6 +411,9 @@ export default function Sidebar(props) {
             </view>
           </view>
         </view>
+        <text x={railW() / 2} y={1056} mountX={0.5} fontFamily={uiFont('medium')} fontSize={14} lineHeight={18} color="#ffffff80" alpha={open() ? 1 : 0} transition={{ x: grow, alpha: { duration: 150 } }}>
+          {`FluxerPlayer ${process.env.REACT_APP_VERSION || ''}`}
+        </text>
         <view x={railW() / 2} alpha={open() ? 1 : 0} transition={{ x: grow, alpha: { duration: 150 } }}>
           <For each={clockGlow()}>
             {(g) => (
@@ -402,7 +422,7 @@ export default function Sidebar(props) {
                 fontFamily={uiFont('medium')}
                 fontSize={18}
                 x={g.x}
-                y={1027.5 + faceDy(18) + g.y}
+                y={1021 + faceDy(18) + g.y}
                 mountX={0.5}
                 lineHeight={33}
                 color={g.color}
@@ -417,7 +437,7 @@ export default function Sidebar(props) {
           fontFamily={uiFont('medium')}
           fontSize={18}
           x={railW() / 2}
-          y={1027.5 + faceDy(18)}
+          y={1021 + faceDy(18)}
           mountX={0.5}
           lineHeight={33}
           color={clockColor()}

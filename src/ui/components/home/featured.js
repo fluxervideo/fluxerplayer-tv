@@ -20,7 +20,7 @@ import { fluxerTrendingBarItems } from '../../../fluxer/fluxerTrending.js'
 import { resolveOverlayColor } from '../../../theme/overlayColors.js'
 
 const POOL_SIZE = 40
-const FIELDS = 'PrimaryImageAspectRatio,Overview,Genres,ProviderIds,RemoteTrailers,OfficialRating,ChildCount,Taglines,DateCreated,DateLastMediaAdded,PremiereDate'
+const FIELDS = 'PrimaryImageAspectRatio,ProductionYear,CommunityRating,Overview,Genres,ProviderIds,RemoteTrailers,OfficialRating,ChildCount,Taglines,DateCreated,DateLastMediaAdded,PremiereDate'
 const INCLUDE_TYPES = { movies: 'Movie', tv: 'Series' }
 
 // The info box takes the overlay color at three quarters of its opacity.

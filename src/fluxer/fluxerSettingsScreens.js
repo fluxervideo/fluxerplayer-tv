@@ -6,6 +6,7 @@ import * as settings from '../state/settings.js';
 import {buttonsBlock, spinnerBlock} from '../ui/components/settings/blocks.js';
 import {navEntry, toggleEntry} from '../pages/Settings/schemaEntries.js';
 import {appRequest, hubMe} from './fluxerHub.js';
+import {DAY, dateOf, planState} from './fluxerPlan.js';
 import {openPortal, showQr} from './fluxerPortal.js';
 import {measureDownload, measureLatency} from './fluxerSpeedTest.js';
 import {fs} from './fluxerStrings.js';
@@ -13,7 +14,6 @@ import {fs} from './fluxerStrings.js';
 export const SCREENS = {};
 export const CUSTOM = {};
 
-const DAY = 24 * 60 * 60 * 1000;
 const TOP_UP_DAYS = 9;
 const CHECK_EVERY = 30000;
 const SUPPORT_AFTER = 10 * 60 * 1000;
@@ -22,10 +22,6 @@ const section = (k, text) => ({type: 'section', k: `fl-${k}`, text});
 const text = (k, value, style) => ({type: 'text', k: `fl-${k}`, text: value, style});
 const info = (sid, title, sub, icon) => ({type: 'card', sid: `fl-${sid}`, title, sub, subTone: 'caption', icon, iconStyle: 'tile', trail: 'empty'});
 const nav = (sid, title, sub, icon, press) => navEntry(`fl-${sid}`, title, sub, icon, {press});
-const dateOf = (value) => {
-	const date = value ? new Date(value) : null;
-	return date && !isNaN(date.getTime()) ? date : null;
-};
 const shortDate = (date) => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 const mbps = (v) => (typeof v === 'number' ? `${v.toFixed(v < 10 ? 1 : 0)} Mbps` : '—');
 
@@ -34,15 +30,9 @@ const mbps = (v) => (typeof v === 'number' ? `${v.toFixed(v < 10 ? 1 : 0)} Mbps`
 const planEntries = (me) => {
 	const plan = me.plan || {};
 	const customer = me.customer || {};
-	// Los planes indefinidos llevan una fecha muy lejana.
-	const end = dateOf(plan.ends_at);
-	const ends = end && end - Date.now() < 3650 * DAY ? end : null;
-	const days = ends ? Math.ceil((ends - Date.now()) / DAY) : null;
-	const alone = plan.auto_renew === true && plan.balance_covers_next_renewal === true;
 	const price = Number(plan.next_renewal_price) || 0;
 	const balance = customer.balance === null || customer.balance === undefined ? null : Number(customer.balance);
-	const active = plan.status === 'active';
-	const status = !active ? plan.status_label || fs.noPlan : days !== null && days <= 7 && !alone ? fs.subscriptionEndsInDays(days) : fs.subscriptionActive;
+	const {active, ends, days, status} = planState(plan);
 	const line = [
 		status,
 		ends && (plan.auto_renew ? fs.renewsOn(shortDate(ends)) : fs.endsOn(shortDate(ends))),

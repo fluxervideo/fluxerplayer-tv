@@ -6,6 +6,7 @@ import { serverTags } from '../../services/connectionPool.js'
 import { getActiveServer } from '../../services/multiServerManager.js'
 import { hasCompanions as hasMultipleServers } from '../../fluxer/fluxerCompanions.js'
 import { COPIES_KEY, copiesOf, mergesLibraries, openedCopiesOf, rememberOpenedCopies, titleMatchKeys } from '../../utils/mergedCopies.js'
+import { withoutSameFiles } from '../../fluxer/fluxerTwins.js'
 import { isSeerrOnlyItem } from '../../utils/seerrTarget.js'
 
 // { card, self } for the picker, `card` carrying every copy and `self` the one open, or null. `alive()` says whether
@@ -26,7 +27,10 @@ export const loadServerCopies = async (item, card, settings, alive) => {
     if (found.length) rememberOpenedCopies(have.concat(found))
     const copies = openedCopiesOf(self._serverId, self.Id)
     if (new Set(copies.map((copy) => copy._serverId)).size < 2) return null
-    return { card: { ...copies[0], [COPIES_KEY]: copies.slice(1) }, self }
+    // FLUXER: el mismo archivo en dos servidores es una sola copia.
+    const shown = await withoutSameFiles({ ...copies[0], [COPIES_KEY]: copies.slice(1) })
+    if (!alive() || copiesOf(shown).length < 2) return null
+    return { card: shown, self }
   } catch (e) {
     return null
   }

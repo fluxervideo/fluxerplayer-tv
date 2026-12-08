@@ -123,6 +123,9 @@ import { holdSeekSeconds, holdStep } from '../../ui/components/music/heldSeek.js
 import { createSubtitleSync } from './subtitleSync.js'
 import { siloCanSyncKey } from '../../services/siloSubtitleSync.js'
 
+import { fluxerShow } from '../../fluxer/fluxerCards.js'
+import { twinToPlay } from '../../fluxer/fluxerTwins.js'
+
 // A title from another server plays, and is marked, through that server.
 const apiOf = (item) => getApiForItem(item) || api
 
@@ -278,6 +281,9 @@ export default function Player(props) {
     // Cinema Mode's trailers lead the queue Details hands over.
     prerolls: Number(props.prerolls) || 0,
     // Details' picks belong to the feature, which can come after Cinema Mode's trailers.
+    // FLUXER: el servidor de cada título, cuando no es el de la ruta, y de qué título es copia.
+    servers: {},
+    twinned: {},
     featureId: Array.isArray(props.queue) && Number(props.prerolls) > 0 ? props.queue[Number(props.prerolls)] : props.id,
     featurePicks: {
       audioStreamIndex: pick(props.audioStreamIndex),
@@ -383,6 +389,7 @@ export default function Player(props) {
         inParty: s.inParty,
         recordable: s.recordable,
         recordMark: s.recordMark,
+        canReport: !!s.osdHead && !s.preroll, // FLUXER
       },
       settings.all() || {}
     )
@@ -442,12 +449,37 @@ export default function Player(props) {
     my.featurePicks = { mediaSourceId: picks.mediaSourceId, pinVersion: picks.pinVersion }
     return picks
   }
+  // FLUXER:
+  const serverFor = (id) => (id in my.servers ? my.servers[id] : props.server)
+  // Un episodio de la misma serie está en el servidor del que suena.
+  const followServer = (id) => {
+    if (my.twinned[s.itemId]) my.servers[id] = my.servers[s.itemId]
+  }
   // picks are the tracks and version Details chose, for the feature only. startTicks null starts where
   // the item was left, unless the route said not to resume.
   async function start(itemId, startTicks, picks = {}) {
     // playback.js holds one session, so music playing behind has to report its stop first.
     stopAudio()
     const mine = ++my.startGen
+    // FLUXER: la copia de un acompañante, si es el mismo archivo.
+    if (!(itemId in my.servers) && !props.live && !party.isInGroup() && !(my.list.length > 1 && my.listPos < my.prerolls)) {
+      s.error = ''
+      s.buffering = true
+      s.loading = true
+      const twin = await twinToPlay(itemId, props.server, picks)
+      if (mine !== my.startGen || gone) return
+      my.servers[itemId] = props.server
+      if (twin) {
+        my.servers[twin.id] = twin.server
+        my.twinned[twin.id] = itemId
+        if (my.list[my.listPos] === itemId) my.list[my.listPos] = twin.id
+        if (my.featureId === itemId) my.featureId = twin.id
+        my.featurePicks = { mediaSourceId: undefined, pinVersion: false }
+        if (startTicks == null && props.resume !== false && twin.position) startTicks = applyResumeRewind(twin.position, settings.all())
+        picks = twin.picks
+        itemId = twin.id
+      }
+    }
     my.audioAsk = null
     my.pinVersion = !!picks.pinVersion
     s.error = ''
@@ -499,8 +531,9 @@ export default function Player(props) {
     const tizen = getPlatform() === 'tizen'
     const PM = playback.PlayMethod
     try {
-      const read = await apiOf(props.server).getItem(itemId)
-      const item = props.server ? { ...read, ...props.server } : read
+      const from = serverFor(itemId)
+      const read = await apiOf(from).getItem(itemId)
+      const item = from ? { ...read, ...from } : read
       if (mine !== my.startGen || gone) return
       if (my.list.length > 1 && my.listPos < my.prerolls) item._preroll = true
       my.item = item
@@ -1049,7 +1082,8 @@ export default function Player(props) {
     if (s.isLive || !item) return null
     if (my.list.length > 1) {
       const id = my.list[my.listPos + step]
-      return id ? apiOf(item).getItem(id).then((it) => (props.server ? { ...it, ...props.server } : it)).catch(() => null) : null
+      const from = serverFor(id)
+      return id ? apiOf(from).getItem(id).then((it) => (from ? { ...it, ...from } : it)).catch(() => null) : null
     }
     return item.Type === 'Episode' ? playback.getNextEpisode(item, step) : null
   }
@@ -2019,7 +2053,7 @@ export default function Player(props) {
     else if (kind === 'queue') {
       const byId = {}
       props.queueItems.forEach((x) => x && (byId[x.Id] = x))
-      refs.queue.open(my.list.map((id) => byId[id] || { Id: id }), my.listPos)
+      refs.queue.open(my.list.map((id) => byId[id] || (byId[my.twinned[id]] ? { ...byId[my.twinned[id]], Id: id } : { Id: id })), my.listPos)
     }
     else if (kind === 'info') fillInfo()
     else if (kind === 'chapters') openChapters()
@@ -2300,6 +2334,7 @@ export default function Player(props) {
     const pos = at == null ? my.list.indexOf(ep.Id) : at
     my.consecutive = 0
     await stopSession()
+    if (pos < 0) followServer(ep.Id)
     if (pos >= 0) my.listPos = pos
     else {
       my.list = [ep.Id]
@@ -2449,9 +2484,17 @@ export default function Player(props) {
     }
   }
 
+  // FLUXER: se para mientras se escribe y sigue al cerrar.
+  function reportProblem() {
+    if (!my.item) return
+    const going = !s.paused
+    if (going) engine.pause()
+    fluxerShow({ kind: 'report', item: my.item, onClose: () => !gone && going && s.paused && togglePlay() })
+  }
   function onOsdAction(action) {
     bumpOsd()
     if (action === 'playPause') togglePlay()
+    else if (action === 'fluxerReport') reportProblem()
     else if (action === 'rewind') {
       dropScrub()
       seekBy(-skipBackSeconds(settings.all()))
@@ -2726,6 +2769,7 @@ export default function Player(props) {
     if (!item) return
     await stopSession(finished)
     if (my.list.length > 1) my.listPos += step
+    else followServer(item.Id)
     my.cues = null
     s.cue = ''
     await start(item.Id, 0, featureStart(item.Id))
