@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer TV
 
+## 1.6.0-beta.8 — App nueva
+
+- Aplicación nueva, más rápida.
+- Inicio de Fluxer, con las barras Cartelera y Kayrousel.
+- Sagas, Plataformas y Temáticas.
+- Tema Fluxer y temas guardados en tu cuenta.
+- Mi cuenta Fluxer: plan, saldo y test de velocidad.
+- Tipo y calidad en los pósteres, salvapantallas y efecto Sakura.
+
 ## 1.0.0 — Primera versión
 
 - Entrar con la cuenta de Fluxer: código o QR desde el móvil, sin contraseña.
