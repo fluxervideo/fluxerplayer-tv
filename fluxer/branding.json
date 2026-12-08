@@ -1,5 +1,5 @@
 {
-  "_comment": "Marca de FluxerPlayer TV. La aplica fluxer/apply_branding.js antes de compilar; los ficheros de Moonfin no se cambian en git. OJO: tizenPackageId, tizenAppName, tizenWidgetId y webosAppId identifican la app instalada en las teles: cambiarlos obliga a reinstalar en todas.",
+  "_comment": "Marca de FluxerPlayer TV. La aplica fluxer/apply_branding.cjs antes de compilar; los ficheros de Moonfin no se cambian en git. OJO: tizenPackageId, tizenAppName, tizenWidgetId y webosAppId identifican la app instalada en las teles: cambiarlos obliga a reinstalar en todas.",
   "appName": "FluxerPlayer",
   "publisher": "Fluxer",
   "description": "Cliente de Fluxer para Smart TV",

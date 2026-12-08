@@ -13,7 +13,7 @@ permissions:
   contents: write  # publicar en Releases
 
 env:
-  # Las teles buscan la actualización en <url>/v<versión>/ (apply_branding.js).
+  # Las teles buscan la actualización en <url>/v<versión>/ (apply_branding.cjs).
   MOONFIN_OTA_URL: https://github.com/${{ github.repository }}/releases/download
   MOONFIN_OTA_PUBLIC_KEY: fluxer/ota/public.pem
 
@@ -42,11 +42,13 @@ jobs:
           fi
 
       - name: Install dependencies
-        run: npm ci --force
+        run: |
+          npm ci
+          npm install -g @webos-tools/cli@3.2.5
 
       # Marca y versión de FluxerPlayer. Ver fluxer/branding.json y fluxer/version.json.
       - name: Apply FluxerPlayer branding
-        run: node fluxer/apply_branding.js
+        run: node fluxer/apply_branding.cjs
 
       # Solo las etiquetas firman la actualización OTA, con una clave que solo tiene CI.
       - name: Load the OTA signing key
@@ -58,23 +60,31 @@ jobs:
           printf '%s\n' "$KEY" > "$RUNNER_TEMP/ota-signing.pem"
           echo "MOONFIN_OTA_SIGNING_KEY=$RUNNER_TEMP/ota-signing.pem" >> "$GITHUB_ENV"
 
-      - name: Build Tizen (Regular, Oblong, Legacy)
+      # Oblong es el mismo paquete con el icono apaisado. Van sin firmar: cada tele los firma al instalar.
+      - name: Build Tizen (Regular, Oblong)
         if: matrix.platform == 'tizen'
-        run: npm run build:tizen:all
+        run: |
+          npm run package:tizen -- --unsigned
+          v="$(node -p "require('./package.json').version")"
+          mv "out/FluxerPlayer_Tizen_Regular_v$v.wgt" "$RUNNER_TEMP/regular.wgt"
+          cp packaging/tizen/icon-oblong.png packaging/tizen/icon.png
+          node scripts/package.mjs tizen --unsigned
+          mv "out/FluxerPlayer_Tizen_Regular_v$v.wgt" "out/FluxerPlayer_Tizen_Oblong_v$v.wgt"
+          mv "$RUNNER_TEMP/regular.wgt" "out/FluxerPlayer_Tizen_Regular_v$v.wgt"
 
       - name: Build webOS
         if: matrix.platform == 'webos'
-        run: npm run build:webos
+        run: npm run package:webos
 
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}
           if-no-files-found: error
           path: |
-            FluxerPlayer_Tizen_*.wgt
-            FluxerPlayer_webOS_*.ipk
-            moonfin-ota-${{ matrix.platform }}.*
-            packages/build-webos/org.moonfin.webos.manifest.json
+            out/FluxerPlayer_Tizen_*.wgt
+            out/FluxerPlayer_webOS_*.ipk
+            out/moonfin-ota-${{ matrix.platform }}.*
+            out/video.fluxer.player.manifest.json
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -104,15 +114,12 @@ jobs:
           print(f"""
           ---
           **Descargas**
-          - Samsung (Tizen): `FluxerPlayer_Tizen_Regular_v{v}.wgt` (teles anteriores a 2017: `Legacy`).
+          - Samsung (Tizen): `FluxerPlayer_Tizen_Regular_v{v}.wgt`.
           - LG (webOS): `FluxerPlayer_webOS_v{v}.ipk`.
 
           Las teles con FluxerPlayer ya instalado se actualizan solas desde la app.""".replace("\n          ", "\n"))
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
-          # El manifiesto del Homebrew Channel (LG) queda en su carpeta al descargarse.
-          find dist -name 'org.moonfin.webos.manifest.json' -exec mv {} dist/ \;
-          find dist -mindepth 1 -type d -empty -delete
           ls -la dist
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
             --title "FluxerPlayer TV $title" --notes-file release-notes.md

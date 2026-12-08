@@ -66,7 +66,13 @@ export const currentLocale = () => current
 // The strings files loadStrings reads for the current language, which an update keeps for it.
 export const stringFiles = () => candidates(current).map((name) => `resources/${name}/strings.json`)
 
-const $L = (str) => {
+// FLUXER: en los textos, la app se llama FluxerPlayer. «Moonfin» a secas es un estilo o un tema.
+const branded = (text) =>
+  typeof text === 'string' && text !== 'Moonfin' && text.indexOf('Moonfin') >= 0 ? text.replace(/Moonfin/g, 'FluxerPlayer') : text
+
+const $L = (str) => branded(lookUp(str))
+
+const lookUp = (str) => {
   if (str && typeof str === 'object') {
     const key = str.key || str.value
     return table[key] || str.value || key

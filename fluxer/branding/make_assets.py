@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """FluxerPlayer TV: genera los iconos y banners de fluxer/branding/overlay/ desde
 source/ (icon_1024.png y logo_and_text.png). Cada fichero va en la MISMA ruta que
-el oficial de Moonfin que sustituye; apply_branding.js los copia al compilar.
+el oficial de Moonfin que sustituye; apply_branding.cjs los copia al compilar.
 
     python3 fluxer/branding/make_assets.py
 """
@@ -21,7 +21,10 @@ logo = logo.crop(logo.getbbox())  # sin el margen transparente
 def save(img, rel):
     path = os.path.join(OUT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.save(path, optimize=True)
+    if rel.endswith('.webp'):
+        img.save(path, quality=90, method=6)
+    else:
+        img.save(path, optimize=True)
     print(rel, img.size)
 
 
@@ -52,19 +55,15 @@ def logo_only(w, h):
 
 
 # Samsung (Tizen)
-save(square_icon(512), 'packages/build-tizen/tizen/icon.png')
-save(square_icon(115), 'packages/build-tizen/tizen/icon-small.png')
-save(banner(1920, 1080), 'packages/build-tizen/tizen/icon-large.png')
-save(banner(1920, 1080), 'packages/build-tizen/tizen/icon-oblong.png')
-save(banner(1920, 1080), 'packages/build-tizen/tizen/splash.png')
+save(square_icon(512), 'packaging/tizen/icon.png')
+save(banner(1920, 1080), 'packaging/tizen/icon-oblong.png')
 # LG (webOS)
-save(square_icon(80), 'packages/build-webos/webos-meta/icon-80.png')
-save(square_icon(130), 'packages/build-webos/webos-meta/icon-130.png')
-save(banner(1920, 1080), 'packages/build-webos/webos-meta/splash.png')
+save(square_icon(80), 'packaging/webos/icon-80.png')
+save(square_icon(130), 'packaging/webos/icon-130.png')
+save(banner(1920, 1080), 'packaging/webos/splash.png')
 # Dentro de la app
-save(square_icon(80), 'packages/app/resources/icon-80.png')
-save(square_icon(130), 'packages/app/resources/icon-130.png')
-save(banner(1920, 1080), 'packages/app/resources/splash.png')
-save(banner(1920, 640, 0.6, 0.5), 'packages/app/resources/banner-dark.png')
-save(logo_only(1179, 266), 'packages/app/resources/logo-and-text.png')
-save(logo_only(1179, 266), 'packages/app/src/views/Login/logo_and_text.png')
+save(banner(1920, 640, 0.6, 0.5), 'public/resources/banner-dark.webp')
+save(logo_only(1179, 266), 'public/resources/logo-and-text.webp')
+save(logo_only(1179, 266), 'public/images/settings/logo-and-text.webp')
+for size in (36, 64, 110, 170):
+    save(square_icon(size, 0), f'public/loading/moonfin-logo-{size}.webp')
