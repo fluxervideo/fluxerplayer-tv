@@ -61,6 +61,7 @@ const checkPin = async () => {
 // that doesn't arrive in time defers the wizard to a later launch. The stored answer comes first,
 // so an account that's set up never waits on the profile.
 const wizardDue = async () => {
+  return false // FLUXER: sin asistente; los ajustes vienen del Hub.
   const s = store()
   const active = await getActiveServer().catch(() => null)
   const due = () => shouldRun(active && active.id, s.serverUrl, s.userId).catch(() => false)

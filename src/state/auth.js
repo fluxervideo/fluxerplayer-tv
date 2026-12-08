@@ -23,6 +23,7 @@ import { audio, stop as stopAudio } from './audioPlayer.js'
 import { stopAccess } from './shell/access.js'
 import { router } from '../app/router.js'
 import { flushSettingsPush } from './settingsSync.js'
+import { withoutCompanions } from '../fluxer/fluxerCompanions.js'
 
 let stopSession = null
 
@@ -53,8 +54,9 @@ export const loadServers = async () => {
       multiServerManager.getUniqueServers(),
       multiServerManager.getActiveServer(),
     ])
-    if (store()) store().servers = all
-    return { all, unique, active }
+    const users = await withoutCompanions(all) // FLUXER
+    if (store()) store().servers = users
+    return { all: users, unique, active }
   } catch (e) {
     console.error('[auth] loading servers failed', e)
     return { all: [], unique: [], active: null }

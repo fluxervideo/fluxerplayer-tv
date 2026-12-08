@@ -489,7 +489,7 @@ export default function Library(props) {
   const mergedSources = async () => {
     const cur = my.mergedLookup
     if (cur && cur.complete && cur.sources) return cur.sources
-    const { sources, complete } = await connectionPool.getMergedLibrarySources(my.merged)
+    const { sources, complete } = await connectionPool.getMergedLibrarySources(my.merged, my.lib && my.lib.Id)
     if (!sources.length) {
       if (cur && cur.sources) return cur.sources
       throw new Error(`No server answered for ${my.merged}`)

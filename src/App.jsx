@@ -51,7 +51,9 @@ import { afterHomeReady } from './utils/homeReady.js'
 import { isKidsMode } from './utils/kidsMode.js'
 import { copiesOf, hasMergedCopies, mergesLibraries, rememberOpenedCopies } from './utils/mergedCopies.js'
 import { findEveryCopy } from './services/mergedTitleReads.js'
-import { hasMultipleServers } from './services/multiServerManager.js'
+import { hasCompanions as hasMultipleServers } from './fluxer/fluxerCompanions.js'
+import { signOut as fluxerSignOut } from './fluxer/fluxerLogin.js'
+import { onHubRejected, activeOwner } from './fluxer/fluxerHub.js'
 import * as remoteControl from './services/remoteControl.js'
 import { endSessionByServer, playsSiloSession } from './services/playback.js'
 import { roomBlocksTransport } from './services/syncPlay.js'
@@ -213,9 +215,7 @@ const Shell = (props) => {
         if (await auth.switchUser(account.serverId, account.userId)) return resumeAs()
         toast($L('That account needs to sign in again.'))
       } else if (action === 'signOut') {
-        // logout moves to the next saved account when there is one.
-        await auth.logout()
-        if (store.authenticated) return resumeAs()
+        await fluxerSignOut() // FLUXER
       } else if (action === 'signOutAll') {
         await auth.signOutAll()
         if (store.authenticated) return resumeAs()
@@ -373,6 +373,15 @@ const Shell = (props) => {
     }
   }
 
+  // FLUXER: el Hub ya no reconoce a este usuario, que vuelva a entrar.
+  onCleanup(
+    onHubRejected((owner) => {
+      if (!store.authenticated || owner !== activeOwner()) return
+      const name = (store.user && store.user.Name) || ''
+      auth.leaveSession()
+      router.to('/login', { relink: name }, { inHistory: false })
+    }),
+  )
   setRouterHooks({
     async beforeEach(to) {
       const copy = await copyFor(to)

@@ -11,7 +11,7 @@ import PinGate from './pages/Shell/PinGate.jsx'
 // signed-in launch never shows sign-in or the setup wizard, so they load lazily too. App's Quick
 // Look draws this same Details, and App loads it in the background once Home has shown.
 export const Details = lazy(() => import('./pages/Details/Details.jsx'))
-const Login = lazy(() => import('./pages/Login.jsx'))
+const Login = lazy(() => import('./fluxer/FluxerLogin.jsx') /* FLUXER */)
 const SetupWizard = lazy(() => import('./pages/Shell/SetupWizard.jsx'))
 
 const Trailer = lazy(() => import('./pages/Details/Trailer.jsx'))

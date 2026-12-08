@@ -39,7 +39,7 @@ import { checkSeerr } from './seerr.js'
 import * as settings from './settings.js'
 import { getStore } from './store.js'
 import { readLibrariesFromAllServers } from '../services/connectionPool.js'
-import { mergeLibrariesByType, mergesLibraries } from '../utils/mergedCopies.js'
+import { mergeLibrariesByName } from '../utils/mergedCopies.js'
 import { unifiedMode } from '../ui/components/library/multiServer.js'
 import { FULL_ROW_READ, ROW_MAX_ITEMS, ROW_PAGE_SIZE, moreAfter, nextHeadLength, extendRow, readFoldedHead } from '../utils/rowPaging.js'
 import { fetchWatchingNow } from '../services/mdblistApi.js'
@@ -904,7 +904,7 @@ export const loadLibraries = async (attempt = 0) => {
         .catch(() => {})
     }, LIBRARY_RETRY_DELAYS_MS[attempt])
   }
-  const libs = mergesLibraries(settings.all(), true) ? mergeLibrariesByType(libraries) : libraries
-  // A merged library stands for every server, so it keeps its plain name.
-  return libs.map((lib) => (lib._mergedType ? lib : { ...lib, Name: `${lib.Name} (${lib._serverName})` }))
+  // FLUXER: las del servidor del usuario primero; las del mismo nombre, juntas.
+  const mine = (lib) => isSameServer(lib._serverUrl, getServerUrl())
+  return mergeLibrariesByName(libraries.filter(mine).concat(libraries.filter((lib) => !mine(lib))))
 }

@@ -44,10 +44,8 @@ export default function AccountMenu(props) {
   const pillList = () => {
     const list = [
       { id: 'addUser', label: $L('Add User'), icon: 'person' },
-      { id: 'addServer', label: $L('Select Server'), icon: 'home' },
       { id: 'signOut', label: $L('Sign Out') },
     ]
-    if (others()) list.push({ id: 'signOutAll', label: $L('Sign Out All Users'), danger: true })
     return list
   }
   // The carousel sits centered between the header and the pills (24dp padding), at the height the
@@ -71,8 +69,7 @@ export default function AccountMenu(props) {
       list.map((s, i) => {
         const on = i === active
         const tag = on && store.user && store.user.PrimaryImageTag ? store.user.PrimaryImageTag : s.primaryImageTag
-        const brand = BRAND_NAMES[s.serverType || 'jellyfin']
-        const lines = [{ text: brand ? `${s.name} · ${brand}` : s.name }]
+        const lines = []
         if (on) lines.push({ text: $L('Active'), accent: true })
         return {
           key: `${s.serverId}-${s.userId}`,

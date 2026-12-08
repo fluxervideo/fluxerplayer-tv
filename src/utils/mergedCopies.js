@@ -14,7 +14,7 @@ const MERGED_TYPES = ['movies', 'tvshows'];
 export const COPIES_KEY = '_mergedCopies';
 
 export const mergesLibraries = (settings, hasMultipleServers) => Boolean(
-	settings?.unifiedLibraryMode && settings?.mergeLibrariesByType && hasMultipleServers
+	settings?.unifiedLibraryMode && hasMultipleServers // FLUXER: siempre juntas, por nombre
 );
 
 // The library that stands for every server's libraries of `collectionType`.
@@ -23,7 +23,7 @@ const mergedLibraryId = (collectionType) => `${MERGED_LIBRARY_PREFIX}${collectio
 // The collection type `libraryId` merges, or null for a server's own library.
 export const mergedLibraryType = (libraryId) => (
 	typeof libraryId === 'string' && libraryId.startsWith(MERGED_LIBRARY_PREFIX)
-		? libraryId.slice(MERGED_LIBRARY_PREFIX.length)
+		? libraryId.slice(MERGED_LIBRARY_PREFIX.length).split('~')[0]
 		: null
 );
 
@@ -51,6 +51,31 @@ export const mergeLibrariesByType = (libraries, nameOf = mergedLibraryName) => {
 			_mergedType: type
 		};
 		merged = merged.filter((library) => !others.has(library));
+	});
+	return merged;
+};
+
+// FLUXER: las bibliotecas que se llaman igual en varios servidores son una.
+const nameKey = (library) => encodeURIComponent(String(library?.Name || '').trim().toLowerCase()).replace(/%/g, '_');
+const byNameId = (library) => `${mergedLibraryId(collectionTypeOf(library))}~${nameKey(library)}`;
+
+export const inMergedLibrary = (library, libraryId) =>
+	!libraryId || String(libraryId).indexOf('~') < 0 || byNameId(library) === libraryId;
+
+export const mergeLibrariesByName = (libraries) => {
+	const groups = new Map();
+	(libraries || []).forEach((library) => {
+		const type = collectionTypeOf(library);
+		const id = MERGED_TYPES.includes(type) ? byNameId(library) : `${library._serverId}|${library.Id}`;
+		if (!groups.has(id)) groups.set(id, []);
+		groups.get(id).push(library);
+	});
+	const merged = [];
+	groups.forEach((members, id) => {
+		const first = members[0];
+		const several = new Set(members.map((library) => library._serverId)).size > 1;
+		if (!several) merged.push(...members);
+		else merged.push({...first, Id: id, _imageItemId: first.Id, _mergedType: collectionTypeOf(first)});
 	});
 	return merged;
 };

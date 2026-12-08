@@ -197,7 +197,7 @@ export const defaultSettings = {
 	mediaBarLibraryIds: [],
 	mediaBarCollectionIds: [],
 	mediaBarExternalLists: [],
-	unifiedLibraryMode: false,
+	unifiedLibraryMode: true,
 	// Every server's movie libraries as one Movies library and their show libraries as one TV Shows library.
 	mergeLibrariesByType: false,
 	useMoonfinPlugin: false,

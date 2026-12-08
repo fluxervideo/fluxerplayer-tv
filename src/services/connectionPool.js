@@ -1,9 +1,10 @@
 import * as multiServerManager from './multiServerManager';
+import {accountsInUse} from '../fluxer/fluxerCompanions.js';
 import {createApiForServer} from './jellyfinApi';
 import {withoutBlockedItems} from './parentalControls';
 import {profileProof, siloSessionOfAccount} from './siloSession';
 import {deduplicateMediaItems} from '../utils/mediaDedup';
-import {foldCopies} from '../utils/mergedCopies';
+import {foldCopies, inMergedLibrary} from '../utils/mergedCopies';
 import {searchLibrary} from '../utils/searchGroups';
 import {shuffled} from '../utils/shuffled';
 
@@ -67,7 +68,8 @@ const getLoggedInServers = async () => {
 		multiServerManager.getAllServersArray(),
 		multiServerManager.getActiveServer()
 	]);
-	return oneAccountPerServer(servers, active);
+	// FLUXER: solo el usuario abierto y sus acompañantes.
+	return oneAccountPerServer(await accountsInUse(servers, active), active);
 };
 
 export const executeAll = async (apiFn, options = {}) => {
@@ -182,14 +184,15 @@ export const getLibrariesFromAllServers = async () => (await readLibrariesFromAl
 // The server libraries a merged library of `collectionType` ('movies' or 'tvshows') reads, the active server's first
 // so a tie in the sort shows that copy. A server that doesn't answer is left out, and `complete` says whether every
 // one answered.
-export const getMergedLibrarySources = async (collectionType) => {
+// FLUXER: con `libraryId` de una biblioteca junta por nombre, solo las que se llaman así.
+export const getMergedLibrarySources = async (collectionType, libraryId = null) => {
 	const [{libraries, complete}, active] = await Promise.all([
 		readLibrariesFromAllServers(),
 		multiServerManager.getActiveServer()
 	]);
 	const activeId = active?.serverId || active?.id;
 	const sources = libraries
-		.filter((library) => (library.CollectionType || '').toLowerCase() === collectionType)
+		.filter((library) => (library.CollectionType || '').toLowerCase() === collectionType && inMergedLibrary(library, libraryId))
 		.map((library) => ({
 			api: createApiForServer(library._serverUrl, library._serverAccessToken, library._serverUserId, library._serverType),
 			libraryId: library.Id,

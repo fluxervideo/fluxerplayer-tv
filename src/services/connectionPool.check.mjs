@@ -12,7 +12,8 @@ const STUBS = {
   'services/parentalControls.js': 'export const withoutBlockedItems = (items) => items',
   'services/siloSession.js': 'export const profileProof = () => null; export const siloSessionOfAccount = () => null',
   'utils/mediaDedup.js': 'export const deduplicateMediaItems = (items) => items',
-  'utils/mergedCopies.js': 'export const foldCopies = (items) => items',
+  'utils/mergedCopies.js': 'export const foldCopies = (items) => items; export const inMergedLibrary = () => true',
+  'fluxer/fluxerCompanions.js': 'export const accountsInUse = async (entries) => entries',
   'utils/searchGroups.js': 'export const searchLibrary = () => []',
   'utils/shuffled.js': 'export const shuffled = (items) => items',
 }

@@ -6,11 +6,12 @@ const stub = (src) => `data:text/javascript,${encodeURIComponent(src)}`
 const STUBS = {
   'services/mergedTitleReads': stub('export const findCopiesOf = async (item, except) => { globalThis.__except = except; return globalThis.__found }'),
   'services/connectionPool': stub("export const serverTags = (s) => ({ _serverId: s.serverId, _serverName: s.name, _serverUrl: s.url, _serverAccessToken: 't' })"),
-  'services/multiServerManager': stub("export const hasMultipleServers = async () => true; export const getActiveServer = async () => ({ serverId: 'a', name: 'Den', url: 'http://a' })"),
+  'services/multiServerManager': stub("export const getActiveServer = async () => ({ serverId: 'a', name: 'Den', url: 'http://a' })"),
 }
+STUBS['fluxer/fluxerCompanions'] = stub('export const hasCompanions = async () => true')
 registerHooks({
   resolve(spec, ctx, next) {
-    const m = /\/(services\/mergedTitleReads|services\/connectionPool|services\/multiServerManager)(\.js)?$/.exec(spec)
+    const m = /\/(services\/mergedTitleReads|services\/connectionPool|services\/multiServerManager|fluxer\/fluxerCompanions)(\.js)?$/.exec(spec)
     if (m) return { url: STUBS[m[1]], shortCircuit: true }
     if (spec.startsWith('.') && !/\.m?js$/.test(spec)) spec += '.js'
     return next(spec, ctx)

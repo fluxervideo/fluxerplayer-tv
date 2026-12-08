@@ -3,7 +3,8 @@
 // are searched.
 import { findCopiesOf } from '../../services/mergedTitleReads.js'
 import { serverTags } from '../../services/connectionPool.js'
-import { getActiveServer, hasMultipleServers } from '../../services/multiServerManager.js'
+import { getActiveServer } from '../../services/multiServerManager.js'
+import { hasCompanions as hasMultipleServers } from '../../fluxer/fluxerCompanions.js'
 import { COPIES_KEY, copiesOf, mergesLibraries, openedCopiesOf, rememberOpenedCopies, titleMatchKeys } from '../../utils/mergedCopies.js'
 import { isSeerrOnlyItem } from '../../utils/seerrTarget.js'
 

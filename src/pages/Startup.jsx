@@ -6,6 +6,7 @@ import { getFromStorage } from '../services/storage.js'
 import { SETUP_QUESTION_KEYS, noteAnsweredSettings } from '../utils/setupWizardGate.js'
 import { enterApp } from '../state/shell/gate.js'
 import { router } from '../app/router.js'
+import { restoreFromHub } from '../fluxer/fluxerLogin.js'
 
 // Restores the saved session, then goes on through the PIN and setup gates to Home, or to sign-in,
 // which opens on who's watching when there's a known server. With `resume` the account is already
@@ -41,7 +42,8 @@ export default function Startup(props) {
     if (stored) noteAnsweredSettings(SETUP_QUESTION_KEYS.filter((key) => Object.prototype.hasOwnProperty.call(stored, key)))
     let signedIn = false
     try {
-      signedIn = await restore()
+      // FLUXER: con la sesión caducada, una nueva desde el Hub.
+      signedIn = (await restore()) || (await restoreFromHub())
     } catch (e) {
       console.error('[startup] restore failed', e)
     }
