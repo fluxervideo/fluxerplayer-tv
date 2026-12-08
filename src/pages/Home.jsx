@@ -177,7 +177,10 @@ export default function Home(props) {
   const rowPeek = createMemo(() => {
     const first = shaped()[0]
     if (mode() !== 'bar' || !barEnabled() || !featured().length || !first) return 0
-    return rowPeekHeight({ ...rowSettings(s(), rowTypes(), rowTypeId(first)), featuredBarStyle: barStyle() }, { ...first, type: first.type === 'poster' ? 'portrait' : first.type })
+    // FLUXER: con Kayrousel la primera fila asoma siempre.
+    const slider = barStyle() === 'kayrousel'
+    const peek = rowPeekHeight({ ...rowSettings(s(), rowTypes(), rowTypeId(first)), featuredBarStyle: barStyle(), ...(slider ? { mediaBarRowPeek: true } : {}) }, { ...first, type: first.type === 'poster' ? 'portrait' : first.type })
+    return slider ? Math.min(peek, 324) : peek
   })
   // Where the rows band sits: under the navbar's clip edge in rows mode, below the bar while it's
   // up, or along the bottom of the bar as a peek.

@@ -8,7 +8,7 @@ const FLUXER_DEFAULTS = {
 	navbarPosition: 'left',
 	sidebarStyle: 'classic',
 	homeRowsStyle: 'carousel',
-	featuredBarStyle: 'moonfin',
+	featuredBarStyle: 'fluxer',
 	mediaBarSourceType: 'fluxerTrending',
 	personalRatingStyle: 'stars',
 	personalRatingIntervals: 21,

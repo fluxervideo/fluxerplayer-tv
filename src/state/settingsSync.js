@@ -255,7 +255,7 @@ const VALUE_CONVERSIONS = {
   navbarPosition: oneOf(['top', 'left']),
   topNavbarStyle: oneOf(['classic', 'tabline', 'atlas']),
   sidebarStyle: oneOf(['classic', 'reel', 'mosaic']),
-  featuredBarStyle: oneOf(['moonfin', 'makd', 'bookshelf', 'gallery', 'banner', 'aya', 'off']),
+  featuredBarStyle: oneOf(['moonfin', 'fluxer', 'kayrousel', 'makd', 'bookshelf', 'gallery', 'banner', 'aya', 'off']),
   homeRowsStyle: { fromServer: (v) => (['v1', 'v2', 'carousel', 'classic', 'modern'].includes(v) ? normalizeHomeRowsStyle(v) : undefined) },
   calendarStyle: oneOf(['agenda', 'countdown']),
   homeBackdropStyle: oneOf(['off', 'fullScreen', 'corner', 'top']),

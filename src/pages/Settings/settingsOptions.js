@@ -87,7 +87,10 @@ export const getNewReleaseKindOptions = () => [
 ];
 
 export const getFeaturedBarStyleOptions = () => [
-	{ value: 'moonfin', label: $L('Moonfin') },
+	// FLUXER
+	{ value: 'fluxer', label: fs.mediaBarFluxer },
+	{ value: 'kayrousel', label: 'Kayrousel' },
+	{ value: 'moonfin', label: fs.mediaBarMoonfin },
 	{ value: 'makd', label: $L('MakD') },
 	{ value: 'bookshelf', label: $L('Bookshelf') },
 	{ value: 'gallery', label: $L('Gallery') },
