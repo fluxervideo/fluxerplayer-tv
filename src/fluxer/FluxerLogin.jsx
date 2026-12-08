@@ -7,7 +7,7 @@ import Dialog from '../ui/components/Dialog.jsx'
 import Ring from '../ui/components/Ring.jsx'
 import ProfileCarousel, { carouselHeight } from '../ui/components/account/ProfileCarousel.jsx'
 import PillRow from '../ui/components/account/PillRow.jsx'
-import { cssStops, loginColors, themeDy } from '../ui/components/account/look.js'
+import { loginColors, themeDy } from '../ui/components/account/look.js'
 import { qrDataUrl } from '../ui/components/account/qr.js'
 import { roboto } from '../ui/components/shell/MessageMarkdown.js'
 import { fontFor, uiFont } from '../ui/text.js'
@@ -232,7 +232,7 @@ export default function FluxerLogin(props) {
       width={1920}
       height={1080}
       color="#ffffffff"
-      linearGradient={{ angle: ((119 + 180) * Math.PI) / 180, ...cssStops(colors.page, [0, 0.5, 1]) }}
+      linearGradient={{ angle: ((119 + 180) * Math.PI) / 180, colors: colors.page, stops: [0, 0.5, 1] }}
       forwardFocus={() => {
         applyFocus()
         return true
