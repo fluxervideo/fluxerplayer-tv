@@ -8,6 +8,8 @@ import { cssShift, uiFont } from '../../text.js'
 import { glowShadow, shadowColor, theme } from '../../theme.js'
 import { hex } from '../../color.js'
 import { tx } from '../../fx.js'
+import FluxerBand, { usePosterBand } from '../../../fluxer/FluxerBand.jsx'
+import { bandHeight } from '../../../fluxer/fluxerPosterKind.js'
 
 // One card of a Classic row: the row's artwork in its own shape, the title and a detail line under
 // it that scroll while focused when they don't fit, and with Card Focus Zoom a grow on focus (look.js
@@ -74,6 +76,9 @@ export default function ClassicCard(props) {
   const c = () => props.card
   const L = () => props.look
   const [seen, bump] = useMarks(c)
+  // FLUXER: la banda al pie del cartel; la barra de progreso va encima de ella.
+  const band = usePosterBand(() => (c().circle ? null : c().raw))
+  const bandH = () => (band() ? bandHeight(c().w) : 0)
   const radius = () => (c().circle ? c().w / 2 : L().classicRadius)
   const corners = () => (c().circle ? c().w / 2 : L().classicRadii)
   const glows = createMemo(() => L().cardGlow.map(glowShadow))
@@ -166,8 +171,9 @@ export default function ClassicCard(props) {
             </text>
           </view>
         </Show>
+        <FluxerBand info={band()} w={c().w} h={c().h} size={c().w} radius={L().classicRadius} />
         <Show when={c().progress > 0}>
-          <view x={6} y={c().h - 18} width={c().w - 12} height={12} borderRadius={6} color={L().progressBg}>
+          <view x={6} y={c().h - 18 - bandH()} width={c().w - 12} height={12} borderRadius={6} color={L().progressBg}>
             <view width={(c().w - 12) * c().progress} height={12} borderRadius={6} color={L().accent} />
           </view>
         </Show>

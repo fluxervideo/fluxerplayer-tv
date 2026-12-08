@@ -147,6 +147,11 @@ export const KEYFRAMES = {
   leaves1: fall(-6, -2.4, 3, -38, 0, 0, 18),
   leaves2: fall(6, 2.4, 3, 38, 0, 0, 18),
   leaves3: fall(6, -2.4, 3, -38, 0, 0, 18),
+  // FLUXER: giran menos y dan la vuelta más despacio que los pétalos de primavera. Suben un poco más para los grandes.
+  sakura0: fall(-6, 1.8, 3, 24, 120, 5, 36),
+  sakura1: fall(-6, -1.8, 3, -24, -120, 6, 36),
+  sakura2: fall(6, 1.8, 3, 24, 120, 6, 36),
+  sakura3: fall(6, -1.8, 3, -24, -120, 5, 36),
   confetti0: fall(-6, 1, 2, 0, 720, 8, 36),
   confetti1: fall(-6, 1, 2, 0, -720, 7, 36),
   confetti2: fall(6, 1, 2, 0, 720, 7, 36),

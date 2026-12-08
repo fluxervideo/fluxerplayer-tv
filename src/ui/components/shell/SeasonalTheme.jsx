@@ -74,7 +74,7 @@ export default function SeasonalTheme(props) {
     if (!props.on || !effect || effect === 'none') return ''
     const follower = s.seasonalFollower !== false
     if (props.layer === 'follower') return follower && FOLLOWERS[effect] ? effect : ''
-    return [effect, normalizeSeasonalDensity(s.seasonalDensity), perfTier()].join('|')
+    return [effect, normalizeSeasonalDensity(s.seasonalDensity), perfTier(), s.fluxerSakuraSize || 'normal'].join('|')
   })
 
   const teardown = () => {
@@ -91,10 +91,10 @@ export default function SeasonalTheme(props) {
     clearInterval(poll)
   }
 
-  const startParticles = (stage, parent, [effect, level, tier]) => {
+  const startParticles = (stage, parent, [effect, level, tier, sakuraSize]) => {
     const pin = window.__moonfinSeasonal
     const seed = pin && typeof pin.seed === 'number' ? pin.seed : Math.floor(Math.random() * 0x7fffffff)
-    scene = buildScene(stage, parent, buildSeasonalParticles(effect, level, seed, tier))
+    scene = buildScene(stage, parent, buildSeasonalParticles(effect, level, seed, tier, sakuraSize))
     clock = 0
     scene.update(0)
     if (PAUSE_TIERS.indexOf(tier) < 0) return

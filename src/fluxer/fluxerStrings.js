@@ -205,6 +205,25 @@ export const fs = {
 	yearInFluxerFailed: t('No se ha podido abrir. Inténtalo en un momento.', 'Could not open it. Please try again shortly.'),
 	reportOtherTitle: t('Cuéntanos qué pasa', 'Tell us what happens'),
 	saga: t('Saga', 'Saga'),
+	posterKinds: {
+		movie: t('Película', 'Movie'), series: t('Serie', 'Series'), episode: t('Episodio', 'Episode'),
+		tv: t('Programa TV', 'TV show'), saga: t('Saga', 'Saga')
+	},
+	posterBand: t('Tipo y calidad en los pósteres', 'Type and quality on posters'),
+	posterBandHelp: t('Una franja al pie: «Película HD», «Episodio 4K», «Programa TV»…', 'A strip at the bottom: "Movie HD", "Episode 4K", "TV show"…'),
+	saverStyle: t('Elegir salvapantallas', 'Choose screensaver'),
+	saverDigitalClock: t('Reloj digital', 'Digital clock'),
+	saverVideos: t('Vídeos', 'Videos'),
+	saverCategory: t('Categoría', 'Category'),
+	saverVideo: t('Vídeo', 'Video'),
+	sakuraSize: t('Tamaño de los pétalos', 'Petal size'),
+	sakuraSizes: {
+		small: t('Pequeño', 'Small'), normal: t('Normal', 'Normal'), large: t('Grande', 'Large'),
+		super: t('Súper grande', 'Extra large'), ultra: t('Ultra grande', 'Ultra large'), giant: t('Gigante', 'Giant')
+	},
+	sagaStyle: t('Estilo de las sagas', 'Saga style'),
+	sagaStyleHint: t('Cómo se abre una saga', 'How a saga opens'),
+	sagaStyleDetail: t('Como las demás fichas', 'Like other detail pages'),
 	platforms: t('Plataformas', 'Platforms'),
 	noPlatforms: t('No hay plataformas ahora mismo.', 'No platforms right now.'),
 	titlesCount: (n) => (n === 1 ? t('1 título', '1 title') : t(`${n} títulos`, `${n} titles`)),

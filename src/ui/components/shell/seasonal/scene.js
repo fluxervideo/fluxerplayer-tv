@@ -17,6 +17,10 @@ const TEXTURES = {
   leafMirror: [28, 28, 2],
   petal: [24, 32, 1],
   petalHi: [24, 32, 1],
+  // FLUXER
+  sakura0: [96, 96, 1],
+  sakura1: [96, 96, 1],
+  sakura2: [96, 96, 1],
   disc: [26, 26, 1],
   strip: [24, 13, 1],
   baubleHi: [26, 26, 4],
@@ -109,6 +113,8 @@ const buildFalling = (stage, root, p) => {
     left: parseFloat(st.left) * VW - node.ox,
     top: (firefly ? parseFloat(st.top) * VH : 0) - node.oy,
     opacity: st.opacity == null ? 1 : st.opacity,
+    // FLUXER: lo que un pétalo muy grande sube de más, para que entre desde fuera.
+    lift: Math.max(0, vh(st.height) - 12 * VH),
     glow: p.glow == null ? 1 : p.glow,
     firefly,
     duration,
@@ -193,7 +199,7 @@ export const buildScene = (stage, root, particles) => {
       const n = p.node
       sampleAll(p.anim, progress(t, p.duration, p.delay), kf)
       n.x = p.left + kf.x * VW
-      n.y = p.top + kf.y * VH
+      n.y = p.top + kf.y * VH - (p.lift ? p.lift * (1 - (kf.y + 12) / 124) : 0)
       if (kf.r !== undefined) n.rotation = kf.r * DEG
       if (kf.s !== undefined) n.scaleY = kf.s
       if (p.firefly) n.alpha = kf.o

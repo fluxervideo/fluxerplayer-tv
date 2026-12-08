@@ -175,6 +175,12 @@ export const defaultSettings = {
 	serverLogging: false,
 	diagnosticLoggingEnabled: false,
 	fluxerBetaUpdates: false, // FLUXER
+	fluxerPosterBand: true, // FLUXER
+	fluxerSaver: 'moonfin', // FLUXER
+	fluxerSaverCategory: '', // FLUXER
+	fluxerSaverVideo: '', // FLUXER
+	fluxerSakuraSize: 'normal', // FLUXER
+	fluxerSagaStyle: 'sagalist', // FLUXER
 	featuredContentType: 'both',
 	featuredItemCount: 10,
 	featuredBarStyle: 'moonfin',

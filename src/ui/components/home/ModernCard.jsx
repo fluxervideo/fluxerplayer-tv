@@ -8,6 +8,8 @@ import { cssShift, uiFont } from '../../text.js'
 import { hex } from '../../color.js'
 import { theme } from '../../theme.js'
 import { tx } from '../../fx.js'
+import FluxerBand, { usePosterBand } from '../../../fluxer/FluxerBand.jsx'
+import { bandHeight } from '../../../fluxer/fluxerPosterKind.js'
 
 // One card of a Modern or Carousel row: the poster at rest, and while focused the wide art grown to
 // 16:9 once it has loaded. The row owns focus, the width and the focus ring, so a move only changes
@@ -25,6 +27,9 @@ export default function ModernCard(props) {
   const c = () => props.card
   const L = () => props.look
   const [seen, bump] = useMarks(c)
+  // FLUXER: la banda al pie del cartel; la barra de progreso va encima de ella.
+  const band = usePosterBand(() => c().raw)
+  const bandH = () => (band() ? bandHeight(c().w) : 0)
   const [closing, setClosing] = createSignal(false)
   // Only an animated look eases its widths and corner badges.
   const glide = createMemo(() => (L().openMs ? { duration: L().openMs, easing: EASE } : undefined))
@@ -152,8 +157,9 @@ export default function ModernCard(props) {
             </text>
           </view>
         </Show>
+        <FluxerBand info={band()} w={props.w} h={c().h} size={c().w} radius={L().modernRadius} transition={tx(grows())} />
         <Show when={c().progress > 0}>
-          <view x={6} y={c().h - 18} width={props.w - 12} height={12} borderRadius={6} color={L().progressBg} transition={tx(grows())}>
+          <view x={6} y={c().h - 18 - bandH()} width={props.w - 12} height={12} borderRadius={6} color={L().progressBg} transition={tx(grows())}>
             <view width={(props.w - 12) * c().progress} height={12} borderRadius={6} color={L().accent} transition={tx(grows())} />
           </view>
         </Show>

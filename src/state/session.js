@@ -11,6 +11,7 @@ import { adoptLegacyBlockedRatings, loadParentalControls, parentalScopeKey, setP
 import { watchAccess } from './shell/access.js'
 import { loadMessages } from './shell/messages.js'
 import { prepareCompanions } from '../fluxer/fluxerSession.js'
+import { loadSaverVideos } from '../fluxer/fluxerSaver.js'
 import { prepareHubHome } from '../fluxer/fluxerHubHome.js'
 
 let loginSync = Promise.resolve()
@@ -41,6 +42,7 @@ export const afterSignIn = async () => {
     if (Array.isArray(legacy) && adoptLegacyBlockedRatings(legacy)) settings.update({ blockedRatings: undefined })
   })
   await Promise.all([prepareCompanions(reloadLibraries), prepareHubHome()]) // FLUXER
+  loadSaverVideos().catch(() => {}) // FLUXER
   // The nav works out each library's route once, so the plugin's game libraries are known before
   // the libraries land. Both are read at once. Best effort, since a server without the plugin
   // still signs in.

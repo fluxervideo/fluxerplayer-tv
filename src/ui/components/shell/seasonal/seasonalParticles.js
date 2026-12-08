@@ -28,6 +28,9 @@ const LEAF_COLORS = ['#d2691e', '#b5451b', '#e08a1e', '#c9a227', '#8b4513', '#a6
 const HALLOWEEN_COLORS = ['#ff7518', '#e65100', '#ffa000', '#8e24aa', '#6a1b9a'];
 const CONFETTI_COLORS = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#d81b60', '#fb8c00', '#8e24aa', '#00acc1'];
 const PETAL_COLORS = ['#ffb7c5', '#f8bbd0', '#ffd1dc', '#fce4ec', '#ffffff', '#f48fb1'];
+// FLUXER: el dibujo ya es rosa y esto lo aclara u oscurece un poco.
+const SAKURA_COLORS = ['#ffffff', '#fff1ea', '#ffe6ef', '#ffd6e6', '#ffc6da'];
+const SAKURA_SCALE = {small: 0.7, normal: 1, large: 1.5, super: 2.2, ultra: 3, giant: 6};
 const BAUBLE_COLORS = ['#d32f2f', '#2e7d32', '#ffc107', '#1565c0', '#c0c0c0'];
 const FIREFLY_COLORS = ['#e6ff70', '#fff59d', '#d4ff4f'];
 const FIREWORK_COLORS = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb', '#ff6e40'];
@@ -73,6 +76,7 @@ const FALL_SECONDS = {
 	confetti: [9.5, 18],
 	pride: [9.5, 18],
 	petals: [16, 30],
+	sakura: [16, 30],
 	valentines: [16, 30],
 	easter: [16, 30],
 	// These two rise instead.
@@ -89,13 +93,14 @@ const PATHS = {
 	confetti: 'confetti',
 	pride: 'confetti',
 	petals: 'petals',
+	sakura: 'sakura',
 	valentines: 'petals',
 	easter: 'petals',
 	lunar: 'rise',
 	diwali: 'rise'
 };
 
-const fallParticle = (effect, random) => {
+const fallParticle = (effect, random, sakuraSize) => {
 	// Depth ties size, speed and opacity together, so far particles are small, slow and
 	// faint and near ones the opposite.
 	const depth = random();
@@ -155,6 +160,12 @@ const fallParticle = (effect, random) => {
 		tint = pick(EMBER_COLORS, random);
 		glowAlpha = lunar ? lerp(0.5, 0.95, depth) : lerp(0.65, 1, depth);
 		pulse = 'Flicker';
+	} else if (effect === 'sakura') {
+		// Unos pocos pasan cerca; los demás son pequeños.
+		shape = pick(['sakura0', 'sakura1', 'sakura2'], random);
+		size = (SAKURA_SCALE[sakuraSize] || 1) * (shapeRoll < 0.08 ? lerp(4.7, 6.9, depth) : lerp(1.4, 2.9, depth));
+		opacity = lerp(0.75, 1, depth);
+		tint = pick(SAKURA_COLORS, random);
 	} else if (effect === 'petals' && shapeRoll < 0.3) {
 		// About one in three is a whole blossom.
 		shape = 'blossom';
@@ -279,7 +290,7 @@ const burst = (index, count, random) => {
 
 // Returns {falling, flyers, bursts}. Fireflies come back in falling, since each is a single
 // element on a keyframe path just like a falling particle.
-export const buildSeasonalParticles = (effect, density, seed, tier = 'high') => {
+export const buildSeasonalParticles = (effect, density, seed, tier = 'high', sakuraSize = 'normal') => {
 	const random = seededRandom(seed);
 	const empty = {falling: [], flyers: [], bursts: []};
 	if (effect === 'fireworks') {
@@ -293,7 +304,7 @@ export const buildSeasonalParticles = (effect, density, seed, tier = 'high') => 
 	const fallCount = Math.round((counts[density] || counts.normal) * (COUNT_SHARE[effect] || 1));
 	const falling = [];
 	for (let i = 0; i < fallCount; i++) {
-		falling.push(effect === 'fireflies' ? firefly(random) : fallParticle(effect, random));
+		falling.push(effect === 'fireflies' ? firefly(random) : fallParticle(effect, random, sakuraSize));
 	}
 	const flyers = [];
 	const flyerCounts = FLYER_COUNTS[effect];

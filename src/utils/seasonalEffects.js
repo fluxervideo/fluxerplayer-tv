@@ -1,7 +1,7 @@
 // The seasonal effects and densities, under the names the other Moonfin clients and the plugin use.
 const SEASONAL_EFFECTS = [
 	'none', 'snow', 'fireworks', 'confetti', 'leaves', 'christmas', 'petals', 'fireflies', 'halloween',
-	'valentines', 'easter', 'pride', 'lunar', 'diwali'
+	'valentines', 'easter', 'pride', 'lunar', 'diwali', 'sakura'
 ];
 export const SEASONAL_DENSITIES = ['light', 'normal', 'heavy'];
 

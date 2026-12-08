@@ -5,6 +5,7 @@ import * as settings from '../../../state/settings.js'
 import { textWidth } from './measure.js'
 import { tx } from '../../fx.js'
 import StillLabels from '../details/StillLabels.jsx'
+import FluxerBand, { usePosterBand } from '../../../fluxer/FluxerBand.jsx'
 
 // One card of a library grid. Grid owns focus and passes `focused`. Only the artwork rings, in the
 // focus color, and glows for a glow focus effect, so a card without art grows but draws no ring.
@@ -29,6 +30,7 @@ export const Disc = (props) => (
 export default function LibraryTile(props) {
   const o = () => props.opts || {}
   const c = () => props.card || {}
+  const band = usePosterBand(() => c().raw) // FLUXER
   const ring = () => !!props.focused && !c().loading
   const ease = () => ({ duration: o().ms || 0, easing: 'ease' })
   // A focused card grows only with Focus Expansion on, by the theme's scale or 5 percent.
@@ -71,6 +73,7 @@ export default function LibraryTile(props) {
             <view x={3} y={3} width={o().cardW - 6} height={o().posterH - 6} borderRadius={8} color={o().loadingBg || '#ffffff12'} />
           </Show>
         </view>
+        <FluxerBand info={c().loading ? null : band()} w={o().cardW} h={o().posterH} radius={8} inset={3} />
         <view>
           <Show when={!c().image && !c().loading && c().icon}>
             <view

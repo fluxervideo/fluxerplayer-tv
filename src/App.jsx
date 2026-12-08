@@ -16,6 +16,8 @@ import NoConnection, { ConnectionBanner } from './ui/components/shell/NoConnecti
 import NotificationToast from './ui/components/shell/NotificationToast.jsx'
 import SeasonalTheme from './ui/components/shell/SeasonalTheme.jsx'
 import Screensaver from './ui/components/shell/Screensaver.jsx'
+import FluxerScreensaver from './fluxer/FluxerScreensaver.jsx'
+import { saverStyle } from './fluxer/fluxerSaver.js'
 import MergedCopyPicker from './ui/components/modals/MergedCopyPicker.jsx'
 import ItemMenuHost from './ui/components/modals/ItemMenuHost.jsx'
 import PartyLayer from './ui/components/party/PartyLayer.jsx'
@@ -121,14 +123,23 @@ const Shell = (props) => {
   })
   createEffect(on(pageBackground, paintPage))
   const seasonalOn = () => overlay() !== 'shuffle' && !shell.saver && routePath() === '/home'
+  // FLUXER: el salvapantallas elegido. Sobre un vídeo en pausa o con música, el de vídeos no puede salir.
+  const [saverIs, setSaverIs] = createSignal('moonfin')
+  const [saverVideoOn, setSaverVideoOn] = createSignal(false)
+  const pickSaver = () => {
+    const style = saverStyle()
+    return style === 'videos' && (routePath().indexOf('/player') === 0 || audioPlayer.audio.playing) ? 'moonfin' : style
+  }
   let saverTimer = null
   createEffect(
     on(
       () => shell.saver,
       (on) => {
         clearTimeout(saverTimer)
-        if (on) setSaverBuilt(true)
-        else saverTimer = setTimeout(() => setSaverBuilt(false), SAVER_FADE_MS)
+        if (on) {
+          if (!saverBuilt()) setSaverIs(pickSaver())
+          setSaverBuilt(true)
+        } else saverTimer = setTimeout(() => setSaverBuilt(false), SAVER_FADE_MS)
       },
       { defer: true },
     ),
@@ -550,6 +561,8 @@ const Shell = (props) => {
       onPlayPause={() => audioPlayer.toggle()}
       onStop={() => audioPlayer.audio.active && audioPlayer.stop()}
     >
+      {/* FLUXER: el salvapantallas de vídeo va por debajo de la app, que se esconde. */}
+      <view width={1920} height={1080} alpha={saverVideoOn() ? 0 : 1}>
       {props.children}
       <SeasonalTheme layer="particles" on={seasonalOn()} />
       <NavBar show={chrome()} hidden={!store.navVisible} />
@@ -668,9 +681,12 @@ const Shell = (props) => {
       <NotificationToast lane="badgeNote" note={notes().badgeNote} onNoteDone={app.onNoteDone} />
       <NotificationToast lane="chatNote" note={notes().chatNote} onNoteDone={app.onNoteDone} />
       <PointerRing />
+      </view>
       <view>
-        <Show when={shell.saver || saverBuilt()}>
-          <Screensaver visible={shell.saver} />
+        <Show when={saverBuilt()}>
+          <Show when={saverIs() !== 'moonfin'} fallback={<Screensaver visible={shell.saver} />}>
+            <FluxerScreensaver style={saverIs()} visible={shell.saver} onVideo={setSaverVideoOn} />
+          </Show>
         </Show>
       </view>
     </view>

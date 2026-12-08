@@ -44,7 +44,7 @@ const CALENDAR_KEYS = [
 ];
 // The seasonal effect's settings, which draw the effect over home with the follower on the card
 // the preview holds in focus.
-export const SEASONAL_KEYS = ['seasonalTheme', 'seasonalDensity', 'seasonalFollower'];
+export const SEASONAL_KEYS = ['fluxerSakuraSize', 'seasonalTheme', 'seasonalDensity', 'seasonalFollower'];
 // The library settings. The music and book styles draw their own libraries and the rest the video library.
 const LIBRARY_KEYS = [
 	'libraryStyle', 'musicLibraryStyle', 'bookLibraryStyle', 'groupItemsIntoCollections', 'showMediaDetailsOnLibraryPage',

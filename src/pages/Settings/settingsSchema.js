@@ -1,5 +1,6 @@
 import {fs} from '../../fluxer/fluxerStrings.js';
 import {fluxerSchema} from '../../fluxer/fluxerFeatures.js';
+import {saverCategoryId, saverCategoryOptions, saverOptions, saverStyle, saverVideoId, saverVideoOptions} from '../../fluxer/fluxerSaver.js';
 import $L from '../../services/i18n.js';
 import {isSignInPinEnabled} from '../../utils/signInPin.js';
 import {isTrickplayOn} from '../../utils/trickplayLayout.js';
@@ -231,8 +232,11 @@ const whenScreensaver = (ctx) => ctx.settings.screensaverEnabled;
 const whenMediaPreview = (ctx) => mediaPreviewMode(ctx.settings) !== 'off';
 // Aya, Bookshelf and Off draw no ratings, so their media bar has nothing for these to change.
 const whenMediaBarRatings = (ctx) => ['moonfin', 'makd', 'gallery', 'banner'].includes(ctx.settings.featuredBarStyle);
-const whenScreensaverLibrary = (ctx) => ctx.settings.screensaverEnabled && ctx.settings.screensaverBackdrop === 'library';
-const whenScreensaverComponent = (ctx) => ctx.settings.screensaverEnabled && ctx.settings.screensaverComponent !== 'none';
+// FLUXER: el salvapantallas elegido.
+const saverIs = (style) => (ctx) => ctx.settings.screensaverEnabled && saverStyle(ctx.settings) === style;
+const whenMoonfinSaver = saverIs('moonfin');
+const whenScreensaverLibrary = (ctx) => whenMoonfinSaver(ctx) && ctx.settings.screensaverBackdrop === 'library';
+const whenScreensaverComponent = (ctx) => whenMoonfinSaver(ctx) && ctx.settings.screensaverComponent !== 'none';
 const whenScreensaverStatic = (ctx) => whenScreensaverComponent(ctx) && ctx.settings.screensaverMovement === 'staticCorner';
 const whenLoadingAnimation = (ctx) => ctx.settings.loadingAnimationImage !== 'none';
 const whenTrickplay = (ctx) => isTrickplayOn(ctx.settings);
@@ -486,6 +490,7 @@ const MOONFIN_SCHEMA = [
 					},
 					{kind: KIND.SECTION, id: 'display', label: () => $L('Display')},
 					{kind: KIND.TOGGLE, key: 'cardFocusZoom', label: () => $L('Focus Expansion Animation'), desc: () => $L('Scale focused or hovered cards and tiles'), icon: 'zoom_in'},
+					{kind: KIND.TOGGLE, key: 'fluxerPosterBand', label: () => fs.posterBand, desc: () => fs.posterBandHelp, icon: 'article'}, // FLUXER
 					{kind: KIND.OPTION, key: 'uiScale', label: () => $L('UI Scaling'), options: getUiScaleOptions, fallback: () => $L('Default'), icon: 'zoom_out_map'},
 					{kind: KIND.OPTION, key: 'oledMode', label: () => $L('OLED Mode'), desc: () => $L('Deepen blacks and enrich artwork. Best on OLED displays.'), options: getOledModeOptions, fallback: () => $L('Off'), icon: 'contrast'},
 					{kind: KIND.OPTION, key: 'backdropBlurHome', label: () => $L('Browsing Background Blur'), options: getBlurOptions, fallback: () => $L('Medium'), icon: 'blur_circular'},
@@ -779,6 +784,7 @@ const MOONFIN_SCHEMA = [
 				rows: [
 					{kind: KIND.SECTION, id: 'detailsDisplay', label: () => $L('Display')},
 					{kind: KIND.OPTION, key: 'detailScreenStyle', label: () => $L('Details Screen Style'), desc: () => $L('How a movie or show looks when you open it.'), options: getDetailScreenStyleOptions, fallback: () => $L('Modern'), icon: 'movie_outlined'},
+					{kind: KIND.OPTION, key: 'fluxerSagaStyle', label: () => fs.sagaStyle, desc: () => fs.sagaStyleHint, options: () => [{value: 'sagalist', label: 'SagaList'}, {value: 'detail', label: fs.sagaStyleDetail}], icon: 'movie_outlined'}, // FLUXER
 					{
 						kind: KIND.OPTION,
 						key: 'personalRatingStyle',
@@ -887,6 +893,7 @@ const MOONFIN_SCHEMA = [
 				rows: [
 					{kind: KIND.SECTION, id: 'seasonalEffects', label: () => $L('Seasonal Effects')},
 					{kind: KIND.OPTION, key: 'seasonalTheme', label: () => $L('Seasonal Surprise'), options: getSeasonalThemeOptions, fallback: () => $L('None'), icon: 'auto_awesome', padded: true},
+					{kind: KIND.OPTION, key: 'fluxerSakuraSize', label: () => fs.sakuraSize, options: () => Object.keys(fs.sakuraSizes).map((value) => ({value, label: fs.sakuraSizes[value]})), icon: 'photo_size_select_large', padded: true, when: (ctx) => ctx.settings.seasonalTheme === 'sakura'}, // FLUXER
 					{kind: KIND.OPTION, key: 'seasonalDensity', label: () => $L('Density'), options: getSeasonalDensityOptions, fallback: () => $L('Normal'), icon: 'grain', padded: true},
 					{kind: KIND.TOGGLE, key: 'seasonalFollower', label: () => $L('Focus Follower'), desc: () => $L("A holiday piece, like Halloween's planchette, follows what you select on Home"), icon: 'ads_click'}
 				]
@@ -918,12 +925,16 @@ const MOONFIN_SCHEMA = [
 				rows: [
 					{kind: KIND.SECTION, id: 'screensaverGeneral', label: () => $L('General Settings')},
 					{kind: KIND.TOGGLE, key: 'screensaverEnabled', label: () => $L('In-App Screensaver'), desc: () => $L('Enable the built-in screensaver'), icon: 'wallpaper'},
+					// FLUXER
+					{kind: KIND.OPTION, key: 'fluxerSaver', value: (ctx) => saverStyle(ctx.settings), label: () => fs.saverStyle, options: saverOptions, fallback: 'Moonfin', icon: 'wallpaper', when: whenScreensaver},
+					{kind: KIND.OPTION, key: 'fluxerSaverCategory', value: (ctx) => saverCategoryId(ctx.settings), label: () => fs.saverCategory, options: saverCategoryOptions, icon: 'category', when: saverIs('videos')},
+					{kind: KIND.OPTION, key: 'fluxerSaverVideo', value: (ctx) => saverVideoId(ctx.settings), label: () => fs.saverVideo, options: saverVideoOptions, icon: 'movie_outlined', when: saverIs('videos')},
 					{kind: KIND.OPTION, key: 'screensaverTimeout', label: () => $L('Timeout'), options: getScreensaverTimeoutOptions, fallback: () => $L('90 seconds'), icon: 'timer', when: whenScreensaver},
 					{kind: KIND.OPTION, key: 'screensaverDimmingLevel', label: () => $L('Dimming Level'), options: getScreensaverDimmingOptions, fallback: '50%', icon: 'brightness_6', when: whenScreensaver},
 					{kind: KIND.TOGGLE, key: 'screensaverDuringAudio', label: () => $L('Show During Music and Audiobooks'), desc: () => $L("Let the screensaver start while audio plays, so cover art doesn't sit on screen for hours."), icon: 'music_note', when: whenScreensaver},
 					{kind: KIND.OPTION, key: 'sleepAfterIdle', label: () => $L('Let TV Sleep After'), desc: () => $L("Close Moonfin after this long without a button press so your TV's own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point."), options: getSleepAfterIdleOptions, fallback: () => $L('Off'), icon: 'bedtime', when: (ctx) => !inBrowserElement(ctx)},
-					{kind: KIND.SECTION, id: 'screensaverVisual', label: () => $L('Visual Components'), when: whenScreensaver},
-					{kind: KIND.OPTION, key: 'screensaverBackdrop', label: () => $L('Backdrop'), options: getScreensaverBackdropOptions, fallback: () => $L('Library Art'), icon: 'auto_awesome', when: whenScreensaver},
+					{kind: KIND.SECTION, id: 'screensaverVisual', label: () => $L('Visual Components'), when: whenMoonfinSaver},
+					{kind: KIND.OPTION, key: 'screensaverBackdrop', label: () => $L('Backdrop'), options: getScreensaverBackdropOptions, fallback: () => $L('Library Art'), icon: 'auto_awesome', when: whenMoonfinSaver},
 					{kind: KIND.OPTION, key: 'screensaverComponent', label: () => $L('Additional Component'), options: getScreensaverComponentOptions, fallback: () => $L('Moonfin Logo'), icon: 'widgets_outlined', when: whenScreensaver},
 					{kind: KIND.OPTION, key: 'screensaverMovement', label: () => $L('Component Movement'), options: getScreensaverMovementOptions, fallback: () => $L('Moderate'), icon: 'speed_rounded', when: whenScreensaverComponent},
 					{kind: KIND.OPTION, key: 'screensaverSize', label: () => $L('Component Size'), options: getScreensaverSizeOptions, fallback: () => $L('Medium'), icon: 'photo_size_select_actual_outlined', when: whenScreensaverComponent},

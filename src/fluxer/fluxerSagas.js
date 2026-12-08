@@ -1,6 +1,7 @@
 // FluxerPlayer: sagas de películas. El Hub dice cuáles hay y el estado de cada
 // película; las que puede ver se piden a su servidor con la sesión del usuario.
 
+import * as settings from '../state/settings.js';
 import {isSameServer} from '../utils/pickedRows.js';
 import {appRequest} from './fluxerHub.js';
 import {hubHome} from './fluxerHubHome.js';
@@ -48,7 +49,7 @@ export const sagaItems = async (limit) => {
 	const all = await allSagas();
 	const sagas = (limit ? all.slice(0, limit) : all).filter((saga) => saga.item);
 	// Con página propia, salvo que el Hub fije para la fila un estilo de ficha.
-	const page = !((hubHome() || {}).rows || []).some((row) => row.kind === 'sagas' && row.locks && row.locks.style && row.detail_style && row.detail_style !== 'sagalist');
+	const page = settings.get('fluxerSagaStyle') !== 'detail' && !((hubHome() || {}).rows || []).some((row) => row.kind === 'sagas' && row.locks && row.locks.style && row.detail_style && row.detail_style !== 'sagalist');
 	const copyOf = await readCopies(sagas.map((saga) => saga.item));
 	return sagas.map((saga) => {
 		const item = copyOf(saga.item);
