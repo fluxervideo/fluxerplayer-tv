@@ -10,7 +10,7 @@ export const NEW_RELEASE_KINDS = [NEW_SERIES, NEW_SEASON, NEW_EPISODES, NEW_MOVI
 
 // The sources that read a library newest first rather than at random.
 export const DATED_SOURCES = ['recentlyAdded', 'recentlyReleased', 'newReleases'];
-export const MEDIA_BAR_SOURCES = ['random', ...DATED_SOURCES];
+export const MEDIA_BAR_SOURCES = ['fluxerTrending', 'random', ...DATED_SOURCES];
 // Display order applied to selected media bar slides after the source chooses them.
 export const MEDIA_BAR_SORT_ORDERS = ['default', 'random', 'dateAddedDesc', 'dateAddedAsc', 'releaseDateDesc', 'releaseDateAsc'];
 // The library and collection sources saved before, which draw like random now.

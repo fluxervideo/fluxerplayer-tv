@@ -38,6 +38,8 @@ import { mergesContinueWatchingNextUp } from '../../../utils/kidsMode.js'
 import { mergesLibraries } from '../../../utils/mergedCopies.js'
 import { MUSIC_ROWS, detailsFor, followedKindFor, followsAll, imageTypeFor, kindFor, rowTypesOf, skipsCarousel, withAll, withAllType, withRow, withRowType } from '../../../utils/homeRowTypes.js'
 
+import { hubRowsActive, isHubRow, restoreHubHome, rowLocked } from '../../../fluxer/fluxerHubHome.js'
+
 export const SCREENS = {}
 export const CUSTOM = {}
 
@@ -228,8 +230,8 @@ const openHomeRows = (page, view) => {
   // A failed slider read leaves the slider rows alone, rather than reading as Seerr having none.
   // Silo's own sections, read once per open, name its rows in the app's language.
   Promise.all([
-    findPickableRows(s, page.ctx.accounts, page.ctx.activeServer, rows).catch(() => []),
-    s.useMoonfinPlugin ? loadDiscoverSliders({ force: true }).catch(() => null) : null,
+    hubRowsActive() ? [] : findPickableRows(s, page.ctx.accounts, page.ctx.activeServer, rows).catch(() => []),
+    s.useMoonfinPlugin && !hubRowsActive() ? loadDiscoverSliders({ force: true }).catch(() => null) : null,
     getServerType() === 'silo' && api.getServerHomeSections ? api.getServerHomeSections().catch(() => []) : [],
   ]).then(
     ([found, sliders, sections]) => {
@@ -327,7 +329,8 @@ const allRowsEntries = (page) => {
   return out
 }
 
-const homeRowsVisible = (page, view, row, others) => isHomeRowVisibleByGates(row, settings.all(), view.liveTv, getServerUrl(), page.ctx.seerr.pluginInfo, others)
+// FLUXER: con el inicio del Hub solo salen sus filas.
+const homeRowsVisible = (page, view, row, others) => hubRowsActive() ? isHubRow(row) : isHomeRowVisibleByGates(row, settings.all(), view.liveTv, getServerUrl(), page.ctx.seerr.pluginInfo, others)
 
 SCREENS.homeRows = {
   clean: true,
@@ -335,6 +338,14 @@ SCREENS.homeRows = {
   action: (page, view) => (view.loading ? null : RESET),
   // A reset keeps no picks, so everything found comes back as rows to switch on.
   onAction: (page, view) => {
+    if (hubRowsActive()) {
+      restoreHubHome().then((done) => {
+        if (!done) return
+        view.rows = null
+        page.refresh()
+      }).catch(() => {})
+      return
+    }
     const found = view.found.rows
     const added = {}
     found.forEach((row) => (added[row.id] = true))
@@ -366,7 +377,7 @@ SCREENS.homeRows = {
       const shown = view.rows.filter((row) => row.enabled && homeRowsVisible(pg, view, row, others))
       const at = shown.findIndex((row) => row.id === id)
       const target = shown[at + direction]
-      if (at < 0 || !target) return
+      if (at < 0 || !target || rowLocked(target, 'move')) return
       const a = view.rows.findIndex((r) => r.id === id)
       const b = view.rows.findIndex((r) => r.id === target.id)
       const next = [...view.rows]
@@ -388,8 +399,10 @@ SCREENS.homeRows = {
           subtitle: [subtitle(item), withPage ? rowTypeLine(rt, item.id) : ''].filter(Boolean).join(' · '),
           checkbox: true,
           enabled: true,
-          isFirst: index === 0,
-          isLast: index === enabled.length - 1,
+          // FLUXER: lo que el Hub no deja mover no se mueve.
+          fixed: rowLocked(item, 'move'),
+          isFirst: index === 0 || rowLocked(item, 'move'),
+          isLast: index === enabled.length - 1 || rowLocked(item, 'move'),
           // OK opens the row's own page, which also turns it off. A row without one switches off.
           onToggle: withPage
             ? (pg) => pg.push({ view: 'homeRowLook', parent: view, id: item.id, label: title, returnFocusTo: 'homerow-' + item.id })
@@ -718,7 +731,7 @@ SCREENS.homeRowLook = {
     const kinds = (skipsCarousel(id) ? ['modern', 'classic'] : ['carousel', 'modern', 'classic']).map((k) => ({ value: k, label: kindLabel(k), hint: typeDescription(k, id) }))
     const following = $L('{type} right now').replace('{type}', kindLabel(followedKindFor(rt, id)))
     const out = []
-    if (row) {
+    if (row && !(row.enabled && rowLocked(row, 'remove'))) {
       out.push(
         switchCard(sid('show'), $L('Show on Home'), '', 'home', row.enabled, (pg) => {
           view.parent.rows = toggleRowIn(view.parent.rows, id)
@@ -730,6 +743,7 @@ SCREENS.homeRowLook = {
       out.push({ type: 'text', style: 'caption', k: 'note', text: $L("Merged with Continue Watching, which sets this row's look.") })
       return out
     }
+    if (rowLocked(row, 'style')) return out // FLUXER
     out.push({ type: 'section', k: 'sec-options', text: $L('Options') })
     out.push(
       typeCard(sid('type'), $L('Row Type'), own.type ? typeDescription(kind, id) : following, 'view_carousel', own.type ? kindLabel(kind) : $L('Follow All rows'), (pg) =>

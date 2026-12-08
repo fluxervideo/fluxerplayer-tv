@@ -1,3 +1,4 @@
+import {effectiveSettings} from '../fluxer/fluxerSettings.js';
 import * as jellyfinApi from './jellyfinApi';
 import {getDeviceProfile, getDeviceCapabilities} from './deviceProfile';
 import {getPlayMethod, getMimeType, isAudioStreamPlayable, canRenderEmbeddedPgsInBand, rendersSubtitleInHost} from './video';
@@ -215,7 +216,7 @@ const getPlaybackAudioSettings = async (options = {}, preloadedSettings = null) 
 		return {...DEFAULT_PASSTHROUGH_SETTINGS, ...options.passthroughSettings};
 	}
 
-	const stored = preloadedSettings || (await getFromStorage('settings')) || {};
+	const stored = preloadedSettings || effectiveSettings(await getFromStorage('settings'));
 	const mode = resolvePassthroughMode(stored);
 	// Downmixing decodes everything to two channels, so nothing may bitstream.
 	const off = mode === 'disabled' || stored.downmixToStereo === true;
@@ -556,7 +557,7 @@ const autoMaxBitrate = async (capabilities, creds, canMeasure, api) => {
 
 export const getPlaybackInfo = async (itemId, options = {}) => {
 	const serverType = options.serverType || options.item?._serverType || jellyfinApi.getServerType();
-	const storedSettings = (await getFromStorage('settings')) || {};
+	const storedSettings = effectiveSettings(await getFromStorage('settings')); // FLUXER
 	const passthroughSettings = await getPlaybackAudioSettings(options, storedSettings);
 	const embedTextSubtitles = storedSettings.webosEmbeddedTextSubtitles === true;
 	const profileOptions = {...options, passthroughSettings, embedTextSubtitles};

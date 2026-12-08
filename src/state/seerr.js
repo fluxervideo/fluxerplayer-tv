@@ -2,6 +2,7 @@
 // token, so a user switch asks again.
 // shortcut: no Plex sign-in to Seerr, no settings stream and no useMoonfinPlugin gate (that
 // setting never turns itself on here yet), add them with the Moonbase settings sync.
+import { FLUXER_FEATURES } from '../fluxer/fluxerFeatures.js'
 import * as seerrApi from '../services/seerrApi.js'
 import { serverLogger } from '../services/serverLogger.js'
 import { getServerUrl, getApiKey, getServerType } from '../services/jellyfinApi.js'
@@ -29,14 +30,15 @@ const probe = async (server, token) => {
     seerrApi.getMoonfinConfig(server, token).catch(() => null),
   ])
   // Most Plex servers have no Moonbase for Plex, and Seerr only comes through one that answered.
-  const enabled = !!(status && status.enabled) && (getServerType() !== 'plex' || !!ping)
+  // FLUXER: sin Seerr.
+  const enabled = FLUXER_FEATURES.seerr && !!(status && status.enabled) && (getServerType() !== 'plex' || !!ping)
   const authenticated = enabled && !!status.authenticated
   return {
     enabled,
     authenticated,
     available: authenticated,
     // Set for Silo with requests off but issues on, where the Seerr entry opens only the Issues tab.
-    issuesOnly: !authenticated && !!(status && status.issuesOnly),
+    issuesOnly: FLUXER_FEATURES.seerr && !authenticated && !!(status && status.issuesOnly),
     displayName: (config && config.displayName) || 'Seerr',
     user: authenticated
       ? {

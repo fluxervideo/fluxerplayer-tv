@@ -44,6 +44,8 @@ import { unifiedMode } from '../ui/components/library/multiServer.js'
 import { FULL_ROW_READ, ROW_MAX_ITEMS, ROW_PAGE_SIZE, moreAfter, nextHeadLength, extendRow, readFoldedHead } from '../utils/rowPaging.js'
 import { fetchWatchingNow } from '../services/mdblistApi.js'
 import { shuffled } from '../utils/shuffled.js'
+import { fluxerLibraries } from '../fluxer/fluxerFeatures.js'
+import { hubRowItems, joinByDate, readLibrary, readCompanions, withoutRepeats } from '../fluxer/fluxerRows.js'
 
 const ROW_LIMIT = 20
 const CALENDAR_IDS = ['radarr_calendar', 'sonarr_calendar']
@@ -287,12 +289,20 @@ const pluginReady = async (ctx, id) => {
   return isExternalRowAvailable(id, { settings: ctx.s, pluginInfo: seerr && seerr.pluginInfo, serverType: getServerType() }) === true
 }
 
+const playedDate = (item) => item.UserData && item.UserData.LastPlayedDate
 const notHidden = (items, hidden, seriesOnly) => items.filter((it) => !isHidden(it, hidden, seriesOnly))
 // Heads of Continue Watching and Next Up as { Items, hasMore }, with the hidden cards left out.
 const readResume = (ctx) => (limit) =>
-  api.getResumeItems(limit).then((res) => ({ Items: notHidden(itemsOf(res), ctx.hiddenCW, false), hasMore: moreAfter(res, limit) }))
+  // FLUXER: también lo empezado en los acompañantes.
+  Promise.all([api.getResumeItems(limit), readCompanions((other) => other.getResumeItems(limit))]).then(([res, lists]) => ({
+    Items: notHidden(joinByDate(itemsOf(res), lists, playedDate), ctx.hiddenCW, false),
+    hasMore: moreAfter(res, limit),
+  }))
 const readNextUp = (ctx) => (limit) =>
-  api.getNextUp(limit, null, ctx.s.nextUpMaxDays).then((res) => ({ Items: notHidden(itemsOf(res), ctx.hiddenNU, true), hasMore: moreAfter(res, limit) }))
+  Promise.all([api.getNextUp(limit, null, ctx.s.nextUpMaxDays), readCompanions((other) => other.getNextUp(limit, null, ctx.s.nextUpMaxDays))]).then(([res, lists]) => ({
+    Items: notHidden(withoutRepeats([].concat(itemsOf(res), ...lists)), ctx.hiddenNU, true),
+    hasMore: moreAfter(res, limit),
+  }))
 const NONE = { Items: [], hasMore: false }
 // The played episodes the merged row borrows series dates from.
 const recentlyPlayed = () =>
@@ -317,11 +327,19 @@ const notIn = (items, others) => {
   return items.filter((it) => !ids[it.Id])
 }
 
+// FLUXER: lo de una biblioteca en cada servidor que la tiene, junto y por fecha.
+const latestOf = (lib, limit) => readLibrary(lib, (from, id) => (from.getLatest ? from.getLatest(id, limit) : from.getItems(LATEST_QUERY(id, limit))), latestAddedDate)
+const releasedOf = (lib, limit, types, hideWatched) =>
+  readLibrary(lib, (from, id) => (from.getRecentlyReleased ? from.getRecentlyReleased(id, limit, types, hideWatched) : from.getItems(RELEASED_QUERY(id, limit, types, hideWatched))), (it) => parseServerDate(it.PremiereDate))
+    .then((items) => ({ Items: items, hasMore: items.length >= limit }))
+const LATEST_QUERY = (id, limit) => ({ ParentId: id, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', Limit: limit, Fields: HOME_ROW_ITEM_FIELDS + ',DateLastMediaAdded' })
+const RELEASED_QUERY = (id, limit, types, hideWatched) => ({ ParentId: id, Recursive: true, IncludeItemTypes: types, SortBy: 'PremiereDate', SortOrder: 'Descending', MaxPremiereDate: new Date().toISOString(), Limit: limit, Fields: HOME_ROW_ITEM_FIELDS, ...(hideWatched === true ? { Filters: 'IsUnplayed' } : {}) })
+
 // A library's Recently Added, read `limit` cards long. The server's list has no start index, so a
 // longer row is asked for again, and a show's new episodes fold into one card for the series.
 const readLatestHead = (lib, hideWatched) => (limit) =>
   readFoldedHead(
-    (size) => api.getLatest(lib.Id, size),
+    (size) => latestOf(lib, size),
     (latest) => normalizeLatestMediaItems(latest, { collectionType: lib.CollectionType, limit: 0, hideWatched }),
     limit,
     latestMediaFetchLimitForCollection(lib.CollectionType, limit, Infinity, hideWatched),
@@ -332,11 +350,11 @@ const readLatestHead = (lib, hideWatched) => (limit) =>
 // read once more as far as FULL_ROW_READ.
 const readLatest = async (lib, hideWatched) => {
   const limit = latestMediaFetchLimitForCollection(lib.CollectionType, LATEST_LIMIT, undefined, hideWatched)
-  const latest = await api.getLatest(lib.Id, limit)
+  const latest = await latestOf(lib, limit)
   if (!hideWatched || !Array.isArray(latest) || latest.length < limit || normalizeLatestMediaItems(latest, { collectionType: lib.CollectionType, hideWatched }).length >= LATEST_LIMIT) {
     return latest
   }
-  return api.getLatest(lib.Id, FULL_ROW_READ).catch(() => latest)
+  return latestOf(lib, FULL_ROW_READ).catch(() => latest)
 }
 
 // A paged list read as { items, hasMore, readHead } for the recent rows.
@@ -400,7 +418,7 @@ const LOADERS = {
   },
   'recently-released': async (ctx) => {
     const types = { season: 'Movie,Season', episode: 'Movie,Episode' }[ctx.s.recentlyReleasedSeriesType] || 'Movie,Series'
-    return recentRows(ctx, true, (lib) => headOf((limit) => api.getRecentlyReleased(lib.Id, limit, types, ctx.s.hideWatchedInRecentRows), LATEST_LIMIT))
+    return recentRows(ctx, true, (lib) => headOf((limit) => releasedOf(lib, limit, types, ctx.s.hideWatchedInRecentRows), LATEST_LIMIT))
   },
   collections: async (ctx) => {
     const sortBy = apiSortBy(ctx.s.collectionsRowSortBy || 'SortName')
@@ -700,11 +718,13 @@ export const planHomeRows = (libraries, tried = null) => {
       calendarPlanned = true
     } else if (cfg.id.indexOf('sinceyouwatched') === 0) {
       if (parseInt(cfg.id.replace('sinceyouwatched', ''), 10) >= 1) sections.push(cfg)
+    } else if (cfg.fluxer && cfg.id.indexOf('fluxer:') === 0) {
+      if (['list', 'platforms'].indexOf(cfg.fluxer.kind) >= 0) sections.push(cfg)
     } else if (isPickedRow(cfg)) {
       if (isPickedRowShown(cfg, s, serverUrl, getServerType(), others) && (!cfg.serverUrl || isActiveServerRow(cfg.serverUrl, serverUrl, others))) sections.push(cfg)
     } else if (isSeerrSliderRow(cfg)) {
       if (isActiveServerRow(cfg.serverUrl, serverUrl, others)) sections.push(cfg)
-    } else if (isRowEnabledBySetting(cfg.id, s) && (LOADERS[cfg.id] || FAVORITES[cfg.id] || SEERR_SECTION_TO_CONFIG[cfg.id] || cfg.id === 'mdblist_watching_now' || charts.some((c) => c.id === cfg.id))) {
+    } else if ((cfg.fluxer || isRowEnabledBySetting(cfg.id, s)) && (LOADERS[cfg.id] || FAVORITES[cfg.id] || SEERR_SECTION_TO_CONFIG[cfg.id] || cfg.id === 'mdblist_watching_now' || charts.some((c) => c.id === cfg.id))) {
       sections.push(cfg)
     }
   })
@@ -750,13 +770,16 @@ export const planHomeRows = (libraries, tried = null) => {
       (lib) =>
         EXCLUDED_COLLECTION_TYPES.indexOf(String(lib.CollectionType || '').toLowerCase()) < 0 &&
         !(isKidsMode(s) && isLiveTvLibrary(lib)) &&
-        excludes.indexOf(lib.Id) < 0
+        excludes.indexOf(lib._imageItemId || lib.Id) < 0
     )
   })
   return { sections, ctx }
 }
 
 const loadSectionRows = async (section, ctx) => {
+  if (section.id.indexOf('fluxer:') === 0) {
+    return [row(section.id, section.name, await hubRowItems(section), section.fluxer.kind === 'platforms' ? 'landscape' : 'poster', { fluxerKind: section.fluxer.kind })]
+  }
   const fav = FAVORITES[section.id]
   if (fav) {
     const readHead = (limit) =>
@@ -769,8 +792,12 @@ const loadSectionRows = async (section, ctx) => {
         Limit: limit,
         Fields: HOME_ROW_ITEM_FIELDS,
       })
-    const res = await readHead(ROW_LIMIT)
-    return [pageable(row(section.id, fav.title(), itemsOf(res), fav.type), res, ROW_LIMIT, readHead)]
+    const [res, lists] = await Promise.all([
+      readHead(ROW_LIMIT),
+      // FLUXER: y los favoritos de los acompañantes, al final.
+      readCompanions((other) => other.getItems({ IncludeItemTypes: fav.types, Filters: 'IsFavorite', SortBy: ctx.favoriteSort, Recursive: true, Limit: ROW_LIMIT, Fields: HOME_ROW_ITEM_FIELDS + ',ProviderIds' })),
+    ])
+    return [pageable(row(section.id, fav.title(), withoutRepeats([].concat(itemsOf(res), ...lists)), fav.type), res, ROW_LIMIT, readHead)]
   }
   if (section.id === 'mdblist_watching_now') return loadWatchingNow(ctx)
   if (isPickedRow(section)) return loadPicked(ctx, section)
@@ -887,13 +914,12 @@ export const serverLibraries = () => ownLibraries
 export const loadLibraries = async (attempt = 0) => {
   clearTimeout(libraryRetry)
   if (!(await unifiedMode())) {
-    ownLibraries = itemsOf(await api.getLibraries())
+    ownLibraries = fluxerLibraries(itemsOf(await api.getLibraries()))
     return ownLibraries
   }
-  const { libraries, complete } = await readLibrariesFromAllServers()
-  // The same server can be saved twice, so its libraries are taken once.
-  const own = {}
-  ownLibraries = libraries.filter((lib) => isSameServer(lib._serverUrl, getServerUrl()) && !own[lib.Id] && (own[lib.Id] = true))
+  const read = await readLibrariesFromAllServers()
+  const complete = read.complete
+  const libraries = fluxerLibraries(read.libraries) // FLUXER
   if (!complete && attempt < LIBRARY_RETRY_DELAYS_MS.length) {
     libraryRetry = setTimeout(() => {
       loadLibraries(attempt + 1)
@@ -906,5 +932,7 @@ export const loadLibraries = async (attempt = 0) => {
   }
   // FLUXER: las del servidor del usuario primero; las del mismo nombre, juntas.
   const mine = (lib) => isSameServer(lib._serverUrl, getServerUrl())
-  return mergeLibrariesByName(libraries.filter(mine).concat(libraries.filter((lib) => !mine(lib))))
+  // El inicio sale de todas, no solo de las del servidor.
+  ownLibraries = mergeLibrariesByName(libraries.filter(mine).concat(libraries.filter((lib) => !mine(lib))))
+  return ownLibraries
 }

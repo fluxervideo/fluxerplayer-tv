@@ -1,3 +1,4 @@
+import {fs} from '../../fluxer/fluxerStrings.js';
 import $L from '../../services/i18n.js';
 import {isRoku} from '../../platform.js';
 import {SUBTITLE_FONTS} from '../../services/subtitleFonts';
@@ -26,6 +27,7 @@ export const getContentTypeOptions = () => [
 ];
 
 export const getMediaBarSourceOptions = () => [
+	{ value: 'fluxerTrending', label: fs.trending }, // FLUXER
 	{ value: 'random', label: $L('Random') },
 	{ value: 'recentlyAdded', label: $L('Recently Added') },
 	{ value: 'recentlyReleased', label: $L('Recently Released') },

@@ -3,8 +3,8 @@
 // actualizaciones no den conflictos. Al fusionar una versión nueva de Moonfin,
 // revisar si trae funciones nuevas que convenga ocultar aquí.
 
-import {isGameLibrary} from '../utils/gameLibrary';
-import {fs} from './fluxerStrings.js';
+import {isGameLibrary} from '../utils/gameLibrary.js';
+import {isLockedSetting} from './fluxerSettings.js';
 
 export const FLUXER_FEATURES = {
 	/** Asistente inicial y «Run setup again». */
@@ -63,44 +63,39 @@ const HIDDEN_ROWS = {
 	screensaverDuringAudio: 'music'
 };
 
-// Opciones que fija FluxerSettingsLock (y lo que solo sirve para cambiarlas): no salen.
-const LOCKED_ROWS = new Set([
-	'navbarPosition', 'navbarAlwaysExpanded', 'maxBitrate', 'maxVideoResolution', 'mergeRecentRowsByType',
-	'featuredBarStyle', 'homeRowsStyle',
-	// Las filas de inicio son las de Emby.
-	'homeRows', 'externalSources', 'imdbLists', 'externalTmdbLists', 'seasonalRow', 'externalCustomRows'
+// Lo que no tiene sentido en FluxerPlayer: los ajustes van al Hub, las filas las
+// manda el Hub y siempre se reproduce sin convertir.
+const REMOVED_ROWS = new Set([
+	'settingsSync', 'serverSortBy', 'privacyPolicy', 'externalSources', 'imdbLists', 'externalTmdbLists', 'seasonalRow',
+	'externalCustomRows', 'stereoUpmixEnabled', 'transcodeAudioCodecs'
 ]);
 
 const rowHidden = (row) => {
-	if (LOCKED_ROWS.has(row.id) || LOCKED_ROWS.has(row.key)) return true;
+	if (REMOVED_ROWS.has(row.id) || REMOVED_ROWS.has(row.key)) return true;
 	const feature = HIDDEN_ROWS[row.id] || HIDDEN_ROWS[row.key];
 	return Boolean(feature) && off(feature);
 };
 
-// «Mi cuenta Fluxer», la primera sección de Ajustes (la pinta FluxerAccountPanel).
-const FLUXER_ACCOUNT_CATEGORY = {
-	id: 'fluxerAccount',
-	label: () => fs.fluxerAccount,
-	description: () => fs.fluxerAccountSubtitle,
-	icon: 'account_circle',
-	when: (ctx) => !ctx.settings.kidsModeEnabled,
-	subcategories: [{
-		id: 'fluxerAccount',
-		clean: true,
-		icon: 'account_circle',
-		label: () => fs.fluxerAccount,
-		description: () => fs.fluxerAccountSubtitle,
-		rows: [{kind: 'custom', id: 'fluxerAccountPanel', render: 'fluxerAccount'}]
-	}]
-};
+// Lo fijado (por Fluxer o desde el Hub) tampoco sale; el Hub puede cambiarlo en marcha.
+const withLock = (row) => (!row.key ? row : {
+	...row, when: (ctx) => !isLockedSetting(row.key) && (!row.when || Boolean(row.when(ctx)))
+});
 
-/** El esquema de Ajustes de Moonfin sin lo que FluxerPlayer no tiene, y con «Mi cuenta Fluxer». */
-export const fluxerSchema = (schema) => [FLUXER_ACCOUNT_CATEGORY, ...schema].map((category) => ({
+// Un título de sección sin nada debajo no sale.
+const withoutEmptySections = (rows, section) => rows.map((row, i) => {
+	if (row.kind !== section) return row;
+	const next = rows.findIndex((r, at) => at > i && r.kind === section);
+	const under = rows.slice(i + 1, next < 0 ? rows.length : next);
+	return {...row, when: (ctx) => (!row.when || Boolean(row.when(ctx))) && under.some((r) => !r.when || r.when(ctx))};
+});
+
+/** El esquema de Ajustes de Moonfin sin lo que FluxerPlayer no tiene. */
+export const fluxerSchema = (schema, section) => schema.map((category) => ({
 	...category,
 	subcategories: category.subcategories
 		.filter((sub) => {
 			const feature = HIDDEN_SUBCATEGORIES[`${category.id}.${sub.id}`];
 			return !feature || !off(feature);
 		})
-		.map((sub) => ({...sub, rows: (sub.rows || []).filter((row) => !rowHidden(row))}))
-}));
+		.map((sub) => ({...sub, rows: withoutEmptySections((sub.rows || []).filter((row) => !rowHidden(row)).map(withLock), section)}))
+})).filter((category) => category.subcategories.length > 0);

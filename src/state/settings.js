@@ -8,8 +8,26 @@ import { withoutRetiredRows } from '../utils/homeLayout.js'
 import { migrateBlurs } from '../utils/blurScale.js'
 import { withRowTypesPatch } from '../utils/homeRowTypes.js'
 import { getStore } from './store.js'
+import { chosenOf, effectiveSettings } from '../fluxer/fluxerSettings.js'
+import { takeHomeChanges } from '../fluxer/fluxerHubHome.js'
 
-let settings = { ...defaultSettings }
+// FLUXER: `chosen` es lo que guarda el usuario y `settings` lo que vale (fluxerSettings.js).
+let chosen = chosenOf(null)
+let settings = effectiveSettings(chosen)
+export const refreshLayers = () => {
+  settings = effectiveSettings(chosen)
+  mirrorTruehd()
+  bump()
+}
+// Al cambiar de usuario, lo que se guarda en su cuenta se olvida: cada uno trae lo suyo.
+export const startOwner = (owner, keys) => {
+  if (chosen.fluxerOwner === owner) return
+  const next = { ...chosen, fluxerOwner: owner }
+  if (chosen.fluxerOwner) keys.forEach((key) => delete next[key])
+  chosen = next
+  persist()
+  refreshLayers()
+}
 let saveTimer = null
 const listeners = []
 
@@ -39,16 +57,17 @@ const bump = () => {
 
 export const loadSettings = async () => {
   const stored = await getFromStorage('settings')
-  settings = { ...defaultSettings, ...(stored || {}) }
-  settings.homeRows = withoutRetiredRows(settings.homeRows)
+  chosen = chosenOf(stored)
+  if (chosen.homeRows) chosen.homeRows = withoutRetiredRows(chosen.homeRows)
   if (stored && stored.blurScale !== 25) {
-    settings = migrateBlurs(settings)
+    chosen = migrateBlurs(chosen)
     persist()
   }
   if (stored && stored.hideDetailsMediaDescription === true) {
-    if (stored.hideDetailsMediaDescriptionMovie === undefined) settings.hideDetailsMediaDescriptionMovie = true
-    if (stored.hideDetailsMediaDescriptionEpisode === undefined) settings.hideDetailsMediaDescriptionEpisode = true
+    if (stored.hideDetailsMediaDescriptionMovie === undefined) chosen.hideDetailsMediaDescriptionMovie = true
+    if (stored.hideDetailsMediaDescriptionEpisode === undefined) chosen.hideDetailsMediaDescriptionEpisode = true
   }
+  settings = effectiveSettings(chosen)
   mirrorTruehd()
   // Anything computed from the defaults before this ran computes again.
   bump()
@@ -66,7 +85,7 @@ export const all = () => {
 
 const persist = () => {
   clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => saveToStorage('settings', settings), 300)
+  saveTimer = setTimeout(() => saveToStorage('settings', chosen), 300)
 }
 
 export const set = (key, value, options) => {
@@ -77,9 +96,12 @@ export const set = (key, value, options) => {
 // Home's row types and the old row style fields are kept in step, see homeRowTypes.js.
 export const update = (patch, options) => {
   patch = withRowTypesPatch(settings, patch)
-  settings = { ...settings, ...patch }
+  const keys = Object.keys(patch)
+  if (!options || !options.silent) patch = takeHomeChanges(settings, patch)
+  chosen = { ...chosen, ...patch }
+  settings = effectiveSettings(chosen)
   mirrorTruehd()
   persist()
   bump()
-  tell(Object.keys(patch), options)
+  tell(keys, options)
 }

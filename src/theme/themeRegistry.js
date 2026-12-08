@@ -1,4 +1,5 @@
 import {parseThemeSpec} from './themeSpec';
+import {fluxerThemeSpec} from '../fluxer/fluxerTheme.js';
 
 // The built-ins' book colors, buttonActive, buttonDisabled, onButtonDisabled, seekbarBuffered and
 // media type badges hold what the screens drew before they read those tokens, so the built-ins
@@ -241,6 +242,7 @@ const eightbitHeroTheme = parseThemeSpec({
 });
 
 const builtInThemes = Object.freeze({
+	fluxer: parseThemeSpec(fluxerThemeSpec), // FLUXER
 	moonfin: moonfinTheme,
 	neon_pulse: neonPulseTheme,
 	glass: glassTheme,
@@ -257,7 +259,7 @@ export const isBuiltInThemeId = (id) => builtInThemeIds.has(id);
 
 // The Focus Color a built-in pick writes, the picker's and sync's named colors: moonfinCyan,
 // neonPulseMagenta, white and eightBitGold.
-const BUILT_IN_FOCUS_COLORS = {moonfin: '#00a4dc', neon_pulse: '#ff2e92', glass: '#ffffff', '8bit_hero': '#ffcd75'};
+const BUILT_IN_FOCUS_COLORS = {fluxer: '#a99bff', moonfin: '#00a4dc', neon_pulse: '#ff2e92', glass: '#ffffff', '8bit_hero': '#ffcd75'};
 export const builtInFocusColor = (id) => BUILT_IN_FOCUS_COLORS[id];
 
 export const getAvailableThemes = () => ({

@@ -16,6 +16,7 @@ import mapBounded from '../../../utils/mapBounded.js'
 import { shuffled as shuffle } from '../../../utils/shuffled.js'
 import { activeSyncProfile } from '../../../state/settingsSync.js'
 import * as settings from '../../../state/settings.js'
+import { fluxerTrendingBarItems } from '../../../fluxer/fluxerTrending.js'
 import { resolveOverlayColor } from '../../../theme/overlayColors.js'
 
 const POOL_SIZE = 40
@@ -340,6 +341,11 @@ export const loadFeaturedItems = async () => {
   const s = settings.all()
   const count = s.featuredItemCount || 10
   const sourceType = s.mediaBarSourceType || 'random'
+  // FLUXER: «Tendencias de Fluxer», con toda la lista. Si no hay, lo de Moonfin.
+  if (sourceType === 'fluxerTrending') {
+    const trending = await fluxerTrendingBarItems(api)
+    if (trending.length) return withoutBlockedItems(trending)
+  }
   // The saved picks sync across servers, so only what this server still offers and allows is trusted.
   const picked = s.mediaBarLibraryIds || []
   const views = picked.length ? itemsOf(await api.getLibraries().catch(() => null)) : null

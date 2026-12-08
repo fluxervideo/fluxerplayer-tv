@@ -1,3 +1,4 @@
+import {fluxerSchema} from '../../fluxer/fluxerFeatures.js';
 import $L from '../../services/i18n.js';
 import {isSignInPinEnabled} from '../../utils/signInPin.js';
 import {isTrickplayOn} from '../../utils/trickplayLayout.js';
@@ -267,7 +268,7 @@ const pickedLabels = (picked, options, emptyLabel) => {
 	return labels.length > 0 ? labels.join(', ') : emptyLabel;
 };
 
-export const SETTINGS_SCHEMA = [
+const MOONFIN_SCHEMA = [
 	{
 		id: 'account',
 		when: (ctx) => !ctx.settings.kidsModeEnabled,
@@ -1523,6 +1524,9 @@ export const SETTINGS_SCHEMA = [
 		]
 	}
 ];
+
+// FLUXER: sin lo que FluxerPlayer no tiene (fluxerFeatures.js).
+export const SETTINGS_SCHEMA = fluxerSchema(MOONFIN_SCHEMA, KIND.SECTION);
 
 export const SCHEMA_BY_KEY = SETTINGS_SCHEMA.reduce((acc, category) => {
 	category.subcategories.forEach((sub) => {

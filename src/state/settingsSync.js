@@ -31,6 +31,9 @@ import {
 } from '../utils/homeLayout.js'
 import { decodeRowTypes, encodeRowTypes, readRowTypes, withServerFields } from '../utils/homeRowTypes.js'
 import * as settings from './settings.js'
+import { connectHubHome, hubSettingsToLocal } from '../fluxer/fluxerHubHome.js'
+import { hubSettings, saveHubSettings, withoutHubKeys } from '../fluxer/fluxerSync.js'
+import { activeOwner } from '../fluxer/fluxerHub.js'
 import { SETUP_QUESTION_KEYS, noteAnsweredSettings } from '../utils/setupWizardGate.js'
 import { POSITION_LAYOUT, SIZE_LAYOUT, SPEED_MULTIPLIER } from '../ui/components/shell/loading/layout.js'
 
@@ -98,7 +101,7 @@ const LEGACY_SERVER_KEYS = {
 }
 
 // This app keeps the built-in themes' snake ids, and visualTheme goes out under Core's camelCase names.
-const VISUAL_THEME_NAMES = { moonfin: 'moonfin', neon_pulse: 'neonPulse', glass: 'glass', '8bit_hero': 'eightbitHero' }
+const VISUAL_THEME_NAMES = { fluxer: 'fluxer', moonfin: 'moonfin', neon_pulse: 'neonPulse', glass: 'glass', '8bit_hero': 'eightbitHero' }
 const visualThemeFromServer = (v) =>
   Object.keys(VISUAL_THEME_NAMES).find((id) => id === v || VISUAL_THEME_NAMES[id].toLowerCase() === String(v).toLowerCase())
 
@@ -496,12 +499,13 @@ const flushProfilePush = () => {
     pushTimer = null
   }
   if (!pendingPush) return inFlightPush || Promise.resolve()
-  const { serverUrl, token, profile } = pendingPush
+  const { profile, owner: pendingOwner } = pendingPush
   pendingPush = null
   const sent = Array.from(unpushedKeys)
   if (sent.length === 0) return inFlightPush || Promise.resolve()
   const generation = markGeneration
-  inFlightPush = saveMoonfinProfile(profile, localToProfile(settings.all(), sent), serverUrl, token)
+  // FLUXER: los ajustes se guardan en el Hub, no en el plugin.
+  inFlightPush = saveHubSettings(localToProfile(settings.all(), sent), pendingOwner)
     .then(() => {
       if (generation !== markGeneration) return
       sent.forEach((key) => unpushedKeys.delete(key))
@@ -532,7 +536,7 @@ const noteChanged = (keys) => {
   }
   synced.forEach((key) => unpushedKeys.add(key))
   if (!creds) return
-  pendingPush = { serverUrl: creds.serverUrl, token: creds.token, profile }
+  pendingPush = { serverUrl: creds.serverUrl, token: creds.token, profile, owner: activeOwner() }
   if (holdPushesForLoginSync) return
   if (pushTimer) clearTimeout(pushTimer)
   pushTimer = setTimeout(flushProfilePush, PUSH_DEBOUNCE_MS)
@@ -552,10 +556,16 @@ const pullFromServer = async (serverUrl, token) => {
       // the ping is optional
     }
     // The server's themes land first, so a theme the profile picks is there to draw.
-    const [serverData] = await Promise.all([getMoonfinSettings(serverUrl, token), refreshServerThemes(serverUrl, token)])
-    if (!serverData && !adminDefaults) return pluginAnswered ? 'empty' : 'unavailable'
+    // FLUXER: del plugin solo las claves y los temas; los ajustes, del Hub.
+    const owner = activeOwner()
+    const [serverData, hubData] = await Promise.all([
+      getMoonfinSettings(serverUrl, token).catch(() => null), hubSettings(owner), refreshServerThemes(serverUrl, token),
+    ])
+    if (owner !== activeOwner()) return 'error'
+    settings.startOwner(owner, SYNCABLE_KEYS)
+    if (!serverData && !adminDefaults && !hubData) return pluginAnswered ? 'empty' : 'unavailable'
 
-    const resolved = resolveFromEnvelope(serverData, adminDefaults, settings.get('syncProfile'))
+    const resolved = withoutHubKeys(resolveFromEnvelope(serverData, adminDefaults, settings.get('syncProfile')), hubSettingsToLocal(hubData))
     const hasServerValues =
       resolved.tmdbApiKey !== undefined || resolved.mdblistApiKey !== undefined || SYNCABLE_KEYS.some((key) => resolved[key] !== undefined)
     if (!hasServerValues) return pluginAnswered ? 'empty' : 'unavailable'
@@ -724,6 +734,8 @@ watchAppVisible((hidden) => {
 })
 
 // Changes made anywhere in the app go out to the profile, values pulled from it don't.
+connectHubHome({ profileToLocal, refresh: settings.refreshLayers })
+
 settings.onChange((keys) => {
   noteChanged(keys)
   if (keys.some((k) => LOGGING_KEYS.includes(k))) applyLogging()

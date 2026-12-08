@@ -75,7 +75,7 @@ export const mergeLibrariesByName = (libraries) => {
 		const first = members[0];
 		const several = new Set(members.map((library) => library._serverId)).size > 1;
 		if (!several) merged.push(...members);
-		else merged.push({...first, Id: id, _imageItemId: first.Id, _mergedType: collectionTypeOf(first)});
+		else merged.push({...first, Id: id, _imageItemId: first.Id, _mergedType: collectionTypeOf(first), _members: members});
 	});
 	return merged;
 };

@@ -14,6 +14,7 @@ const es = String(language()).toLowerCase().startsWith('es');
 const t = (spanish, english) => (es ? spanish : english);
 
 export const fs = {
+	trending: t('Tendencias de Fluxer', 'Trending on Fluxer'),
 	signInWithFluxer: t('Entrar con Fluxer', 'Sign in with Fluxer'),
 	loginTitle: t('Inicia sesión en Fluxer', 'Sign in to Fluxer'),
 	loginSubtitleTv: t('Entra con tu móvil', 'Sign in with your phone'),
