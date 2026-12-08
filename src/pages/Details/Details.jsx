@@ -171,7 +171,8 @@ export default function Details(props) {
   // The record is asked for before the page builds, which takes a TV a few hundred ms of its own.
   let early = props.mediatype ? null : { id: props.id, rec: loadRecord(props.id, props.card, props.server) }
   const modal = (name, ...args) => (modals && modals[name] ? modals[name](...args) : undefined)
-  const settings = () => kidsModeSettings(all())
+  // FLUXER: `detailStyle` es el estilo que fija la fila del inicio; el modo niños manda.
+  const settings = () => kidsModeSettings(props.detailStyle ? { ...all(), detailScreenStyle: props.detailStyle } : all())
 
   // Which style draws this item. Every style but Classic hands a playlist to Modern, and a style
   // with no component falls back to Modern too.
@@ -365,7 +366,7 @@ export default function Details(props) {
       maybeSettle(ctx)
     }
     const jobs = [
-      (isSeerrOnlyItem(item) ? Promise.resolve(ctx.set({ playListsLoaded: true })) : loadLists(item, ctx)).then(() => maybeSettle(ctx)),
+      (isSeerrOnlyItem(item) ? Promise.resolve(ctx.set({ playListsLoaded: true })) : loadLists(item, ctx, props.detailStyle)).then(() => maybeSettle(ctx)),
       loadSeerrOverlay(item, showsSection)
         .then(withDownloads)
         .then((seerr) => {
@@ -414,7 +415,7 @@ export default function Details(props) {
     const seasonId = it.Type === 'Season' ? it.Id : it.Type === 'Episode' ? it.SeasonId : null
     if (!it.SeriesId || !seasonId || (page && getActivePage() !== page)) return false
     setMarqueeOpenOn({ seriesId: it.SeriesId, seasonId, episodeId: it.Type === 'Episode' ? it.Id : null })
-    router.to(`/details/${it.SeriesId}`, detailsData(props.server), { replace: true })
+    router.to(`/details/${it.SeriesId}`, props.detailStyle ? { ...detailsData(props.server), detailStyle: props.detailStyle } : detailsData(props.server), { replace: true })
     return true
   }
   const playOnArrival = () => {

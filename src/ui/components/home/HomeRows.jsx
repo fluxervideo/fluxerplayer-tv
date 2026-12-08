@@ -8,6 +8,7 @@ import TileRow from './TileRow.jsx'
 import WatchingNowRow from './WatchingNowRow.jsx'
 import { bandWindow } from './rowLayout.js'
 import { onScreen } from './onScreen.js'
+import FluxerAdRow from '../../../fluxer/FluxerAdRow.jsx'
 
 // Home's rows: the rows stacked in a band that clips at its top edge, with the focused row pinned
 // to that edge and a glide between rows. Up and Down move between rows here. Up from the first row,
@@ -31,6 +32,7 @@ const BREATHE_MS = 1300
 
 const kindOf = (r) => {
   if (r.isPlaceholder) return PlaceholderRow
+  if (r.fluxerAd) return FluxerAdRow // FLUXER
   if (r.isButtonRow) return LibraryButtonRow
   if (r.isWatchPartyRow) return WatchPartyRow
   if (r.isTileRow || r.isGameRow) return TileRow

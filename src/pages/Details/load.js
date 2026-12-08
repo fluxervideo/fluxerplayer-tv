@@ -163,11 +163,11 @@ export const readCollectionTitles = async (titles, id, item) => {
 
 // The page's lists. `set(patch)` merges into the page and `get()` reads the lists back, for the
 // pieces that append.
-export const loadLists = async (data, { set, get, alive, collection, wantsCollections }) => {
+export const loadLists = async (data, { set, get, alive, collection, wantsCollections }, fixedStyle) => {
   const api = apiFor(data)
   const id = data.Id
   const t = data.Type
-  const s = all()
+  const s = fixedStyle ? { ...all(), detailScreenStyle: fixedStyle } : all()
   const fallbackRating = data.OfficialRating
   let boxSetMembers = []
 

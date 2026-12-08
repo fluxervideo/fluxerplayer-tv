@@ -37,6 +37,8 @@ const Books = lazy(() => import('./pages/Media/Books.jsx'))
 const Reader = lazy(() => import('./pages/Media/Reader.jsx'))
 const Settings = lazy(() => import('./pages/Settings/Settings.jsx'))
 const FluxerSagas = lazy(() => import('./fluxer/FluxerSagas.jsx')) // FLUXER
+const FluxerPlatforms = lazy(() => import('./fluxer/FluxerPlatforms.jsx')) // FLUXER
+const FluxerTopics = lazy(() => import('./fluxer/FluxerTopics.jsx')) // FLUXER
 const FluxerSaga = lazy(() => import('./fluxer/FluxerSaga.jsx')) // FLUXER
 const Games = lazy(() => import('./pages/Games/Games.jsx'))
 const GameSystem = lazy(() => import('./pages/Games/GameSystem.jsx'))
@@ -68,6 +70,8 @@ defineRoutes([
   { path: '/seerr/browse/:kind/:mediatype/:itemid', component: SeerrBrowse, keepAlive: true },
   { path: '/seerr/person/:id', component: SeerrPerson, keepAlive: true },
   { path: '/seerr/collection/:id', component: SeerrCollection, keepAlive: true },
+  { path: '/fluxer/platforms', component: FluxerPlatforms, keepAlive: true }, // FLUXER
+  { path: '/fluxer/topics', component: FluxerTopics, keepAlive: true }, // FLUXER
   { path: '/fluxer/sagas', component: FluxerSagas, keepAlive: true }, // FLUXER
   { path: '/fluxer/saga/:sagaId/:tmdbId', component: FluxerSaga, keepAlive: true }, // FLUXER
   { path: '/settings', component: Settings },

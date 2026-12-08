@@ -141,7 +141,7 @@ export default function FluxerSaga(props) {
   const open = (p, play) => {
     if (!p) return
     if (!p.item) return ask(p)
-    router.to(`/details/${p.item.Id}`, { ...detailsData(p.item), card: p.item, ...(play ? { autoPlay: true } : {}) })
+    router.to(`/details/${p.item.Id}`, { ...detailsData(p.item), card: p.item, ...(props.detailStyle ? { detailStyle: props.detailStyle } : {}), ...(play ? { autoPlay: true } : {}) })
   }
   const nextSaga = () => {
     const all = data().sagas

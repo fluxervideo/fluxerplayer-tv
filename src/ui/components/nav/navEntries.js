@@ -13,6 +13,9 @@ import { isLiveTvLibrary, librariesForNav } from '../../../utils/liveTvLibrary.j
 import { isGameLibrary } from '../../../utils/gameLibrary.js'
 import { isInGroup, state as partyState } from '../../../state/watchParty.js'
 import { friendsState } from './friends.js'
+import { hubHome } from '../../../fluxer/fluxerHubHome.js'
+import { platformsTitle } from '../../../fluxer/fluxerRows.js'
+import { fs } from '../../../fluxer/fluxerStrings.js'
 
 const ICON_BY_COLLECTION_TYPE = {
   movies: 'movie_rounded',
@@ -45,6 +48,9 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
   const navLibraries = librariesForNav(libraries, showLiveTv, { hideLiveTv: kids })
   const friends = friendsTick >= 0 ? friendsState() : { social: false, badge: 0 }
   return {
+    // FLUXER
+    showPlatforms: !kids && ((hubHome() || {}).platforms || []).length > 0,
+    showTopics: !kids && (hubHome() || {}).topics === true,
     showShuffle: s.showShuffleButton !== false,
     showGenres: s.showGenresButton !== false,
     showFavorites: s.showFavoritesButton !== false,
@@ -84,6 +90,8 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   const syncPlay = { key: 'syncplay', label: $L('Watch Parties'), icon: 'icons/nav_syncplay.webp', action: 'party', active: vis.watchPartyActive }
   add(true, { key: 'home', view: 'home', label: $L('Home'), icon: 'icons/nav_home.webp', route: '/home' })
   add(true, { key: 'search', view: 'search', label: $L('Search'), icon: 'icons/nav_search.webp', route: '/search' })
+  add(vis.showPlatforms, { key: 'fluxerPlatforms', view: 'fluxerPlatforms', label: vis.showPlatforms ? platformsTitle() || fs.platforms : '', icon: 'icons/nav_fluxer_platforms.webp', route: '/fluxer/platforms' }) // FLUXER
+  add(vis.showTopics, { key: 'fluxerTopics', view: 'fluxerTopics', label: fs.topics, icon: 'icons/nav_fluxer_topics.webp', route: '/fluxer/topics' }) // FLUXER
   add(vis.showShuffle, { key: 'shuffle', label: $L('Surprise me'), icon: 'icons/nav_featured_seasonal_and_gifts.webp', action: 'shuffle' })
   add(vis.showGenres, { key: 'genres', view: 'genres', label: $L('Genres'), icon: 'icons/nav_genres.webp', route: '/genres' })
   add(vis.showFavorites, { key: 'favorites', view: 'favorites', label: $L('Favorites'), icon: 'icons/nav_favorites.webp', route: '/favorites' })

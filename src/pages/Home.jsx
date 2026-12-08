@@ -10,6 +10,8 @@ import WatchPartyAlert from '../ui/components/home/WatchPartyAlert.jsx'
 import { shapeWatchingRow, watchingRowBox } from '../ui/components/home/WatchingNowRow.jsx'
 import { ALERT_MS, alertOf, createPartyRooms, partiesEnabled, partyRowOf } from '../ui/components/home/partyRooms.js'
 import { barEnabled, featuredKey, loadFeaturedItems } from '../ui/components/home/featured.js'
+import { adBox } from '../fluxer/fluxerAd.js'
+import { rowDetailStyle } from '../fluxer/fluxerDetailStyle.js'
 import { homeLook, placeholderCard, rowBox } from '../ui/components/home/look.js'
 import { shapeRow } from '../ui/components/home/cards.js'
 import { shapeTileRow, tileRowBox } from '../ui/components/home/tileCards.js'
@@ -161,10 +163,11 @@ export default function Home(props) {
         if (kept && kept.look === L) return kept.row
         const tiles = r.isTileRow || r.isGameRow
         const watching = r.isWatchingNowRow
-        const row = tiles ? shapeTileRow(r, L, st) : watching ? shapeWatchingRow(r, L, st) : r.isPlaceholder ? { ...r, cards: [], seeAll: null } : shapeRow(r, L, st)
+        const row = tiles ? shapeTileRow(r, L, st) : watching ? shapeWatchingRow(r, L, st) : r.isPlaceholder || r.fluxerAd ? { ...r, cards: [], seeAll: null } : shapeRow(r, L, st)
         row.box = tiles ? tileRowBox(row, st) : watching ? watchingRowBox(row, L) : rowBox(row, L, st)
+        if (r.fluxerAd) row.box = adBox(r.fluxerAd, rowBox({ ...row, forceClassic: true }, L, st).laneH, 1920 - L.inset - 60, L.spacing) // FLUXER
         row.look = L
-        row.band = showsBand(rt, id)
+        row.band = !r.fluxerAd && showsBand(rt, id)
         shapedRows.set(r, { look: L, row })
         return row
       }),
@@ -907,7 +910,9 @@ export default function Home(props) {
     else {
       // Continue Watching and Next Up play straight from their cards when Default Action is Play.
       const [path, data] = menuOptions(rowKey).playImmediately ? playRoute(it) : routeForItem(it)
-      router.to(path, data)
+      // FLUXER: el Hub puede fijar el estilo de la ficha de lo que se abre en una fila.
+      const detailStyle = rowDetailStyle(s().homeRows, rowTypeId(shaped().find((r) => r.key === rowKey) || { id: rowKey }))
+      router.to(path, detailStyle ? { ...data, detailStyle } : data)
     }
   }
   const onBarInfo = (it) => {
