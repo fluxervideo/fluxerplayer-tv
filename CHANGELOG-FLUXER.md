@@ -1,6 +1,6 @@
 # Novedades de FluxerPlayer TV
 
-## 1.6.0-beta.8 — App nueva
+## 1.6.0 — App nueva
 
 - Aplicación nueva, más rápida.
 - Inicio de Fluxer, con las barras Cartelera y Kayrousel.

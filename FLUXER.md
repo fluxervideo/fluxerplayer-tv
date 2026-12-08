@@ -67,6 +67,9 @@ El número es el mismo que el de FluxerPlayer para Android, betas incluidas.
 2. Etiqueta `vX.Y.Z` o `vX.Y.Z-beta.N`: el workflow «FluxerPlayer TV Release»
    compila, firma y publica. Lanzado a mano solo compila.
 
+`…/releases/latest/download/FluxerPlayer_LG.ipk` y `FluxerPlayer_Samsung.wgt`
+llevan siempre a la última versión normal; las betas no cuentan.
+
 Las teles se actualizan solas (`scripts/ota/`): descargan el código nuevo y
 comprueban la firma con `fluxer/ota/public.pem`. Si cambia el nombre, los
 iconos o los permisos hay que reinstalar.

@@ -114,12 +114,15 @@ jobs:
           print(f"""
           ---
           **Descargas**
-          - Samsung (Tizen): `FluxerPlayer_Tizen_Regular_v{v}.wgt`.
-          - LG (webOS): `FluxerPlayer_webOS_v{v}.ipk`.
+          - Samsung: `FluxerPlayer_Samsung.wgt`.
+          - LG: `FluxerPlayer_LG.ipk`.
 
           Las teles con FluxerPlayer ya instalado se actualizan solas desde la app.""".replace("\n          ", "\n"))
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
+          # Con nombre fijo, para enlazar siempre a la última versión normal.
+          cp "dist/FluxerPlayer_Tizen_Regular_v$v.wgt" dist/FluxerPlayer_Samsung.wgt
+          cp "dist/FluxerPlayer_webOS_v$v.ipk" dist/FluxerPlayer_LG.ipk
           ls -la dist
           # vX.Y.Z-beta.N sale como versión beta.
           case "$v" in *-beta.*) kind=--prerelease ;; *) kind=--latest ;; esac
