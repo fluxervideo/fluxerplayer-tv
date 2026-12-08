@@ -867,6 +867,8 @@ export default function Home(props) {
     } else if (row.isLatestRow && row.library) {
       store.navSection = row.library.Id
       router.to(routeForLibrary(row.library), { library: row.library })
+    } else if (row.seeAllSagas) {
+      router.to('/fluxer/sagas') // FLUXER
     } else if (row.seeAllCalendar) {
       router.to('/calendar/month')
     }

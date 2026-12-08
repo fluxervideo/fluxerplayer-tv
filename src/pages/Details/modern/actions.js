@@ -5,6 +5,7 @@ import $L from '../../../services/i18n.js'
 import { applyButtonLimit, arrange, countSplit, seerrOnlyRow, splitSlots, DETAIL_ORDER_KEY, DETAIL_HIDDEN_KEY } from '../../../utils/buttonLayout.js'
 import { isKidsMode, kidsModeButtons } from '../../../utils/kidsMode.js'
 import { displayRatingLikes, personalRatingOf, starRatingLabel } from '../../../utils/personalRating.js'
+import { fs } from '../../../fluxer/fluxerStrings.js'
 import { offersFavorite } from '../personFavorite.js'
 
 export const ratingIcon = (style, ud) => {
@@ -55,6 +56,7 @@ export const catalogue = (p) => {
     { id: 'audio', icon: 'audio', label: $L('Audio'), when: p.hasMultipleAudio },
     { id: 'subtitles', icon: 'subtitle', label: $L('Subtitle'), when: p.supportsMediaSourceSelection },
     { id: 'trailer', icon: 'trailer', label: $L('Trailer'), when: p.hasTrailer },
+    { id: 'fluxerSaga', icon: 'collectionsBookmarkOutlined', label: fs.saga, when: !!p.fluxerSaga }, // FLUXER
     { id: 'watchWithGroup', icon: 'group', label: $L('Watch with group'), when: p.inSyncPlayGroup && t !== 'Book' && t !== 'Photo' && !isPerson },
     { id: 'watched', icon: 'watched', label: ud.Played ? $L('Watched') : $L('Mark as Watched'), active: !!ud.Played, when: !isPerson },
     { id: 'favorite', icon: 'favorite', label: ud.IsFavorite ? $L('Favorited') : $L('Favorite'), active: !!ud.IsFavorite, when: offersFavorite(isPerson, p.serverUrl) },

@@ -94,7 +94,7 @@ export default function GenreBrowse(props) {
     const group = !!settings.get('groupItemsIntoCollections')
     const [field, order] = my.sort.split(',')
     const p = {
-      StartIndex: start, Limit: BATCH, SortBy: field, SortOrder: order, Recursive: true, Genres: my.genre,
+      StartIndex: start, Limit: BATCH, SortBy: field, SortOrder: order, Recursive: true, Genres: (my.genreObj && my.genreObj._names) || my.genre,
       EnableTotalRecordCount: true, CollapseBoxSetItems: group, ExcludeItemTypes: 'Playlist,Episode,Season,Folder',
       Fields: 'ProductionYear,ImageTags,BackdropImageTags,ParentBackdropImageTags,ParentBackdropItemId,SeriesId,SeriesPrimaryImageTag,UserData,OfficialRating',
     }

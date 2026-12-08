@@ -350,7 +350,7 @@ export default function MediaRow(props) {
       <text
         x={L().inset}
         y={props.box.titleY + cssShift(classic() ? 28 : L().modernTitleSize)}
-        fontFamily={titleFont()}
+        fontFamily={fontFor(props.row.title || '', 'bold')}
         fontSize={classic() ? 28 : L().modernTitleSize}
         lineHeight={33}
         maxWidth={L().viewW - L().pad * 2}

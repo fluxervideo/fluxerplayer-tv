@@ -46,7 +46,7 @@ const planEntries = (me) => {
 	const line = [
 		status,
 		ends && (plan.auto_renew ? fs.renewsOn(shortDate(ends)) : fs.endsOn(shortDate(ends))),
-		price > 0 && fs.renewalPrice(price)
+		ends && price > 0 && fs.renewalPrice(price)
 	].filter(Boolean).join(' · ');
 	const out = [info('plan', plan.name || fs.noPlan, line, 'stars')];
 	if (balance !== null) out.push(info('balance', fs.availableBalance, fs.money(balance), 'sell_outlined'));

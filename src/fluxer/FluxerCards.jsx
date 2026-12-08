@@ -121,7 +121,8 @@ export default function FluxerCards(props) {
     const card = currentCard()
     closeCard()
     if (card && card.onClose) card.onClose()
-    if (id === 'action' && card) openPortal(card.portal, card.action)
+    if (card && card.onAnswer) card.onAnswer(id)
+    else if (id === 'action' && card) openPortal(card.portal, card.action)
   }
   const of = (kind) => currentCard() && currentCard().kind === kind && currentCard()
   return (
@@ -136,9 +137,10 @@ export default function FluxerCards(props) {
                   title={card.title}
                   message={card.text}
                   buttons={
-                    card.portal
+                    card.buttons ||
+                    (card.portal
                       ? [{ id: 'cancel', label: fs.later }, { id: 'action', label: card.action, primary: true }]
-                      : [{ id: 'cancel', label: fs.ok, primary: true }]
+                      : [{ id: 'cancel', label: fs.ok, primary: true }])
                   }
                   onDialog={answer}
                 />

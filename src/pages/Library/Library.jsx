@@ -414,7 +414,7 @@ export default function Library(props) {
       EnableTotalRecordCount: true, Fields: FIELDS + (f.isPlaylist ? ',ChildCount,RecursiveItemCount' : ''),
     }
     if (my.parentId) params.ParentId = my.parentId
-    if (my.genre) params.Genres = my.genre
+    if (my.genre) params.Genres = props.genreNames || my.genre // FLUXER
     if (my.studio) params.Studios = my.studio
     const content = f.music ? MUSIC_CONTENT_TYPES.find((c) => c.key === my.musicContent) || MUSIC_CONTENT_TYPES[0] : null
     const types = content ? content.itemType : itemTypesFor(f.lib, group)

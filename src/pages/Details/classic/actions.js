@@ -6,6 +6,7 @@ import { applyButtonLimit, arrange, countSplit, seerrOnlyRow, splitSlots, DETAIL
 import { isKidsMode, kidsModeButtons } from '../../../utils/kidsMode.js'
 import { getServerType } from '../../../services/jellyfinApi.js'
 import { searchesForTrailer } from '../../../services/youtubeTrailer.js'
+import { fs } from '../../../fluxer/fluxerStrings.js'
 import { ratingIcon, ratingLabel } from '../modern/actions.js'
 
 const trackName = (stream, i) => stream.DisplayTitle || stream.Language || `${$L('Track')} ${i + 1}`
@@ -43,6 +44,7 @@ export const classicActions = (p, tracks) => {
     { id: 'audio', when: p.hasMultipleAudio, icon: 'audio', label: $L('Audio'), detail: audio ? trackName(audio, tracks.audio) : '' },
     { id: 'subtitles', when: p.supportsMediaSourceSelection, icon: 'subtitle', label: $L('Subtitle'), detail: sub ? trackName(sub, tracks.subtitle) : $L('Off') },
     { id: 'trailer', when: it.LocalTrailerCount > 0 || (it.RemoteTrailers && it.RemoteTrailers.length > 0) || searchesTrailer, icon: 'trailer', label: $L('Trailer') },
+    { id: 'fluxerSaga', when: !!p.fluxerSaga, icon: 'collection', label: fs.saga }, // FLUXER
     { id: 'watchWithGroup', when: p.inSyncPlayGroup && !isBook && t !== 'Photo' && t !== 'Person', icon: 'group', label: $L('Watch with group') },
     { id: 'watched', when: true, icon: 'watched', label: ud.Played ? $L('Watched') : $L('Mark as Watched'), state: ud.Played ? 'watched' : '' },
     { id: 'favorite', when: true, icon: 'favorite', label: ud.IsFavorite ? $L('Favorited') : $L('Favorite'), state: ud.IsFavorite ? 'favorited' : '' },

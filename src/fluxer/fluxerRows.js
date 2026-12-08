@@ -9,6 +9,7 @@ import {isSameServer} from '../utils/pickedRows.js';
 import {accountsInUse} from './fluxerCompanions.js';
 import {appRequest} from './fluxerHub.js';
 import {hubHome} from './fluxerHubHome.js';
+import {HOME_SAGAS, sagaItems} from './fluxerSagas.js';
 
 const CHUNK = 100;
 const COMPANION_TIMEOUT = 8000;
@@ -121,6 +122,7 @@ export const hubRowItems = async (section) => {
 	const {kind, config} = section.fluxer;
 	if (kind === 'list') return config && config.list ? listItems(config.list) : [];
 	if (kind === 'platforms') return platformItems();
+	if (kind === 'sagas') return sagaItems(HOME_SAGAS);
 	return [];
 };
 

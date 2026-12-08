@@ -246,7 +246,8 @@ export const classicCard = (it, i, { s, cardType, imageType, hideProgress, hideC
   // A borrowed picture's tags aren't the item's own (cardArtwork.js requestedArtwork).
   const own = artId === it.Id ? tags : {}
   let image = null
-  if (it._studioLogoUrl) image = it._studioLogoUrl
+  if (it._fluxerPoster && shape === 'portrait') image = it._fluxerPoster // FLUXER
+  else if (it._studioLogoUrl) image = it._studioLogoUrl
   else if (seerrWide) image = seerrWide
   else if (externalPoster && ((it._external && !it._resolvedFromExternal) || !tags.Primary)) image = toAbsoluteImageUrl(externalPoster, serverUrl)
   else if (epArt && epArt.url) image = epArt.url
@@ -354,7 +355,7 @@ export const shapeRow = (row, look, s) => {
   let cards
   let seeAll = null
   // A library's, a collection's or a calendar's row ends in a See All card.
-  const seesAll = !!((row.isLatestRow && row.library) || row.collection || row.seeAllCalendar)
+  const seesAll = !!((row.isLatestRow && row.library) || row.collection || row.seeAllCalendar || row.seeAllSagas)
   if (look.style === 'classic' || row.forceClassic) {
     // Rows off Home keep poster art.
     const imageType = look.plain ? 'poster' : rowImageType(row, s)

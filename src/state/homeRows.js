@@ -46,6 +46,7 @@ import { fetchWatchingNow } from '../services/mdblistApi.js'
 import { shuffled } from '../utils/shuffled.js'
 import { fluxerLibraries } from '../fluxer/fluxerFeatures.js'
 import { hubRowItems, joinByDate, readLibrary, readCompanions, withoutRepeats } from '../fluxer/fluxerRows.js'
+import { moreSagas } from '../fluxer/fluxerSagas.js'
 
 const ROW_LIMIT = 20
 const CALENDAR_IDS = ['radarr_calendar', 'sonarr_calendar']
@@ -719,7 +720,7 @@ export const planHomeRows = (libraries, tried = null) => {
     } else if (cfg.id.indexOf('sinceyouwatched') === 0) {
       if (parseInt(cfg.id.replace('sinceyouwatched', ''), 10) >= 1) sections.push(cfg)
     } else if (cfg.fluxer && cfg.id.indexOf('fluxer:') === 0) {
-      if (['list', 'platforms'].indexOf(cfg.fluxer.kind) >= 0) sections.push(cfg)
+      if (['list', 'platforms', 'sagas'].indexOf(cfg.fluxer.kind) >= 0) sections.push(cfg)
     } else if (isPickedRow(cfg)) {
       if (isPickedRowShown(cfg, s, serverUrl, getServerType(), others) && (!cfg.serverUrl || isActiveServerRow(cfg.serverUrl, serverUrl, others))) sections.push(cfg)
     } else if (isSeerrSliderRow(cfg)) {
@@ -778,7 +779,7 @@ export const planHomeRows = (libraries, tried = null) => {
 
 const loadSectionRows = async (section, ctx) => {
   if (section.id.indexOf('fluxer:') === 0) {
-    return [row(section.id, section.name, await hubRowItems(section), section.fluxer.kind === 'platforms' ? 'landscape' : 'poster', { fluxerKind: section.fluxer.kind })]
+    return [row(section.id, section.name, await hubRowItems(section), section.fluxer.kind === 'platforms' ? 'landscape' : 'poster', { fluxerKind: section.fluxer.kind, seeAllSagas: section.fluxer.kind === 'sagas' && moreSagas() })]
   }
   const fav = FAVORITES[section.id]
   if (fav) {

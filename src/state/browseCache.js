@@ -45,7 +45,9 @@ export const rowConfigKey = (s) => {
   return (
     (s.mergeRecentRowsByType ? 'merged-recent' : 'per-library') +
     (released && released !== 'series' ? `:${released}` : '') +
-    (s.hideWatchedInRecentRows === true ? ':hide-watched' : '')
+    (s.hideWatchedInRecentRows === true ? ':hide-watched' : '') +
+    // FLUXER: al añadir una fila en el Hub, lo guardado no la tiene.
+    (s.homeRows || []).filter((row) => row && row.enabled && row.fluxer).map((row) => `:${row.id}`).sort().join('')
   )
 }
 
@@ -200,6 +202,10 @@ const stripItemForCache = (item) => ({
         PlaybackPositionTicks: item.UserData.PlaybackPositionTicks,
       }
     : undefined,
+  // FLUXER: la fila «Sagas».
+  _fluxerSaga: item._fluxerSaga,
+  _fluxerPoster: item._fluxerPoster,
+  Subtitle: item._fluxerSaga ? item.Subtitle : undefined,
   _serverUrl: item._serverUrl,
   _serverType: item._serverType,
   _serverName: item._serverName,

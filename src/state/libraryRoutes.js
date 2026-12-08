@@ -1,4 +1,5 @@
 import { isGameLibrary, resolveGameLibraryId } from '../utils/gameLibrary.js'
+import { sagaPath } from '../fluxer/fluxerSagaRoute.js'
 import { gamePath } from '../pages/Games/gameModels.js'
 
 const SERVER_KEYS = ['_serverId', '_serverName', '_serverUrl', '_serverUserId', '_serverAccessToken', '_serverType']
@@ -62,6 +63,7 @@ export const routeForLibrary = (lib) => {
 // Where a card opens, by item type. Returns [path, data].
 export const routeForItem = (item) => {
   if (!item) return ['/home', {}]
+  if (item._fluxerSaga && item._fluxerSaga.page) return [sagaPath(item._fluxerSaga), {}] // FLUXER
   // A Moonbase game from a Home row, which carries its library.
   if (item.isGame && item._library) return [gamePath(item._library.Id, item.id), { game: item }]
   switch (item.Type) {

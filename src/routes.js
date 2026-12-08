@@ -36,6 +36,8 @@ const CalendarMonth = lazy(() => import('./pages/Media/CalendarMonth.jsx'))
 const Books = lazy(() => import('./pages/Media/Books.jsx'))
 const Reader = lazy(() => import('./pages/Media/Reader.jsx'))
 const Settings = lazy(() => import('./pages/Settings/Settings.jsx'))
+const FluxerSagas = lazy(() => import('./fluxer/FluxerSagas.jsx')) // FLUXER
+const FluxerSaga = lazy(() => import('./fluxer/FluxerSaga.jsx')) // FLUXER
 const Games = lazy(() => import('./pages/Games/Games.jsx'))
 const GameSystem = lazy(() => import('./pages/Games/GameSystem.jsx'))
 const GameDetails = lazy(() => import('./pages/Games/GameDetails.jsx'))
@@ -66,6 +68,8 @@ defineRoutes([
   { path: '/seerr/browse/:kind/:mediatype/:itemid', component: SeerrBrowse, keepAlive: true },
   { path: '/seerr/person/:id', component: SeerrPerson, keepAlive: true },
   { path: '/seerr/collection/:id', component: SeerrCollection, keepAlive: true },
+  { path: '/fluxer/sagas', component: FluxerSagas, keepAlive: true }, // FLUXER
+  { path: '/fluxer/saga/:sagaId/:tmdbId', component: FluxerSaga, keepAlive: true }, // FLUXER
   { path: '/settings', component: Settings },
   { path: '/player/:id', component: Player },
   { path: '/livetv', component: LiveTV, keepAlive: true },

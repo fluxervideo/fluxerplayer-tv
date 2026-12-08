@@ -83,6 +83,8 @@ import { layoutHero, contentLeft, overviewHeight, PAD_BOTTOM, SCREEN_W, PAD_RIGH
 import { metaPieces, ratingValues } from './modern/meta.js'
 import { detailEndsAt, detailRuntimeTicks } from './detailRuntime.js'
 import { actionRow } from './modern/actions.js'
+import { sagaOfItem } from '../../fluxer/fluxerSagas.js' // FLUXER
+import { sagaPath } from '../../fluxer/fluxerSagaRoute.js'
 import { layoutTab, tabsFor } from './modern/tabs.js'
 import { detailTokens } from './modern/tokens.js'
 import { PLAYED_ALL, PLAYLIST_SORT_ORDER, PLAYLIST_SORT_RANDOM, SORT_DIR_ASC, sortAndFilterPlaylistTracks, sortLabel } from '../../utils/playlistSortFilter.js'
@@ -220,6 +222,7 @@ export default function Details(props) {
     m.seerr = idleSeerr()
     m.seerrDone = false
     m.copies = null
+    m.saga = null // FLUXER
     m.ratings = []
     m.ratingsDone = false
     m.companies = null
@@ -318,6 +321,12 @@ export default function Details(props) {
     loadServerCopies(item, props.card, s, ctx.alive).then((copies) => {
       if (!ctx.alive() || !copies) return
       m.copies = copies
+      paintSoon()
+    })
+    // FLUXER: de qué saga es.
+    sagaOfItem(item).then((saga) => {
+      if (!ctx.alive() || !saga) return
+      m.saga = saga
       paintSoon()
     })
     // The intros are asked for now, so Play finds them waiting. fetchPrerolls skips when Cinema Mode is off.
@@ -698,6 +707,7 @@ export default function Details(props) {
       isReadableBook: t === 'Book' && !!bookReader(it),
       offersStreamOptions: supportsSelection && !isKidsMode(s),
       bookSeriesItem: m.bookSeries,
+      fluxerSaga: m.saga, // FLUXER
       serverName: m.copies ? m.copies.self._serverName || $L('Server') : '',
     }
 
@@ -1095,6 +1105,10 @@ export default function Details(props) {
     else if (id === 'version' || id === 'audio' || id === 'subtitles')
       modal('openTracks', id, { item: it, tracks: holderOf(tg).tracks, preferExternal: settings().preferExternalSubtitles === true })
     else if (id === 'server') switchServer()
+    else if (id === 'fluxerSaga' && m.saga) {
+      if (props.quickLook && props.onQuickLookClose) props.onQuickLookClose()
+      router.to(sagaPath(m.saga))
+    }
     else if (id === 'trailer') modal('openTrailer', it)
     else if (id === 'watched' || id === 'favorite') toggle(id, tg)
     else if (id === 'personalRating') modal('openRating', it, normalizeRatingStyle(settings().personalRatingStyle), ratingIntervalsOn(getServerType(), settings().personalRatingIntervals))

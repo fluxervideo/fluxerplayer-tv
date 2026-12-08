@@ -104,6 +104,7 @@ export const classicEpisodeArtwork = (item, serverUrl, imageType, shape, useSeri
 // The art a modern card shows, at rest or focused.
 export const modernCardImageUrl = (item, focused, {itemServerUrl, isStaticMyMedia, seerrWide, useSeriesThumbnails}) => {
 	if (!item) return null;
+	if (item._fluxerPoster && !focused) return item._fluxerPoster; // FLUXER
 
 	if (seerrWide) return toAbsoluteImageUrl(seerrWide, itemServerUrl);
 

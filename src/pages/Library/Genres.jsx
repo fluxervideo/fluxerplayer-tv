@@ -26,6 +26,7 @@ import { capitalize, cycleValue } from '../../utils/gridChrome.js'
 import * as settings from '../../state/settings.js'
 import { menuHold } from '../../ui/components/modals/menuHold.js'
 import { shuffled } from '../../utils/shuffled.js'
+import { groupGenres } from '../../fluxer/fluxerGenres.js' // FLUXER
 
 // Every movie and show genre as backdrop cards (/genres, or /genres/:id for one library). A genre
 // opens the library screen narrowed to it. In multi server mode the genres are every server's merged,
@@ -117,7 +118,7 @@ export default function Genres(props) {
       if (my.unified && !lib) {
         // Every server's genres, each with a backdrop from a random pool, since a merged genre has no
         // one server to ask for its titles.
-        const genres = await connectionPool.getGenresFromAllServers()
+        const genres = groupGenres(await connectionPool.getGenresFromAllServers()) // FLUXER
         let pool = []
         try {
           const random = await connectionPool.getRandomItemsFromAllServers('both', 30)
@@ -129,7 +130,7 @@ export default function Genres(props) {
         }
         if (gen !== my.gen) return
         my.genres = genres.map((g, i) => ({
-          id: g.Id, name: g.Name, itemCount: g.ChildCount || 0, backdropUrl: pool.length ? pool[i % pool.length] : '', _unifiedGenre: true,
+          id: g.Id, name: g.Name, itemCount: g.ChildCount || 0, backdropUrl: pool.length ? pool[i % pool.length] : '', _unifiedGenre: true, _names: g._names,
         }))
         st.loading = false
         show()
@@ -142,13 +143,14 @@ export default function Genres(props) {
         const res = await api.getGenres(lib ? lib.Id : undefined)
         list = (res && res.Items) || []
       }
+      list = groupGenres(list) // FLUXER
       const group = !!settings.get('groupItemsIntoCollections')
       const used = {}
       const server = (lib && lib._serverUrl) || getServerUrl()
       const dataFor = async (genre) => {
         try {
           const params = {
-            Genres: genre.Name,
+            Genres: genre._names || genre.Name,
             IncludeItemTypes: group ? 'Movie,Series,BoxSet' : 'Movie,Series',
             ExcludeItemTypes: 'Playlist,Episode,Season,Folder',
             CollapseBoxSetItems: group,
@@ -167,7 +169,7 @@ export default function Genres(props) {
           const chosen = withArt.find((e) => !used[e.id]) || withArt[0]
           if (chosen) used[chosen.id] = true
           return {
-            id: genre.Id, name: genre.Name, itemCount: count,
+            id: genre.Id, name: genre.Name, _names: genre._names, itemCount: count,
             backdropUrl: chosen ? getImageUrl(server, chosen.id, 'Backdrop', { maxWidth: 780, quality: 80 }) : '',
             ...serverOf(genre),
           }
@@ -322,9 +324,9 @@ export default function Genres(props) {
     const g = card.raw
     if (g._unifiedGenre) return router.to(`/genrebrowse/${g.id}`, { genre: g })
     if (g._serverUrl) {
-      return router.to('/library/all', { genreName: g.name, library: { Id: null, Name: g.name, ...serverOf(g) } })
+      return router.to('/library/all', { genreName: g.name, genreNames: g._names, library: { Id: null, Name: g.name, ...serverOf(g) } })
     }
-    router.to(my.lib ? `/library/${my.lib.Id}` : '/library/all', { genreName: g.name })
+    router.to(my.lib ? `/library/${my.lib.Id}` : '/library/all', { genreName: g.name, genreNames: g._names })
   }
 
   // Holding OK on a genre opens its menu, which has the genre's artwork on it for an admin.
