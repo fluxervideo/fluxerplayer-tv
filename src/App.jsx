@@ -53,6 +53,9 @@ import { copiesOf, hasMergedCopies, mergesLibraries, rememberOpenedCopies } from
 import { findEveryCopy } from './services/mergedTitleReads.js'
 import { hasCompanions as hasMultipleServers } from './fluxer/fluxerCompanions.js'
 import { signOut as fluxerSignOut } from './fluxer/fluxerLogin.js'
+import { startWatcher } from './fluxer/fluxerWatcher.js'
+import { reloadLibraries } from './state/session.js'
+import FluxerCards from './fluxer/FluxerCards.jsx'
 import { onHubRejected, activeOwner } from './fluxer/fluxerHub.js'
 import * as remoteControl from './services/remoteControl.js'
 import { endSessionByServer, playsSiloSession } from './services/playback.js'
@@ -412,6 +415,12 @@ const Shell = (props) => {
     },
   })
 
+  // FLUXER: avisos de la cuenta; nada encima del reproductor ni de otra ventana.
+  startWatcher({
+    ready: () => store.authenticated && !shellBusy() && !shell.saver && routePath().indexOf('/player') !== 0,
+    reload: () => reloadLibraries(),
+  })
+
   // Achievements start over on every sign-in, user switch and sign-out.
   const achievementsKey = createMemo(() => (store.authenticated ? `${store.serverUrl}|${store.userId}` : ''))
   createEffect(on(achievementsKey, (key) => syncAchievements(key)))
@@ -646,6 +655,7 @@ const Shell = (props) => {
         </Show>
       </view>
       <ItemMenuHost />
+      <FluxerCards onClosed={restoreFocus} />
       <MergedCopyPicker ref={(n) => (pickerRef = n)} />
       <Toast />
       <view>

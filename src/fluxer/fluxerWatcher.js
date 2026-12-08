@@ -1,0 +1,49 @@
+// FluxerPlayer: cada cierto tiempo, el inicio, los servidores y los avisos de la cuenta al día.
+import {syncCompanions} from './fluxerCompanions.js';
+import {fluxerShow} from './fluxerCards.js';
+import {hubAcknowledgeNotice, hubMe} from './fluxerHub.js';
+import {refreshHubHome} from './fluxerHubHome.js';
+import {loadSeen, noticesFor, saveSeen} from './fluxerNotices.js';
+
+const FIRST = 8000;
+const EVERY = 30 * 60 * 1000;
+const RETRY = 60 * 1000;
+
+let timer = null;
+
+/** `ready` dice si ahora se puede enseñar algo; `reload` vuelve a leer las bibliotecas. */
+export const startWatcher = ({ready, reload}) => {
+	clearTimeout(timer);
+	const check = async () => {
+		let next = EVERY;
+		try {
+			if (!ready()) {
+				next = RETRY;
+			} else {
+				await refreshHubHome();
+				const me = await hubMe({fresh: true});
+				if (await syncCompanions()) reload();
+				if (!me) {
+					next = EVERY;
+				} else if (!ready()) {
+					next = RETRY;
+				} else {
+					const seen = await loadSeen();
+					noticesFor(me, seen).forEach((notice) => fluxerShow({
+						kind: 'card',
+						title: notice.title,
+						text: notice.text,
+						action: notice.action,
+						portal: notice.action && notice.plansUrl ? 'plans' : null,
+						onClose: notice.acknowledge ? () => hubAcknowledgeNotice(notice.acknowledge) : null
+					}));
+					await saveSeen(seen);
+				}
+			}
+		} catch (e) {
+			console.warn('[fluxer] avisos', e);
+		}
+		timer = setTimeout(check, next);
+	};
+	timer = setTimeout(check, FIRST);
+};

@@ -1,3 +1,4 @@
+import {fs} from '../../fluxer/fluxerStrings.js';
 import {fluxerSchema} from '../../fluxer/fluxerFeatures.js';
 import $L from '../../services/i18n.js';
 import {isSignInPinEnabled} from '../../utils/signInPin.js';
@@ -1403,6 +1404,7 @@ const MOONFIN_SCHEMA = [
 						value: (ctx) => (ctx.capabilities?.tizenVersionDisplay ? 'Tizen' : ctx.capabilities?.webosVersionDisplay ? 'webOS' : ctx.capabilities?.vegaVersionDisplay ? 'Fire TV' : ctx.capabilities?.xboxVersionDisplay ? 'Xbox' : ctx.capabilities?.rokuVersionDisplay ? 'Roku' : $L('Unknown'))
 					},
 					{kind: KIND.TOGGLE, key: 'updateNotificationsEnabled', label: () => $L('Update Notifications'), desc: () => $L('Show app update notifications when a new release is available'), icon: 'system_update_alt'},
+					{kind: KIND.TOGGLE, key: 'fluxerBetaUpdates', label: () => fs.betaUpdates, desc: () => fs.betaUpdatesHelp, icon: 'new_releases_outlined'}, // FLUXER
 					{kind: KIND.CUSTOM, id: 'checkForUpdates', render: 'checkForUpdates'},
 					{kind: KIND.NAV, id: 'sourceCode', label: () => $L('Source Code'), desc: () => 'github.com/Moonfin-Client/Smart-TV', icon: 'code', action: (ctx) => ctx.actions.openQrLink($L('Source Code'), 'https://github.com/Moonfin-Client/Smart-TV', 'setting-sourceCode')},
 					{kind: KIND.NAV, id: 'reportIssue', label: () => $L('Report an Issue'), desc: () => $L('Open the issue tracker on GitHub'), icon: 'bug_report', action: (ctx) => ctx.actions.openQrLink($L('Report an Issue'), 'https://github.com/Moonfin-Client/Smart-TV/issues', 'setting-reportIssue')},

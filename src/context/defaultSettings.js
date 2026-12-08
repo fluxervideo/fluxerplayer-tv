@@ -174,6 +174,7 @@ export const defaultSettings = {
 	blurScale: 25,
 	serverLogging: false,
 	diagnosticLoggingEnabled: false,
+	fluxerBetaUpdates: false, // FLUXER
 	featuredContentType: 'both',
 	featuredItemCount: 10,
 	featuredBarStyle: 'moonfin',

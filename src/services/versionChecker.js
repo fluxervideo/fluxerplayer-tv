@@ -22,8 +22,8 @@ export const compareVersions = (v1, v2) => {
 	const cleanV1 = v1.replace(/^v/, '');
 	const cleanV2 = v2.replace(/^v/, '');
 
-	const parts1 = cleanV1.split('.').map(n => parseInt(n, 10) || 0);
-	const parts2 = cleanV2.split('.').map(n => parseInt(n, 10) || 0);
+	const parts1 = cleanV1.split('-')[0].split('.').map(n => parseInt(n, 10) || 0);
+	const parts2 = cleanV2.split('-')[0].split('.').map(n => parseInt(n, 10) || 0);
 
 	const maxLength = Math.max(parts1.length, parts2.length);
 
@@ -35,7 +35,11 @@ export const compareVersions = (v1, v2) => {
 		if (part1 > part2) return 1;
 	}
 
-	return 0;
+	// FLUXER: 1.6.0-beta.1 < 1.6.0-beta.2 < 1.6.0
+	const beta = (v) => Number((/-beta\.(\d+)/.exec(v) || [])[1] || Infinity);
+	const beta1 = beta(cleanV1);
+	const beta2 = beta(cleanV2);
+	return beta1 < beta2 ? -1 : beta1 > beta2 ? 1 : 0;
 };
 
 const shouldCheckForUpdate = async () => {
@@ -110,8 +114,10 @@ const fetchLatestRelease = async () => {
 		const releases = await response.json();
 		if (!Array.isArray(releases)) return null;
 
+		// FLUXER: las betas, solo con «Recibir versiones beta».
+		const betas = (await getFromStorage('settings').catch(() => null))?.fluxerBetaUpdates === true;
 		for (const release of releases) {
-			if (release.draft || release.prerelease) continue;
+			if (release.draft || (release.prerelease && !betas)) continue;
 			if (releaseHasPlatformAsset(release)) {
 				return release;
 			}

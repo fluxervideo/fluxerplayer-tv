@@ -4,6 +4,7 @@
 // revisar si trae funciones nuevas que convenga ocultar aquí.
 
 import {isGameLibrary} from '../utils/gameLibrary.js';
+import {fs} from './fluxerStrings.js';
 import {isLockedSetting} from './fluxerSettings.js';
 
 export const FLUXER_FEATURES = {
@@ -89,8 +90,24 @@ const withoutEmptySections = (rows, section) => rows.map((row, i) => {
 	return {...row, when: (ctx) => (!row.when || Boolean(row.when(ctx))) && under.some((r) => !r.when || r.when(ctx))};
 });
 
-/** El esquema de Ajustes de Moonfin sin lo que FluxerPlayer no tiene. */
-export const fluxerSchema = (schema, section) => schema.map((category) => ({
+// «Mi cuenta Fluxer», la primera sección (fluxerSettingsScreens.js).
+const ACCOUNT = {
+	id: 'fluxerAccount',
+	label: () => fs.fluxerAccount,
+	description: () => fs.fluxerAccountSubtitle,
+	icon: 'person',
+	when: (ctx) => !ctx.settings.kidsModeEnabled,
+	subcategories: [{
+		id: 'fluxerAccount',
+		icon: 'person',
+		label: () => fs.fluxerAccount,
+		description: () => fs.fluxerAccountSubtitle,
+		rows: [{kind: 'custom', id: 'fluxerAccount', render: 'fluxerAccount'}]
+	}]
+};
+
+/** El esquema de Ajustes de Moonfin sin lo que FluxerPlayer no tiene, y con «Mi cuenta Fluxer». */
+export const fluxerSchema = (schema, section) => [ACCOUNT].concat(schema).map((category) => ({
 	...category,
 	subcategories: category.subcategories
 		.filter((sub) => {

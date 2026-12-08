@@ -58,7 +58,7 @@ export const shellHash = (roots, version) => {
       if (!SHELL.test(name)) continue
       let data = readFileSync(join(dir, name.slice(prefix.length)))
       // Every release bumps the version in the manifests, which shouldn't count as a shell change.
-      if (VERSIONED.test(name)) data = data.toString('utf8').split(version).join('')
+      if (VERSIONED.test(name)) data = data.toString('utf8').split(version.split('-')[0]).join('') // FLUXER: en los manifiestos va sin «-beta.N»
       if (name === 'index.html') data = data.toString('utf8').replace(CONFIG, '')
       lines.push(name + ' ' + sha256(data))
     }

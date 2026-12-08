@@ -17,7 +17,7 @@ let loginSync = Promise.resolve()
 
 // The libraries are read again whenever Multi-Server Libraries or Merge Libraries by Type changes.
 const libraryMode = () => `${!!settings.get('unifiedLibraryMode')}|${!!settings.get('mergeLibrariesByType')}`
-const reloadLibraries = () =>
+export const reloadLibraries = () =>
   loadLibraries()
     .then((libs) => {
       const store = getStore()

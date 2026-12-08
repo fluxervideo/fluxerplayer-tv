@@ -1,4 +1,6 @@
 // What a card's long press menu offers, with the glyphs as icon names from public/icons/d.
+import { fluxerCanReport } from '../../../fluxer/fluxerReport.js'
+import { fs } from '../../../fluxer/fluxerStrings.js'
 import $L from '../../../services/i18n.js'
 
 export const MEDIA_TYPES = ['Movie', 'Episode', 'Series', 'Season', 'Audio', 'MusicAlbum', 'BoxSet']
@@ -65,6 +67,8 @@ export const itemMenuActions = (item, {
   if (((artworkType && isJellyfin) || (isSilo && SILO_ADMIN_TYPES.indexOf(type) >= 0)) && isAdmin) {
     out.push({ id: 'changeArtwork', icon: 'artwork', label: $L('Change Artwork') })
   }
+  // FLUXER
+  if (fluxerCanReport(item)) out.push({ id: 'fluxerReport', icon: 'reportIssue', label: fs.reportProblem })
   if (type === 'Episode' && hasSeries) out.push({ id: 'goToSeries', icon: 'series', label: $L('Go to Series') })
   return out
 }

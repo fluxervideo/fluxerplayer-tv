@@ -46,6 +46,11 @@
     return null
   }
 
+  function beta(v) {
+    var m = /-beta\.(\d+)/.exec(String(v))
+    return m ? parseInt(m[1], 10) : Infinity
+  }
+
   function newer(a, b) {
     var x = String(a).split('.'),
       y = String(b).split('.')
@@ -53,7 +58,8 @@
       var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0)
       if (d) return d > 0
     }
-    return false
+    // FLUXER: 1.6.0-beta.1 < 1.6.0-beta.2 < 1.6.0
+    return beta(a) > beta(b)
   }
 
   function req(r) {

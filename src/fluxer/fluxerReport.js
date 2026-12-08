@@ -6,7 +6,13 @@ const REPORTABLE = ['Movie', 'Episode', 'Video', 'MusicVideo', 'Series', 'Season
 export const fluxerCanReport = (item) => Boolean(item) && REPORTABLE.includes(item.Type);
 
 /** Los mismos que en la cuenta de Fluxer. */
-export const SYMPTOMS = ['wont_start', 'buffering', 'cuts', 'bad_quality', 'audio', 'other'];
+export const SYMPTOMS = ['wont_start', 'buffering', 'cuts', 'bad_quality', 'audio', 'lang_missing', 'wrong_item', 'other'];
+
+// Lo que el Hub no tiene como síntoma va como «Otra cosa» con su texto (en español, para quien lo revisa).
+const AS_COMMENT = {
+	lang_missing: 'Falta el audio o los subtítulos en mi idioma',
+	wrong_item: 'No es el capítulo o la película que dice'
+};
 
 /** «Serie · T2E5 · Título» o «Película (2021)». */
 export const reportTitle = (item) => {
@@ -19,26 +25,15 @@ export const reportTitle = (item) => {
 };
 
 /** Lo que llega a FluxerHub (api/app/reports). */
-export const reportBody = (item, symptom) => ({
+export const reportBody = (item, symptom, comment) => ({
 	type: 'technical_issue',
 	title: reportTitle(item),
-	symptom,
+	symptom: AS_COMMENT[symptom] ? 'other' : symptom,
+	comment: comment || AS_COMMENT[symptom],
+	// Si el título es de un servidor acompañante, cuál.
+	server_url: item._serverUrl,
 	emby_item_id: item.Id,
 	emby_item_type: item.Type,
 	season_number: item.Type === 'Episode' ? item.ParentIndexNumber : undefined,
 	episode_number: item.Type === 'Episode' ? item.IndexNumber : undefined
 });
-
-let listener = null;
-
-/** Abre el diálogo para ese título. */
-export const openFluxerReport = (item) => {
-	if (listener && fluxerCanReport(item)) listener(item);
-};
-
-export const onFluxerReport = (fn) => {
-	listener = fn;
-	return () => {
-		if (listener === fn) listener = null;
-	};
-};

@@ -38,6 +38,8 @@ if (target !== 'webos' && target !== 'tizen') {
 }
 
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+// FLUXER: LG y Samsung solo admiten X.Y.Z en el paquete; la app enseña la versión entera.
+const tvVersion = version.split('-')[0]
 const meta = join(root, 'packaging', target)
 const out = join(root, 'out')
 const modern = resolve(root, option('--modern', `dist/${target}-modern`))
@@ -80,7 +82,7 @@ mkdirSync(out, { recursive: true })
 if (target === 'webos') {
   const dir = stage('')
   for (const f of ['icon-80.png', 'icon-130.png', 'splash.png']) cpSync(join(meta, f), join(dir, f))
-  const appinfo = { ...JSON.parse(readFileSync(join(meta, 'appinfo.json'), 'utf8')), version }
+  const appinfo = { ...JSON.parse(readFileSync(join(meta, 'appinfo.json'), 'utf8')), version: tvVersion }
   if (test) Object.assign(appinfo, { id: 'org.moonfin.solidtv', title: 'Moonfin SolidTV' })
   writeFileSync(join(dir, 'appinfo.json'), JSON.stringify(appinfo, null, 4) + '\n')
   addOta(dir, test ? [] : [[join(meta, 'service'), 'service/']])
@@ -89,7 +91,7 @@ if (target === 'webos') {
   const ares = ['--no-minify', '-o', out, dir]
   if (!test) ares.push(join(meta, 'service'))
   tool('ares-package', ares)
-  let ipk = join(out, `${appinfo.id}_${version}_all.ipk`)
+  let ipk = join(out, `${appinfo.id}_${tvVersion}_all.ipk`)
   if (!test) {
     const named = join(out, `Moonfin_webOS_v${version}.ipk`)
     renameSync(ipk, named)
@@ -115,7 +117,7 @@ if (target === 'webos') {
   const dir = stage('<script src="$WEBAPIS/webapis/webapis.js"></script>\n    ')
   cpSync(join(meta, 'icon.png'), join(dir, 'icon.png'))
   cpSync(join(meta, 'service'), join(dir, 'service'), { recursive: true })
-  let config = readFileSync(join(meta, 'config.xml'), 'utf8').replace(/(<widget\b[^>]*\bversion=")[^"]*/, `$1${version}`)
+  let config = readFileSync(join(meta, 'config.xml'), 'utf8').replace(/(<widget\b[^>]*\bversion=")[^"]*/, `$1${tvVersion}`)
   if (test) {
     config = swap(config, 'id="http://moonfin.org/tizen"', 'id="http://moonfin.org/solidtv"')
     config = swap(config, 'id="MoonfinApp.moonfin" package="MoonfinApp"', 'id="MnfnSolid1.Moonfin" package="MnfnSolid1"')

@@ -121,5 +121,7 @@ jobs:
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
           ls -la dist
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
+          # vX.Y.Z-beta.N sale como versión beta.
+          case "$v" in *-beta.*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag "$kind" \
             --title "FluxerPlayer TV $title" --notes-file release-notes.md

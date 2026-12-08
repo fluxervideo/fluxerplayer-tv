@@ -263,6 +263,7 @@ export const serverLogger = {
 	},
 
 	uploadReport,
+	exportText, // FLUXER
 	documentRequest,
 
 	debug: (category, message, context) => log(LOG_LEVELS.DEBUG, category, message, context),

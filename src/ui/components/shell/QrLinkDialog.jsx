@@ -17,7 +17,7 @@ export default function QrLinkDialog(props) {
   const code = createMemo(() => qrDataUrl(props.url))
   const urlLines = createMemo(() => {
     fontsIn()
-    return wrapText(props.url || '', dp(11), 'regular', dp(440) - 2)
+    return wrapText(props.shown || props.url || '', dp(11), 'regular', dp(440) - 2)
   })
   // The code's box sits on a line of the panel's 24px text, whose descent shows under it.
   const bodyH = () => dp(8) + BOX + 5.84 + dp(16) + dp(13) * 1.17 + dp(4) + urlLines().length * dp(11) * 1.17 + dp(16)
