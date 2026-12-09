@@ -5,6 +5,7 @@ import { hex } from '../../color.js'
 import { faceDy, textReady, textWidth, themeSpacing, uiFont } from '../../text.js'
 import { gradientUrl } from '../previews/mediaBarKit.js'
 import { checkOffline } from '../../../state/shell/connection.js'
+import { fs } from '../../../fluxer/fluxerStrings.js' // FLUXER
 import { shell } from '../../../state/shell/shellState.js'
 
 // When the TV says it's offline and the server doesn't answer either, the whole app gives way to
@@ -91,7 +92,7 @@ export function ConnectionBanner(props) {
     theme()
     return { font: uiFont(), spacing: themeSpacing(), dy: [faceDy(24), faceDy(20, true)] }
   })
-  const text = () => (down() ? $L('Lost connection to server') : $L('Reconnecting to server...'))
+  const text = () => fs.connectingToFluxer // FLUXER: el usuario no elige servidores
   const bar = createMemo(() => {
     fontsIn()
     face()
