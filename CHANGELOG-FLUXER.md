@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer TV
 
+## 1.7.0-beta.4 — Asistencia remota
+
+- Implantación de asistencia remota.
+- Si la app tarda en conectar al abrirse, indica que está conectando con los servidores de Fluxer.
+- Mejoras de reproducción en televisores Samsung.
+
 ## 1.7.0-beta.3 — Ayuda a distancia más completa
 
 - El equipo de Fluxer puede abrir cualquier opción del menú cuando te ayuda a distancia.
