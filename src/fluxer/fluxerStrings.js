@@ -92,6 +92,7 @@ export const fs = {
 	themes: t('Temas', 'Themes'),
 	hubUnavailable: t('No se ha podido conectar. Prueba más tarde.', 'Could not connect. Try again later.'),
 	ok: t('Entendido', 'OK'),
+	profileMenu: t('Menú de perfil', 'Profile menu'),
 	remoteNoticeTitle: t('Asistencia de Fluxer', 'Fluxer support'),
 	remoteNoticeText: t('Un administrador está revisando la app', 'An administrator is checking the app'),
 	renew: t('Renovar', 'Renew'),

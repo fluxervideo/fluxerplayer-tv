@@ -22,6 +22,9 @@ import {getActiveServer, getAllServersArray} from '../services/multiServerManage
 import {completeLogin, pollLogin, sessionFromHub} from './fluxerLogin.js';
 import {fluxerUsers, ownerKey} from './fluxerStore.js';
 import {remoteApplyTheme, remoteCurrentTheme, remoteThemes} from './fluxerThemes.js';
+import {navEntries, navVisibility, openEntry} from '../ui/components/nav/navEntries.js';
+import {getStore} from '../state/store.js';
+import {fs} from './fluxerStrings.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
 export const PROTOCOL = 2;
@@ -224,6 +227,47 @@ const accountsList = async () => {
 		}));
 };
 
+// --- Menú -----------------------------------------------------------------
+
+// Lo mismo que el menú de la app, con cada biblioteca suelta. Sin los avisos (actualizar, asistencia).
+const menuEntries = () => {
+	const store = getStore();
+	if (!store) return [];
+	const out = [];
+	navEntries(navVisibility(store), {side: true}).forEach((e) => {
+		if (e.key === 'fluxerUpdate' || e.key === 'fluxerRemote') return;
+		if (e.libraries) e.libraries.forEach((l) => out.push(l));
+		else out.push(e);
+	});
+	return out;
+};
+
+/** Para el Hub: un botón por opción del menú y del de perfil. */
+const menuList = () => [
+	...menuEntries().map((e) => ({id: e.key, label: String(e.label || e.key), group: 'menu'})),
+	{id: 'profile', label: fs.profileMenu, group: 'profile'},
+	{id: 'add_user', label: fs.addUser, group: 'profile'}
+];
+
+/** Abre una opción del menú como si la pulsara el usuario. */
+const menuOpen = (id) => {
+	if (typeof id !== 'string' || !id || id.length > 200) return 'invalid';
+	fluxerWake();
+	const nav = {$store: getStore(), $router: router};
+	if (id === 'profile') {
+		openEntry(nav, {action: 'account'});
+		return null;
+	}
+	if (id === 'add_user') {
+		router.to('/login', {mode: 'addUser'}, {inHistory: false});
+		return null;
+	}
+	const entry = menuEntries().find((e) => e.key === id);
+	if (!entry) return 'unknown';
+	openEntry(nav, entry);
+	return null;
+};
+
 const goIn = () => setTimeout(() => router.to('/', {resume: true}, {inHistory: false}), 0);
 
 /** Abre otra cuenta guardada, como al elegirla en el menú de cuenta. */
@@ -335,6 +379,9 @@ const send = async ({full, system = false, lists = false, result = null}) => {
 	if (lists) {
 		body.themes = await themesList().catch(() => []);
 		body.accounts = await accountsList().catch(() => []);
+		try {
+			body.menu = menuList();
+		} catch (e) { /* sin menú todavía */ }
 	}
 	if (result) body.result = result;
 	await appRequest('remote/state', {method: 'POST', quiet: true, body});
@@ -401,7 +448,7 @@ export const handleFluxerRemote = async (raw) => {
 				error = setSetting(command.key, command.value);
 				break;
 			case 'nav':
-				error = navigate(command.to, command.item);
+				error = command.to === 'menu' ? menuOpen(command.item) : navigate(command.to, command.item);
 				break;
 			case 'action':
 				error = await action(command.name);
