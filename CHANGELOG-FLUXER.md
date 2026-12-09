@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer TV
 
+## 1.7.0-beta.3 — Ayuda a distancia más completa
+
+- El equipo de Fluxer puede abrir cualquier opción del menú cuando te ayuda a distancia.
+
 ## 1.7.0-beta.2 — Más ayuda a distancia
 
 - Mientras el equipo de Fluxer te ayuda a distancia, la app te lo indica en el menú.
