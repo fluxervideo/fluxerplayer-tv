@@ -332,6 +332,7 @@ export function reportCapabilities({unlessRecent = false} = {}) {
 			SupportsPersistentIdentifier: false
 		}
 	}).catch(() => {});
+	import('../fluxer/fluxerRemote.js').then((m) => m.remoteHello()).catch(() => {}); // FLUXER: control remoto desde el Hub
 }
 
 // TMDB numbers movies and shows separately, so its id only names a title together with the

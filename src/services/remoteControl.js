@@ -56,6 +56,9 @@ export const setPlayerControls = (ref) => {
 const app = () => appRef?.current || null;
 const player = () => playerRef?.current || null;
 
+// FLUXER: control remoto desde el Hub (fluxer/fluxerRemote.js).
+export const fluxerWake = () => app()?.wakeScreensaver?.();
+
 // The mini player's buttons drive the running player through the same controls a remote gets.
 export const runPlayerCommand = (name) => player()?.[name]?.();
 
@@ -269,6 +272,11 @@ const handleGeneralCommand = async (data) => {
 			await openRemoteSearch(createRemoteSearch(arg('MoonfinInputId')));
 			break;
 		case 'sendstring':
+			if (arg('FluxerRemote') != null) { // FLUXER: orden del Hub
+				const {handleFluxerRemote} = await import('../fluxer/fluxerRemote.js');
+				await handleFluxerRemote(arg('FluxerRemote'));
+				break;
+			}
 			if (remoteSearch?.active) {
 				app()?.notifyInteraction?.();
 				remoteSearch.receive(args);
