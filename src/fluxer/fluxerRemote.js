@@ -25,9 +25,10 @@ import {remoteApplyTheme, remoteCurrentTheme, remoteThemes} from './fluxerThemes
 import {navEntries, navVisibility, openEntry} from '../ui/components/nav/navEntries.js';
 import {getStore} from '../state/store.js';
 import {fs} from './fluxerStrings.js';
+import {startDirect} from './fluxerDirect.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 
 const MAX_TEXT = 500;
 const HEARTBEAT = 20000;
@@ -65,6 +66,8 @@ export const remoteHello = async (attempt = 0) => {
 	});
 	if (ok) {
 		helloFor = owner;
+		// Protocolo 3: las órdenes llegan directas del Hub (fluxerDirect.js).
+		if (ok.direct) startDirect(ok.direct, deviceId, owner);
 	} else if (attempt < 3) {
 		// Al entrar puede que el token del Hub aún no esté.
 		setTimeout(() => remoteHello(attempt + 1), 30000 * (attempt + 1));
