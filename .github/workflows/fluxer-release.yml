@@ -1,4 +1,4 @@
-# FluxerPlayer TV: una etiqueta vX.Y.Z compila Samsung (Tizen) y LG (webOS)
+# FluxerPlayer TV: una etiqueta vX.Y.Z compila Samsung (Tizen), LG (webOS) y Fire TV (Vega)
 # con la marca de FluxerPlayer, firma la actualización OTA y publica la versión
 # con las notas de CHANGELOG-FLUXER.md. Lanzarlo a mano solo compila (los
 # paquetes quedan como artefactos de la ejecución), sin publicar.
@@ -86,9 +86,51 @@ jobs:
             out/moonfin-ota-${{ matrix.platform }}.*
             out/video.fluxer.player.manifest.json
 
+  vega:
+    name: Build vega
+    # libpython3.8 (lo pide el SDK de Vega) no está para Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the Vega SDK
+        run: |
+          sudo add-apt-repository -y ppa:deadsnakes/ppa
+          sudo apt-get update
+          sudo apt-get install -y libpython3.8-dev
+          curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh | NONINTERACTIVE=true SKIP_VVD_INSTALL=true bash
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --no-audit --no-fund --prefix vega/shell
+
+      - name: Apply FluxerPlayer branding
+        run: node fluxer/apply_branding.cjs
+
+      - name: Build Vega
+        run: |
+          source ~/vega/env
+          npm run package:vega
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vega
+          if-no-files-found: error
+          path: out/FluxerPlayer_Vega_*.vpkg
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build]
+    needs: [build, vega]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -110,9 +152,10 @@ jobs:
           m = re.search(rf"^## {re.escape(v)}\b(.*?)$\n(.*?)(?=^## |\Z)", text, re.M | re.S)
           if not m:
               sys.exit(f"CHANGELOG-FLUXER.md no tiene la sección ## {v}")
-          print("""**Descarga solo el archivo de tu tele:**
+          print("""**Descarga solo el archivo de tu aparato:**
           - **Samsung:** `FluxerPlayer_Samsung.wgt`
           - **LG:** `FluxerPlayer_LG.ipk`
+          - **Fire TV con Vega OS:** `FluxerPlayer_FireTV_Vega.vpkg`
 
           Los demás archivos no hacen falta para instalar. Si ya tienes FluxerPlayer en la tele, se actualiza desde la app.
 
@@ -124,6 +167,7 @@ jobs:
           # Con nombre fijo, para enlazar siempre a la última versión normal.
           cp "dist/FluxerPlayer_Tizen_Regular_v$v.wgt" dist/FluxerPlayer_Samsung.wgt
           cp "dist/FluxerPlayer_webOS_v$v.ipk" dist/FluxerPlayer_LG.ipk
+          mv "dist/FluxerPlayer_Vega_v$v.vpkg" dist/FluxerPlayer_FireTV_Vega.vpkg
           ls -la dist
           # vX.Y.Z-beta.N sale como versión beta.
           case "$v" in *-beta.*) kind=--prerelease ;; *) kind=--latest ;; esac

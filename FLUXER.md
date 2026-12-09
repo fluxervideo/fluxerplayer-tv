@@ -1,6 +1,6 @@
 # FluxerPlayer TV
 
-Cliente de Fluxer para Samsung (Tizen) y LG (webOS), basado en la app SolidTV
+Cliente de Fluxer para Samsung (Tizen), LG (webOS) y Fire TV con Vega OS, basado en la app SolidTV
 de [Moonfin Smart-TV](https://github.com/Moonfin-Client/Smart-TV) (MPL-2.0).
 
 ## Remotos
@@ -61,15 +61,16 @@ node fluxer/apply_branding.cjs --revert
 
 ## Publicar
 
-El número es el mismo que el de FluxerPlayer para Android, betas incluidas.
+Las versiones normales llevan el mismo número que FluxerPlayer para Android y
+salen a la vez. Las betas van por su cuenta.
 
 1. `version` en `fluxer/version.json` y su sección en `CHANGELOG-FLUXER.md`.
 2. Etiqueta `vX.Y.Z` o `vX.Y.Z-beta.N`: el workflow «FluxerPlayer TV Release»
    compila, firma y publica. Lanzado a mano solo compila.
 
-`…/releases/latest/download/FluxerPlayer_LG.ipk` y `FluxerPlayer_Samsung.wgt`
-llevan siempre a la última versión normal; las betas no cuentan.
+`…/releases/latest/download/FluxerPlayer_LG.ipk`, `FluxerPlayer_Samsung.wgt` y
+`FluxerPlayer_FireTV_Vega.vpkg` llevan siempre a la última versión normal; las betas no cuentan.
 
-Las teles se actualizan solas (`scripts/ota/`): descargan el código nuevo y
+Samsung y LG se actualizan solas (`scripts/ota/`): descargan el código nuevo y
 comprueban la firma con `fluxer/ota/public.pem`. Si cambia el nombre, los
 iconos o los permisos hay que reinstalar.

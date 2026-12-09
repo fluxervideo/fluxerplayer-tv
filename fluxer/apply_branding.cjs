@@ -79,6 +79,14 @@ const REPLACEMENTS = [
 	['scripts/package.mjs', 'https://raw.githubusercontent.com/Moonfin-Client/Smart-TV/main/packaging/', `https://raw.githubusercontent.com/${brand.githubRepo}/main/fluxer/branding/overlay/packaging/`],
 	['scripts/package.mjs', 'https://github.com/Moonfin-Client/Smart-TV', repoUrl],
 
+	// Fire TV con Vega OS. El manifiesto y app.json los rellena vega/build.mjs con esto.
+	['vega/build.mjs', "{ id: 'org.moonfin.androidtv', title: 'Moonfin', file: 'Moonfin' }", `{ id: '${brand.vegaAppId}', title: '${brand.appName}', file: '${brand.filePrefix}' }`],
+	// Versión sin «-beta.N» en el manifiesto, y un número de compilación que sube con cada beta (la normal es la 99).
+	['vega/build.mjs', 'syncManifest(version)\n', "syncManifest(version.split('-')[0])\n"],
+	['vega/build.mjs', "const [major, minor, patch] = version.split('.').map(Number)", "const [main, pre] = version.split('-')\n  const [major, minor, patch] = main.split('.').map(Number)"],
+	['vega/build.mjs', 'return major * 10000 + minor * 100 + patch', "return (major * 10000 + minor * 100 + patch) * 100 + (pre ? Number(pre.split('.')[1]) : 99)"],
+	['vega/shell/package.json', '"appName": "Moonfin"', `"appName": "${brand.appName}"`],
+
 	// OTA: las versiones se publican con etiqueta v<versión> (en este repo ya están las de Moonfin sin «v»).
 	['scripts/ota/loader.js', "return C.url + '/' + version + '/moonfin-ota-'", "return C.url + '/v' + version + '/moonfin-ota-'"],
 

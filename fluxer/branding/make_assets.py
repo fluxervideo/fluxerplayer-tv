@@ -61,6 +61,11 @@ save(banner(1920, 1080), 'packaging/tizen/icon-oblong.png')
 save(square_icon(80), 'packaging/webos/icon-80.png')
 save(square_icon(130), 'packaging/webos/icon-130.png')
 save(banner(1920, 1080), 'packaging/webos/splash.png')
+# Fire TV (Vega OS): sin transparencia
+vega_icon = Image.new('RGBA', (512, 512), BG)
+vega_icon.alpha_composite(square_icon(512, 0.12))
+save(vega_icon.convert('RGB'), 'vega/brand/icon.png')
+save(banner(1920, 1080).convert('RGB'), 'vega/brand/splash.png')
 # Dentro de la app
 save(banner(1920, 640, 0.6, 0.5), 'public/resources/banner-dark.webp')
 save(logo_only(1179, 266), 'public/resources/logo-and-text.webp')
