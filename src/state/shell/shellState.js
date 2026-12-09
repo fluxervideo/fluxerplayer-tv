@@ -13,6 +13,7 @@ export const shell = appState.plugin({
   connection: 'connected',
   update: '',
   fluxerUpdate: '', // FLUXER: la versión descargada, lista para reiniciar
+  fluxerRemote: false, // FLUXER: el Hub ha pedido avisar de que un administrador revisa la app
 })
 
 let app = null

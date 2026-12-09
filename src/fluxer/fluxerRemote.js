@@ -14,9 +14,17 @@ import {fluxerWake} from '../services/remoteControl.js';
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {isLockedSetting} from './fluxerSettings.js';
 import {refreshHubHome} from './fluxerHubHome.js';
+import {shell} from '../state/shell/shellState.js';
+import {switchUser} from '../state/auth.js';
+import {flushSettingsPush} from '../state/settingsSync.js';
+import {enterApp} from '../state/shell/gate.js';
+import {getActiveServer, getAllServersArray} from '../services/multiServerManager.js';
+import {completeLogin, pollLogin, sessionFromHub} from './fluxerLogin.js';
+import {fluxerUsers, ownerKey} from './fluxerStore.js';
+import {remoteApplyTheme, remoteCurrentTheme, remoteThemes} from './fluxerThemes.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 const MAX_TEXT = 500;
 const HEARTBEAT = 20000;
@@ -29,6 +37,9 @@ let debounce = null;
 let unlisten = null;
 let lastRoute = null;
 let helloFor = null;
+let savedThemes = null;
+
+const MAX_SHOT = 2900 * 1024;
 
 const watched = () => Date.now() < watchUntil;
 const route = () => {
@@ -153,6 +164,100 @@ const action = async (name) => {
 	}
 };
 
+// --- Captura, temas y cuentas ---------------------------------------------
+
+/**
+ * Una foto de lo que pinta la app (no del sistema: sin permisos), solo con el
+ * aviso puesto. El lienzo se borra tras cada pintado: se pinta uno a propósito
+ * y se lee en ese mismo momento. El vídeo va por debajo y sale en negro.
+ */
+const screenshot = async () => {
+	if (!shell.fluxerRemote) return 'notice_off';
+	const renderer = typeof window !== 'undefined' && window.__moonfin ? window.__moonfin.renderer : null;
+	const canvas = (renderer && renderer.canvas) || document.querySelector('canvas');
+	if (!renderer || !canvas || !renderer.stage || typeof renderer.stage.drawFrame !== 'function') return 'unsupported';
+	let data = null;
+	for (const width of [1280, 800]) {
+		const out = document.createElement('canvas');
+		out.width = width;
+		out.height = Math.round((width * canvas.height) / canvas.width) || Math.round(width * 9 / 16);
+		const g = out.getContext('2d');
+		g.fillStyle = '#000';
+		g.fillRect(0, 0, out.width, out.height);
+		try {
+			renderer.stage.requestRender();
+			renderer.stage.drawFrame();
+			g.drawImage(canvas, 0, 0, out.width, out.height);
+		} catch (e) {
+			return 'unsupported';
+		}
+		data = String(out.toDataURL('image/jpeg', 0.75)).replace(/^data:image\/jpeg;base64,/, '');
+		if (data.length <= MAX_SHOT) break;
+		data = null;
+	}
+	if (!data) return 'too_big';
+	const ok = await appRequest('remote/screenshot', {
+		method: 'POST',
+		quiet: true,
+		body: {device_id: jellyfinApi.getDeviceId(), mime: 'image/jpeg', data}
+	});
+	return ok ? null : 'failed';
+};
+
+const themesList = async () => {
+	const {list, saved} = await remoteThemes();
+	savedThemes = saved;
+	return list;
+};
+
+/** Las cuentas de Fluxer de esta tele (las de «¿Quién va a ver?»), con la abierta. */
+const accountsList = async () => {
+	const [all, fluxer, active] = await Promise.all([getAllServersArray(), fluxerUsers(), getActiveServer()]);
+	return all
+		.filter((e) => fluxer.includes(ownerKey(e.url, e.userId)))
+		.slice(0, 20)
+		.map((e) => ({
+			id: `${e.serverId}:${e.userId}`,
+			name: e.username || '',
+			server: e.name || '',
+			active: Boolean(active) && active.serverId === e.serverId && active.userId === e.userId
+		}));
+};
+
+const goIn = () => setTimeout(() => router.to('/', {resume: true}, {inHistory: false}), 0);
+
+/** Abre otra cuenta guardada, como al elegirla en el menú de cuenta. */
+const switchAccount = async (id) => {
+	const account = (await accountsList()).find((a) => a.id === id);
+	if (!account) return 'unknown';
+	if (account.active) return null;
+	const all = await getAllServersArray();
+	const entry = all.find((e) => `${e.serverId}:${e.userId}` === id);
+	if (!entry) return 'unknown';
+	fluxerWake();
+	await flushSettingsPush().catch(() => {});
+	if (await switchUser(entry.serverId, entry.userId).catch(() => false)) {
+		goIn();
+		return null;
+	}
+	const session = await sessionFromHub(ownerKey(entry.url, entry.userId)).catch(() => null);
+	if (!session || !(await completeLogin(session).catch(() => false))) return 'failed';
+	await enterApp(router);
+	return null;
+};
+
+/** Una cuenta nueva ya aceptada en el Hub para esta tele: se recoge con el secreto y se entra. */
+const addAccount = async (secretValue) => {
+	if (typeof secretValue !== 'string' || !secretValue || secretValue.length > 200) return 'invalid';
+	const poll = await pollLogin(secretValue);
+	if (poll.status !== 'approved' || !poll.session) return 'expired';
+	fluxerWake();
+	await flushSettingsPush().catch(() => {});
+	if (!(await completeLogin(poll.session).catch(() => false))) return 'failed';
+	await enterApp(router);
+	return null;
+};
+
 const tryGet = (fn) => {
 	try {
 		const v = fn();
@@ -210,7 +315,7 @@ const systemInfo = async () => {
 	return info;
 };
 
-const send = async ({full, system = false, result = null}) => {
+const send = async ({full, system = false, lists = false, result = null}) => {
 	const deviceId = jellyfinApi.getDeviceId();
 	if (!deviceId) return;
 	lastRoute = route();
@@ -220,17 +325,25 @@ const send = async ({full, system = false, result = null}) => {
 		app_version: version(),
 		platform: getPlatform(),
 		ui: 'tv',
-		watching: watched()
+		watching: watched(),
+		notice: shell.fluxerRemote === true,
+		theme: remoteCurrentTheme()
 	};
 	if (lastRoute) body.route = lastRoute;
 	if (full) body.settings = currentSettings();
 	if (system) body.system = await systemInfo();
+	if (lists) {
+		body.themes = await themesList().catch(() => []);
+		body.accounts = await accountsList().catch(() => []);
+	}
 	if (result) body.result = result;
 	await appRequest('remote/state', {method: 'POST', quiet: true, body});
 };
 
 const stop = () => {
 	watchUntil = 0;
+	// Nadie mira ya: fuera el aviso (y con él, las capturas).
+	shell.fluxerRemote = false;
 	clearInterval(beat);
 	beat = null;
 	clearTimeout(debounce);
@@ -269,6 +382,7 @@ export const handleFluxerRemote = async (raw) => {
 	const id = typeof command.id === 'string' ? command.id : null;
 	let error = null;
 	let withSystem = false;
+	let withLists = false;
 	try {
 		switch (command.op) {
 			case 'watch': {
@@ -277,6 +391,7 @@ export const handleFluxerRemote = async (raw) => {
 				watchUntil = Date.now() + ttl * 1000;
 				startListening();
 				withSystem = !was || command.system === true;
+				withLists = withSystem;
 				break;
 			}
 			case 'unwatch':
@@ -291,6 +406,25 @@ export const handleFluxerRemote = async (raw) => {
 			case 'action':
 				error = await action(command.name);
 				withSystem = command.name === 'system';
+				withLists = withSystem;
+				break;
+			case 'notice':
+				shell.fluxerRemote = command.on === true && watched();
+				break;
+			case 'screenshot':
+				error = await screenshot();
+				break;
+			case 'theme':
+				error = await remoteApplyTheme(command.theme, savedThemes || (await remoteThemes().then((r) => r.saved).catch(() => [])));
+				withLists = true;
+				break;
+			case 'account':
+				error = await switchAccount(command.account);
+				withLists = true;
+				break;
+			case 'add_account':
+				error = await addAccount(command.secret);
+				withLists = true;
 				break;
 			default:
 				error = 'unknown';
@@ -306,5 +440,5 @@ export const handleFluxerRemote = async (raw) => {
 	}
 	// Un ajuste tarda un poco en guardarse: el estado, cuando ya está.
 	if (command.op === 'set') await new Promise((r) => setTimeout(r, 400));
-	await send({full: true, system: withSystem, result});
+	await send({full: true, system: withSystem, lists: withLists, result});
 };

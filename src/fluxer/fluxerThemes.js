@@ -109,6 +109,34 @@ const save = (page) => page.openKeyboard({
 
 const row = (sid, title, sub, icon, press) => navEntry(`fl-${sid}`, title, sub, icon, {press});
 
+/** El tema puesto, como lo cuenta el control remoto: «b:<id>». */
+export const remoteCurrentTheme = () => `b:${currentTheme()}`;
+
+/** Los temas de la app (b:) y los guardados en la cuenta (s:), para el control remoto. */
+export const remoteThemes = async () => {
+	const out = Object.keys(getAvailableThemes()).map((id) => ({id: `b:${id}`, name: nameOf(id), group: isBuiltInThemeId(id) ? 'app' : 'store'}));
+	const data = await appRequest('player-themes', {quiet: true}).catch(() => null);
+	(Array.isArray(data?.themes) ? data.themes : []).forEach((t) => out.push({id: `s:${t.id}`, name: String(t.name || ''), group: 'saved'}));
+	return {list: out, saved: Array.isArray(data?.themes) ? data.themes : []};
+};
+
+/** Pone un tema como si lo eligiera el usuario. Null si ha ido bien. */
+export const remoteApplyTheme = async (id, saved) => {
+	if (typeof id !== 'string') return 'invalid';
+	if (id.startsWith('s:')) {
+		const theme = (saved || []).find((t) => `s:${t.id}` === id);
+		if (!theme || !getAvailableThemes()[theme.theme_id]) return 'unknown';
+		await rememberMyTheme(theme.theme_id);
+		put({themeId: theme.theme_id, focus: theme.focus, layout: theme.device_profile === DEVICE ? theme.layout : null});
+		return null;
+	}
+	const themeId = id.startsWith('b:') ? id.slice(2) : id;
+	if (!getAvailableThemes()[themeId]) return 'unknown';
+	await rememberMyTheme(themeId);
+	put({themeId});
+	return null;
+};
+
 /** Lo que va encima de las tarjetas de temas. */
 export const themeEntries = (page) => {
 	if (!page._fluxerThemes) {
