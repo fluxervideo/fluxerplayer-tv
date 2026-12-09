@@ -74,7 +74,7 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
     unreadCount: shell.unread,
     alwaysExpanded: s.navbarAlwaysExpanded === true,
     showClock: s.showClock !== false,
-    fluxerUpdate: !!shell.fluxerUpdate, // FLUXER
+    fluxerUpdate: shell.fluxerUpdate || '', // FLUXER: la versión lista
   }
 }
 
@@ -110,7 +110,7 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   add(vis.showMessages, { key: 'messages', label: $L('Messages'), icon: 'icons/nav_messages.webp', action: 'messages', badge: vis.unreadCount })
   add(vis.showFriends, { key: 'friends', label: $L('Friends'), icon: 'icons/nav_friends.webp', action: 'friends', badge: vis.friendsBadge })
   add(true, { key: 'settings', view: 'settings', label: $L('Settings'), icon: 'icons/nav_settings.webp', route: '/settings' })
-  add(vis.fluxerUpdate, { key: 'fluxerUpdate', label: fs.updateRestart, icon: 'icons/restartAltRounded.webp', action: 'fluxerUpdate' }) // FLUXER
+  add(vis.fluxerUpdate, { key: 'fluxerUpdate', label: fs.updateTo(vis.fluxerUpdate), icon: 'icons/restartAltRounded.webp', action: 'fluxerUpdate' }) // FLUXER
   add(nowPlaying, { key: 'music', label: $L('Now Playing'), icon: 'icons/nav_music_note_rounded.webp', route: '/nowplaying' })
   entries.forEach((e, i) => {
     e.slot = i + 1

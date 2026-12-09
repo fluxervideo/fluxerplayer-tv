@@ -14,10 +14,17 @@ const es = String(language()).toLowerCase().startsWith('es');
 const t = (spanish, english) => (es ? spanish : english);
 
 export const fs = {
-	updateRestart: t('Reiniciar para actualizar', 'Restart to update'),
+	// «Actualizar a la beta 4» o «Actualizar a la versión 1.7.0».
+	updateTo: (version) => {
+		const v = String(version || '').replace(/^[vV]/, '');
+		const beta = /-beta\.(\d+)$/.exec(v);
+		return beta
+			? t(`Actualizar a la beta ${beta[1]}`, `Update to beta ${beta[1]}`)
+			: t(`Actualizar a la versión ${v}`, `Update to version ${v}`);
+	},
 	updateDownloading: (version) => t(
-		`La versión ${version} se está descargando. Cuando esté lista, el menú ofrecerá reiniciar.`,
-		`Version ${version} is downloading. The menu will offer to restart when it is ready.`
+		`La versión ${version} se está descargando. Cuando esté lista, el menú ofrecerá actualizar.`,
+		`Version ${version} is downloading. The menu will offer to update when it is ready.`
 	),
 	betaUpdates: t('Recibir versiones beta', 'Get beta versions'),
 	betaUpdatesHelp: t('Prueba las novedades antes que nadie. Pueden tener fallos.', 'Try new features first. They may have bugs.'),

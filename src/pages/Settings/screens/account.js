@@ -630,7 +630,7 @@ CUSTOM.rommPanel = (page, row, ctx) => {
 CUSTOM.checkForUpdates = (page) => {
   // FLUXER
   if (shell.fluxerUpdate) {
-    return navEntry('check-for-updates', fs.updateRestart, $L('Version {version} is available').replace('{version}', shell.fluxerUpdate), 'system_update_alt', { press: relaunchApp })
+    return navEntry('check-for-updates', fs.updateTo(shell.fluxerUpdate), $L('Version {version} is available').replace('{version}', shell.fluxerUpdate), 'system_update_alt', { press: relaunchApp })
   }
   const st = page._update || (page._update = { state: 'idle', message: '' })
   return navEntry(
