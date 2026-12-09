@@ -159,6 +159,8 @@ jobs:
 
           Los demás archivos no hacen falta para instalar. En Samsung y LG, si ya tienes FluxerPlayer, se actualiza desde la app.
 
+          Para Android (móvil, tablet, Android TV, Google TV y Fire TV) y Windows, en [FluxerPlayer](https://github.com/fluxervideo/fluxerplayer/releases).
+
           ---
           """.replace("\n          ", "\n"))
           print(m.group(2).strip())

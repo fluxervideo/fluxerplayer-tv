@@ -6,6 +6,7 @@ import * as settings from '../settings.js'
 import { getStore } from '../store.js'
 import { shell, shellApp } from './shellState.js'
 import { canUpdateItself, updateInBackground } from '../../fluxer/fluxerUpdate.js' // FLUXER
+import { startEvents } from '../../fluxer/fluxerEvents.js' // FLUXER
 
 let info = null
 let timer = null
@@ -40,6 +41,7 @@ settings.onChange((keys) => {
 
 // Called whenever the sign-in or the setting changes.
 export const scheduleUpdateCheck = () => {
+  startEvents() // FLUXER: actualizaciones y errores al Hub
   clearTimeout(timer)
   clearTimeout(recheck) // FLUXER
   const store = getStore()

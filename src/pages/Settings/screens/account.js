@@ -34,9 +34,8 @@ import { SETTINGS_SCHEMA, resolve } from '../settingsSchema.js'
 import { COLUMN_W } from '../../../ui/components/settings/layoutRows.js'
 import { navEntry } from '../schemaEntries.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
-import { canUpdateItself } from '../../../fluxer/fluxerUpdate.js'
+import { canUpdateItself, relaunchToUpdate } from '../../../fluxer/fluxerUpdate.js'
 import { shell } from '../../../state/shell/shellState.js'
-import { relaunchApp } from '../../../utils/appLifecycle.js'
 import { rememberMyTheme, savedThemeScreen, themeEntries } from '../../../fluxer/fluxerThemes.js'
 
 export const SCREENS = {}
@@ -630,7 +629,7 @@ CUSTOM.rommPanel = (page, row, ctx) => {
 CUSTOM.checkForUpdates = (page) => {
   // FLUXER
   if (shell.fluxerUpdate) {
-    return navEntry('check-for-updates', fs.updateTo(shell.fluxerUpdate), $L('Version {version} is available').replace('{version}', shell.fluxerUpdate), 'system_update_alt', { press: relaunchApp })
+    return navEntry('check-for-updates', fs.updateTo(shell.fluxerUpdate), $L('Version {version} is available').replace('{version}', shell.fluxerUpdate), 'system_update_alt', { press: relaunchToUpdate })
   }
   const st = page._update || (page._update = { state: 'idle', message: '' })
   return navEntry(

@@ -13,7 +13,7 @@ import { isLiveTvLibrary, librariesForNav } from '../../../utils/liveTvLibrary.j
 import { isGameLibrary } from '../../../utils/gameLibrary.js'
 import { isInGroup, state as partyState } from '../../../state/watchParty.js'
 import { friendsState } from './friends.js'
-import { relaunchApp } from '../../../utils/appLifecycle.js' // FLUXER
+import { relaunchToUpdate } from '../../../fluxer/fluxerUpdate.js' // FLUXER
 import { hubHome } from '../../../fluxer/fluxerHubHome.js'
 import { platformsTitle } from '../../../fluxer/fluxerRows.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
@@ -137,7 +137,7 @@ export const openEntry = (nav, entry) => {
     nav.$router.to(routeForLibrary(entry.library), { library: entry.library })
     return
   }
-  if (entry.action === 'fluxerUpdate') return relaunchApp() // FLUXER
+  if (entry.action === 'fluxerUpdate') return relaunchToUpdate() // FLUXER
   if (entry.action === 'account') {
     if (app) app.openAccount()
     return
