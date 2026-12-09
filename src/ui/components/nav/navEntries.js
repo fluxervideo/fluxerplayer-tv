@@ -13,6 +13,7 @@ import { isLiveTvLibrary, librariesForNav } from '../../../utils/liveTvLibrary.j
 import { isGameLibrary } from '../../../utils/gameLibrary.js'
 import { isInGroup, state as partyState } from '../../../state/watchParty.js'
 import { friendsState } from './friends.js'
+import { relaunchApp } from '../../../utils/appLifecycle.js' // FLUXER
 import { hubHome } from '../../../fluxer/fluxerHubHome.js'
 import { platformsTitle } from '../../../fluxer/fluxerRows.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
@@ -73,6 +74,7 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
     unreadCount: shell.unread,
     alwaysExpanded: s.navbarAlwaysExpanded === true,
     showClock: s.showClock !== false,
+    fluxerUpdate: !!shell.fluxerUpdate, // FLUXER
   }
 }
 
@@ -108,6 +110,7 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   add(vis.showMessages, { key: 'messages', label: $L('Messages'), icon: 'icons/nav_messages.webp', action: 'messages', badge: vis.unreadCount })
   add(vis.showFriends, { key: 'friends', label: $L('Friends'), icon: 'icons/nav_friends.webp', action: 'friends', badge: vis.friendsBadge })
   add(true, { key: 'settings', view: 'settings', label: $L('Settings'), icon: 'icons/nav_settings.webp', route: '/settings' })
+  add(vis.fluxerUpdate, { key: 'fluxerUpdate', label: fs.updateRestart, icon: 'icons/restartAltRounded.webp', action: 'fluxerUpdate' }) // FLUXER
   add(nowPlaying, { key: 'music', label: $L('Now Playing'), icon: 'icons/nav_music_note_rounded.webp', route: '/nowplaying' })
   entries.forEach((e, i) => {
     e.slot = i + 1
@@ -134,6 +137,7 @@ export const openEntry = (nav, entry) => {
     nav.$router.to(routeForLibrary(entry.library), { library: entry.library })
     return
   }
+  if (entry.action === 'fluxerUpdate') return relaunchApp() // FLUXER
   if (entry.action === 'account') {
     if (app) app.openAccount()
     return

@@ -29,7 +29,8 @@ const FLUXER_LOCKED = {
 	showSeerrButton: false,
 	showFriendsButton: false,
 	displayAudioRows: false,
-	setupWizardSeen: true
+	setupWizardSeen: true,
+	updateNotificationsEnabled: true
 };
 
 /** Marca de que lo guardado ya es solo lo elegido. */

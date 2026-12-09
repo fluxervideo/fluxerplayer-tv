@@ -65,7 +65,7 @@ const markChecked = async () => {
 	}
 };
 
-const isVersionDismissed = async (version) => {
+export const isVersionDismissed = async (version) => {
 	try {
 		const dismissedVersion = await getFromStorage(STORAGE_KEY_DISMISSED_VERSION);
 		return dismissedVersion === version;

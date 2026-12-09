@@ -33,6 +33,10 @@ import { applyThemeLayout, hasLayoutSnapshot, layoutSnapshotsLoaded, loadLayoutS
 import { SETTINGS_SCHEMA, resolve } from '../settingsSchema.js'
 import { COLUMN_W } from '../../../ui/components/settings/layoutRows.js'
 import { navEntry } from '../schemaEntries.js'
+import { fs } from '../../../fluxer/fluxerStrings.js'
+import { canUpdateItself } from '../../../fluxer/fluxerUpdate.js'
+import { shell } from '../../../state/shell/shellState.js'
+import { relaunchApp } from '../../../utils/appLifecycle.js'
 import { rememberMyTheme, savedThemeScreen, themeEntries } from '../../../fluxer/fluxerThemes.js'
 
 export const SCREENS = {}
@@ -624,6 +628,10 @@ CUSTOM.rommPanel = (page, row, ctx) => {
 }
 
 CUSTOM.checkForUpdates = (page) => {
+  // FLUXER
+  if (shell.fluxerUpdate) {
+    return navEntry('check-for-updates', fs.updateRestart, $L('Version {version} is available').replace('{version}', shell.fluxerUpdate), 'system_update_alt', { press: relaunchApp })
+  }
   const st = page._update || (page._update = { state: 'idle', message: '' })
   return navEntry(
     'check-for-updates',
@@ -638,7 +646,7 @@ CUSTOM.checkForUpdates = (page) => {
         pg.refresh()
         const result = await checkForUpdatesDetailed().catch(() => ({ status: 'error' }))
         if (result.status === 'update') {
-          u.message = $L('Version {version} is available').replace('{version}', result.latestVersion)
+          u.message = canUpdateItself() ? fs.updateDownloading(result.latestVersion) : $L('Version {version} is available').replace('{version}', result.latestVersion) // FLUXER
           window.dispatchEvent(new CustomEvent('moonfin:show-update'))
         } else if (result.status === 'current') u.message = $L('You are on the latest version')
         else u.message = $L('Could not reach the update server')

@@ -12,6 +12,7 @@ export const shell = appState.plugin({
   offline: false,
   connection: 'connected',
   update: '',
+  fluxerUpdate: '', // FLUXER: la versión descargada, lista para reiniciar
 })
 
 let app = null

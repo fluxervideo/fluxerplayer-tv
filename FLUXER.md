@@ -71,6 +71,7 @@ salen a la vez. Las betas van por su cuenta.
 `…/releases/latest/download/FluxerPlayer_LG.ipk`, `FluxerPlayer_Samsung.wgt` y
 `FluxerPlayer_FireTV_Vega.vpkg` llevan siempre a la última versión normal; las betas no cuentan.
 
-Samsung y LG se actualizan solas (`scripts/ota/`): descargan el código nuevo y
+Samsung y LG se actualizan solas en segundo plano (`src/fluxer/fluxerUpdate.js`,
+`scripts/ota/`): descargan el código nuevo y
 comprueban la firma con `fluxer/ota/public.pem`. Si cambia el nombre, los
 iconos o los permisos hay que reinstalar.

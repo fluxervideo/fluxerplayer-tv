@@ -14,6 +14,11 @@ const es = String(language()).toLowerCase().startsWith('es');
 const t = (spanish, english) => (es ? spanish : english);
 
 export const fs = {
+	updateRestart: t('Reiniciar para actualizar', 'Restart to update'),
+	updateDownloading: (version) => t(
+		`La versión ${version} se está descargando. Cuando esté lista, el menú ofrecerá reiniciar.`,
+		`Version ${version} is downloading. The menu will offer to restart when it is ready.`
+	),
 	betaUpdates: t('Recibir versiones beta', 'Get beta versions'),
 	betaUpdatesHelp: t('Prueba las novedades antes que nadie. Pueden tener fallos.', 'Try new features first. They may have bugs.'),
 	trending: t('Tendencias de Fluxer', 'Trending on Fluxer'),
