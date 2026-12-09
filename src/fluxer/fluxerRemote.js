@@ -170,12 +170,10 @@ const action = async (name) => {
 // --- Captura, temas y cuentas ---------------------------------------------
 
 /**
- * Una foto de lo que pinta la app (no del sistema: sin permisos), solo con el
- * aviso puesto. El lienzo se borra tras cada pintado: se pinta uno a propósito
+ * Una foto de lo que pinta la app (no del sistema: sin permisos). El lienzo se borra tras cada pintado: se pinta uno a propósito
  * y se lee en ese mismo momento. El vídeo va por debajo y sale en negro.
  */
 const screenshot = async () => {
-	if (!shell.fluxerRemote) return 'notice_off';
 	const renderer = typeof window !== 'undefined' && window.__moonfin ? window.__moonfin.renderer : null;
 	const canvas = (renderer && renderer.canvas) || document.querySelector('canvas');
 	if (!renderer || !canvas || !renderer.stage || typeof renderer.stage.drawFrame !== 'function') return 'unsupported';
@@ -389,7 +387,7 @@ const send = async ({full, system = false, lists = false, result = null}) => {
 
 const stop = () => {
 	watchUntil = 0;
-	// Nadie mira ya: fuera el aviso (y con él, las capturas).
+	// Nadie mira ya: fuera el aviso.
 	shell.fluxerRemote = false;
 	clearInterval(beat);
 	beat = null;
