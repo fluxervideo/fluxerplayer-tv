@@ -1,5 +1,11 @@
 # Novedades de FluxerPlayer TV
 
+## 1.7.0-beta.1 — Ayuda a distancia
+
+- Si nos pides ayuda, el equipo de Fluxer puede revisar y ajustar la app a distancia, como si estuviera delante.
+- La app se actualiza sola en segundo plano y el botón dice a qué versión se actualiza.
+- Reproducción más estable en Samsung y la voz del mando de LG llega a los campos de texto.
+
 ## 1.6.0 — App nueva
 
 - Aplicación nueva, más rápida.
