@@ -26,6 +26,7 @@ import {navEntries, navVisibility, openEntry} from '../ui/components/nav/navEntr
 import {getStore} from '../state/store.js';
 import {fs} from './fluxerStrings.js';
 import {startDirect} from './fluxerDirect.js';
+import {fluxerShow, removeCard} from './fluxerCards.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
 export const PROTOCOL = 3;
@@ -388,10 +389,50 @@ const send = async ({full, system = false, lists = false, result = null}) => {
 	await appRequest('remote/state', {method: 'POST', quiet: true, body});
 };
 
+// Asistencia remota: la ventana con el número que el usuario le dice al
+// administrador para darle permiso. Cerrarla o denegar es no darlo.
+let grantCard = null;
+
+const showGrantRequest = (code) => {
+	closeGrantRequest();
+	const card = {
+		kind: 'card',
+		title: fs.assistRequestTitle,
+		text: `${fs.assistRequestText}\n\n${code.split('').join('  ')}`,
+		buttons: [{id: 'deny', label: fs.assistDeny, primary: true}],
+		onAnswer: () => {
+			if (grantCard === card) {
+				grantCard = null;
+				clearTimeout(grantTimer);
+			}
+			endGrant('denied');
+		}
+	};
+	grantCard = card;
+	fluxerShow(card);
+	// Se quita sola a los 3 minutos; el número sigue valiendo en el Hub.
+	grantTimer = setTimeout(closeGrantRequest, 3 * 60 * 1000);
+};
+
+let grantTimer = null;
+
+const closeGrantRequest = () => {
+	clearTimeout(grantTimer);
+	grantTimer = null;
+	if (grantCard) removeCard(grantCard);
+	grantCard = null;
+};
+
+/** El usuario deniega el permiso ('denied') o corta la asistencia ('closed'). */
+export const endGrant = async (status) => {
+	shell.fluxerRemote = false;
+	const deviceId = jellyfinApi.getDeviceId();
+	if (!deviceId) return;
+	await appRequest('remote/grant', {method: 'POST', quiet: true, body: {device_id: deviceId, status}});
+};
+
 const stop = () => {
 	watchUntil = 0;
-	// Nadie mira ya: fuera el aviso.
-	shell.fluxerRemote = false;
 	clearInterval(beat);
 	beat = null;
 	clearTimeout(debounce);
@@ -457,7 +498,15 @@ export const handleFluxerRemote = async (raw) => {
 				withLists = withSystem;
 				break;
 			case 'notice':
-				shell.fluxerRemote = command.on === true && watched();
+				shell.fluxerRemote = command.on === true;
+				break;
+			case 'grant_request':
+				if (!/^\d{4}$/.test(String(command.code || ''))) error = 'failed';
+				else showGrantRequest(String(command.code));
+				break;
+			case 'grant':
+				closeGrantRequest();
+				shell.fluxerRemote = command.on === true;
 				break;
 			case 'screenshot':
 				error = await screenshot();

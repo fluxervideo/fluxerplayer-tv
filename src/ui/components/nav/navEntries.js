@@ -141,7 +141,14 @@ export const openEntry = (nav, entry) => {
     return
   }
   if (entry.action === 'fluxerUpdate') return relaunchToUpdate() // FLUXER
-  if (entry.action === 'fluxerRemote') return fluxerShow({ kind: 'card', title: fs.remoteNoticeTitle, text: fs.remoteNoticeText, buttons: [{ id: 'ok', label: fs.ok, primary: true }] }) // FLUXER
+  if (entry.action === 'fluxerRemote') // FLUXER: el usuario puede cortar la asistencia
+    return fluxerShow({
+      kind: 'card',
+      title: fs.remoteNoticeTitle,
+      text: fs.assistConnectedText,
+      buttons: [{ id: 'keep', label: fs.assistKeep }, { id: 'close', label: fs.assistClose, primary: true }],
+      onAnswer: (id) => id === 'close' && import('../../../fluxer/fluxerRemote.js').then((m) => m.endGrant('closed')),
+    })
   if (entry.action === 'account') {
     if (app) app.openAccount()
     return
