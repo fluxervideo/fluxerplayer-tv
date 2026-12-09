@@ -157,7 +157,7 @@ jobs:
           - **LG:** `FluxerPlayer_LG.ipk`
           - **Fire TV con Vega OS:** `FluxerPlayer_FireTV_Vega.vpkg`
 
-          Los demás archivos no hacen falta para instalar. Si ya tienes FluxerPlayer en la tele, se actualiza desde la app.
+          Los demás archivos no hacen falta para instalar. En Samsung y LG, si ya tienes FluxerPlayer, se actualiza desde la app.
 
           ---
           """.replace("\n          ", "\n"))
