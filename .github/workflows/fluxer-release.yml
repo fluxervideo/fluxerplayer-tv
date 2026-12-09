@@ -110,14 +110,15 @@ jobs:
           m = re.search(rf"^## {re.escape(v)}\b(.*?)$\n(.*?)(?=^## |\Z)", text, re.M | re.S)
           if not m:
               sys.exit(f"CHANGELOG-FLUXER.md no tiene la sección ## {v}")
-          print(m.group(2).strip())
-          print(f"""
-          ---
-          **Descargas**
-          - Samsung: `FluxerPlayer_Samsung.wgt`.
-          - LG: `FluxerPlayer_LG.ipk`.
+          print("""**Descarga solo el archivo de tu tele:**
+          - **Samsung:** `FluxerPlayer_Samsung.wgt`
+          - **LG:** `FluxerPlayer_LG.ipk`
 
-          Las teles con FluxerPlayer ya instalado se actualizan solas desde la app.""".replace("\n          ", "\n"))
+          Los demás archivos no hacen falta para instalar. Si ya tienes FluxerPlayer en la tele, se actualiza desde la app.
+
+          ---
+          """.replace("\n          ", "\n"))
+          print(m.group(2).strip())
           PY
           title="$(grep -m1 -E "^## ${v//./\\.}\b" CHANGELOG-FLUXER.md | sed 's/^## *//')"
           # Con nombre fijo, para enlazar siempre a la última versión normal.
