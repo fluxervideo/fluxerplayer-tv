@@ -5,6 +5,8 @@ import { highMs } from '../../ui/tier.js'
 import { cssShift, uiFont } from '../../ui/text.js'
 import { shadowColor, theme } from '../../ui/theme.js'
 import { hex } from '../../ui/color.js'
+import FluxerBand, { usePosterBand } from '../../fluxer/FluxerBand.jsx'
+import { bandHeight } from '../../fluxer/fluxerPosterKind.js'
 
 // A search result card. It's purely visual, the row or grid that owns it passes focused. The art's
 // badges and the admin's poster labels sit inside the 3px frame.
@@ -21,6 +23,9 @@ export default function SearchCard(props) {
   const boldFont = uiFont('bold')
   const shift18 = cssShift(18)
   const c = () => props.card
+  // FluxerPlayer: la banda de tipo y calidad al pie del cartel, como en el resto.
+  const band = usePosterBand(() => c() && !c().circle ? c().raw : null)
+  const bandUp = () => (band() ? bandHeight(c().w) : 0)
   const ms = highMs(200)
   const radius = () => (c().circle ? c().w / 2 : 8)
   const innerRadius = () => (c().circle ? (c().w - 6) / 2 : 5)
@@ -75,9 +80,10 @@ export default function SearchCard(props) {
           <view x={3} y={3} width={c().w - 6} height={c().imgH - 6} borderRadius={innerRadius()} src={c().image} textureOptions={COVER} />
         </Show>
       </view>
+      <FluxerBand info={band()} w={c().w} h={c().imgH} radius={8} inset={3} />
       <view>
         <Show when={c().servers}>
-          <view x={9} y={c().imgH - 41} width={c().serversW} height={30}>
+          <view x={9} y={c().imgH - 41 - bandUp()} width={c().serversW} height={30}>
             <view width={c().serversW} height={30} borderRadius={15} color={CLEAR} shadow={MERGED_SHADOW} />
             <view width={c().serversW} height={30} borderRadius={15} color="#000000bf" border={WHITE_EDGE} />
             <view x={9} y={6} width={18} height={18} src="icons/dns.webp" color="#ffffff" />
