@@ -27,6 +27,7 @@ import {navEntries, navVisibility, openEntry} from '../ui/components/nav/navEntr
 import {getStore} from '../state/store.js';
 import {fs} from './fluxerStrings.js';
 import {startDirect} from './fluxerDirect.js';
+import {saverCategoryId, saverCategoryOptions, saverOptions, saverStyle, saverVideoId, saverVideoOptions} from './fluxerSaver.js';
 import {fluxerShow, removeCard} from './fluxerCards.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
@@ -87,11 +88,31 @@ const typeOf = (value) => {
 
 const scalar = (v) => v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0;
 
+// El salvapantallas: listas con sus nombres (los vídeos cambian en el Hub).
+const SAVER = {
+	fluxerSaver: {value: saverStyle, options: () => saverOptions()},
+	fluxerSaverCategory: {value: saverCategoryId, options: () => saverCategoryOptions()},
+	fluxerSaverVideo: {value: saverVideoId, options: (all) => saverVideoOptions({settings: all})}
+};
+
+const saverEntry = (key, all) => {
+	const options = SAVER[key].options(all);
+	const labels = {};
+	options.forEach((o) => { labels[o.value] = o.label; });
+	const entry = {k: key, t: 'enum', v: SAVER[key].value(all), o: options.map((o) => o.value), ol: labels};
+	if (isLockedSetting(key)) entry.l = true;
+	return entry;
+};
+
 const currentSettings = () => {
 	const all = settings.all();
 	const list = [];
 	Object.keys(all).forEach((key) => {
 		if (secret(key) || key === 'fluxerOwner') return;
+		if (SAVER[key]) {
+			list.push(saverEntry(key, all));
+			return;
+		}
 		let value = all[key];
 		if (Array.isArray(value) ? !value.every(scalar) : !scalar(value) || value === null) return;
 		let readOnly = false;
@@ -117,6 +138,7 @@ const setSetting = (key, value) => {
 	const all = settings.all();
 	if (!Object.prototype.hasOwnProperty.call(all, key)) return 'unknown';
 	if (isLockedSetting(key)) return 'locked';
+	if (SAVER[key] && !SAVER[key].options(all).some((o) => o.value === value)) return 'invalid';
 	const current = all[key];
 	if (typeof current === 'boolean' && typeof value !== 'boolean') return 'invalid';
 	if (typeof current === 'number' && (typeof value !== 'number' || !isFinite(value))) return 'invalid';
