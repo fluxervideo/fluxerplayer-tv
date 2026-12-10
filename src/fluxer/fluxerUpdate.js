@@ -4,7 +4,6 @@
 import {downloadOtaUpdate} from '../services/versionChecker.js';
 import {shell, shellApp} from '../state/shell/shellState.js';
 import {relaunchApp} from '../utils/appLifecycle.js';
-import {flushEvents, logEvent} from './fluxerEvents.js';
 
 // La marca del cargador (scripts/ota/loader.js): «<versión> <paquete>».
 const READY = 'moonfin_update_ready';
@@ -12,14 +11,9 @@ const RETRY_MS = 60000;
 
 let downloading = '';
 let retry = null;
-const found = new Set();
 
-/** El botón de actualizar: lo apunta y reinicia con la versión ya descargada. */
-export const relaunchToUpdate = async () => {
-	logEvent('app.update.install_started', {version: shell.fluxerUpdate, message: 'Botón, ya descargada'});
-	try {
-		await Promise.race([flushEvents(), new Promise((resolve) => setTimeout(resolve, 3000))]);
-	} catch (e) { /* da igual */ }
+/** El botón de actualizar: reinicia con la versión ya descargada. */
+export const relaunchToUpdate = () => {
 	relaunchApp();
 };
 
@@ -51,10 +45,6 @@ export const updateInBackground = async (next) => {
 	clearTimeout(retry);
 	if (!canUpdateItself() || !next || !next.ota) return false;
 	const {ota, latestVersion} = next;
-	if (!found.has(latestVersion)) {
-		found.add(latestVersion);
-		logEvent('app.update.found', {version: latestVersion});
-	}
 	if (ota.ready) {
 		shell.fluxerUpdate = latestVersion;
 		return true;
@@ -70,11 +60,9 @@ export const updateInBackground = async (next) => {
 	downloadOtaUpdate(ota.manifest, () => {}).then(
 		() => {
 			shell.fluxerUpdate = latestVersion;
-			logEvent('app.update.downloaded', {version: latestVersion});
 		},
 		(e) => {
 			console.warn('[VERSION] Background download failed:', e);
-			logEvent('app.update.download_failed', {version: latestVersion, message: (e && e.message) || e, detail: e && e.stack});
 			keepRunning();
 		}
 	).then(() => {

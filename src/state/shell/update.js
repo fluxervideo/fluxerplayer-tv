@@ -41,7 +41,7 @@ settings.onChange((keys) => {
 
 // Called whenever the sign-in or the setting changes.
 export const scheduleUpdateCheck = () => {
-  startEvents() // FLUXER: actualizaciones y errores al Hub
+  startEvents() // FLUXER: errores al Hub
   clearTimeout(timer)
   clearTimeout(recheck) // FLUXER
   const store = getStore()

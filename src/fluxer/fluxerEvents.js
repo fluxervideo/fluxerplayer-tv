@@ -1,16 +1,14 @@
-// FluxerPlayer: lo que pasa en la app (actualizaciones y errores) va al Hub,
-// al historial de la cuenta, para saber por qué falla algo. Se guarda antes de
-// mandarlo: si la app se cierra (al actualizar, por ejemplo) se manda al volver.
+// FluxerPlayer: los errores de la app van al Hub, al historial de la cuenta,
+// para saber por qué falla algo. Se guardan antes de mandarlos: si la app se
+// cierra, se mandan al volver.
 
 import {isTizen, isWebOS} from '../platform.js';
 import {appRequest} from './fluxerHub.js';
 
 const PENDING = 'fluxer_pending_events';
-const LAST_VERSION = 'fluxer_last_version';
 const MAX_PENDING = 50;
 const PER_SEND = 20;
 
-const version = () => process.env.REACT_APP_VERSION || '0.0.0';
 const sentErrors = new Set();
 let timer = null;
 let sending = false;
@@ -92,17 +90,10 @@ export const flushEvents = async () => {
 	}
 };
 
-/** Al abrir: si se ha actualizado desde la última vez lo apunta, recoge los errores y manda lo pendiente. */
+/** Al abrir: recoge los errores y manda lo pendiente. */
 export const startEvents = () => {
 	if (started) return;
 	started = true;
-	try {
-		const last = localStorage.getItem(LAST_VERSION);
-		if (last !== version()) {
-			localStorage.setItem(LAST_VERSION, version());
-			if (last) logEvent('app.update.installed', {version: version(), message: `desde la ${last}`});
-		}
-	} catch (e) { /* sin almacenamiento */ }
 	if (typeof window !== 'undefined') {
 		window.addEventListener('error', (e) => logError(e.error || e.message));
 		window.addEventListener('unhandledrejection', (e) => logError(e.reason));
