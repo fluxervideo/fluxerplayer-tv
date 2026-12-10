@@ -1,7 +1,7 @@
 import {effectiveSettings} from '../fluxer/fluxerSettings.js';
 import * as jellyfinApi from './jellyfinApi';
 import {getDeviceProfile, getDeviceCapabilities} from './deviceProfile';
-import {getPlayMethod, getMimeType, isAudioStreamPlayable, isVideoAudioPlayable, canRenderEmbeddedPgsInBand, rendersSubtitleInHost} from './video';
+import {getPlayMethod, getMimeType, isAudioStreamPlayable, canRenderEmbeddedPgsInBand, rendersSubtitleInHost} from './video';
 import {getFromStorage} from './storage';
 import {siloServerKey} from './siloSession';
 import {selectCompatibleAlternateAudio} from '../utils/alternateAudio';
@@ -757,8 +757,7 @@ export const getPlaybackInfo = async (itemId, options = {}) => {
 	// sends to the server for conversion counts as unplayable, since with no track named the
 	// server can direct play it without ever checking the audio.
 	let audioStreamIndex = options.audioStreamIndex;
-	const inVideo = mediaSource.MediaStreams?.some((s) => s.Type === 'Video');
-	const playableAudio = (s) => (inVideo ? isVideoAudioPlayable : isAudioStreamPlayable)(s, capabilities, passthroughSettings, mediaSource.Container || '')
+	const playableAudio = (s) => isAudioStreamPlayable(s, capabilities, passthroughSettings, mediaSource.Container || '')
 		&& !transcodesAudioCodec(storedSettings, s?.Codec);
 	if (audioStreamIndex == null && mediaSource.DefaultAudioStreamIndex != null) {
 		const defaultAudioStream = mediaSource.MediaStreams?.find(
@@ -1684,7 +1683,7 @@ export const canPlayAudioStreamNatively = async (stream, options = {}) => {
 	if (!stream) return false;
 	const capabilities = currentSession?.capabilities || await getDeviceCapabilities(options);
 	const passthroughSettings = await getPlaybackAudioSettings(options);
-	return isVideoAudioPlayable(stream, capabilities, passthroughSettings);
+	return isAudioStreamPlayable(stream, capabilities, passthroughSettings);
 };
 
 // For a native track switch, which needs no reload.
