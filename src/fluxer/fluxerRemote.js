@@ -10,7 +10,8 @@ import {serverLogger} from '../services/serverLogger.js';
 import {router} from '../app/router.js';
 import {scheduleUpdateCheck} from '../state/shell/update.js';
 import {getPlatform} from '../platform.js';
-import {fluxerWake} from '../services/remoteControl.js';
+import {fluxerSearch, fluxerWake} from '../services/remoteControl.js';
+import {createRemoteSearch} from '../services/remoteSearch.js';
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {isLockedSetting} from './fluxerSettings.js';
 import {refreshHubHome} from './fluxerHubHome.js';
@@ -29,7 +30,7 @@ import {startDirect} from './fluxerDirect.js';
 import {fluxerShow, removeCard} from './fluxerCards.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 
 const MAX_TEXT = 500;
 const HEARTBEAT = 20000;
@@ -139,9 +140,35 @@ const navigate = (to, item) => {
 		router.to(`/details/${encodeURIComponent(item)}`);
 		return null;
 	}
+	if (to === 'search' && typeof item === 'string' && item.trim()) {
+		// Con texto, la búsqueda ya hecha (como si lo hubiera escrito).
+		if (item.length > 100) return 'invalid';
+		const search = createRemoteSearch(null);
+		search.receive({String: item.trim()});
+		fluxerSearch(search);
+		return null;
+	}
 	if (!NAV[to]) return 'unknown';
 	router.to(NAV[to]);
 	return null;
+};
+
+/** Los favoritos de la cuenta abierta, con lo justo para listarlos y abrir su ficha. */
+const favoritesList = async () => {
+	try {
+		const res = await jellyfinApi.getFavorites(300);
+		return ((res && res.Items) || []).map((i) => ({
+			id: String(i.Id || ''),
+			name: String(i.Name || ''),
+			type: String(i.Type || ''),
+			year: i.ProductionYear || undefined,
+			series: i.SeriesName || undefined,
+			season: i.ParentIndexNumber ?? undefined,
+			episode: i.IndexNumber ?? undefined
+		}));
+	} catch (e) {
+		return [];
+	}
 };
 
 const action = async (name) => {
@@ -361,7 +388,7 @@ const systemInfo = async () => {
 	return info;
 };
 
-const send = async ({full, system = false, lists = false, result = null}) => {
+const send = async ({full, system = false, lists = false, favorites = false, result = null}) => {
 	const deviceId = jellyfinApi.getDeviceId();
 	if (!deviceId) return;
 	lastRoute = route();
@@ -385,6 +412,7 @@ const send = async ({full, system = false, lists = false, result = null}) => {
 			body.menu = menuList();
 		} catch (e) { /* sin menú todavía */ }
 	}
+	if (favorites) body.favorites = await favoritesList();
 	if (result) body.result = result;
 	await appRequest('remote/state', {method: 'POST', quiet: true, body});
 };
@@ -472,6 +500,7 @@ export const handleFluxerRemote = async (raw) => {
 	let error = null;
 	let withSystem = false;
 	let withLists = false;
+	let withFavorites = false;
 	try {
 		switch (command.op) {
 			case 'watch': {
@@ -511,6 +540,9 @@ export const handleFluxerRemote = async (raw) => {
 			case 'screenshot':
 				error = await screenshot();
 				break;
+			case 'favorites':
+				withFavorites = true;
+				break;
 			case 'theme':
 				error = await remoteApplyTheme(command.theme, savedThemes || (await remoteThemes().then((r) => r.saved).catch(() => [])));
 				withLists = true;
@@ -532,10 +564,10 @@ export const handleFluxerRemote = async (raw) => {
 	const result = id ? {id, ok: error === null} : null;
 	if (result && error) result.error = error;
 	if (command.op !== 'watch' && !watched()) {
-		await send({full: false, result});
+		await send({full: false, favorites: withFavorites, result});
 		return;
 	}
 	// Un ajuste tarda un poco en guardarse: el estado, cuando ya está.
 	if (command.op === 'set') await new Promise((r) => setTimeout(r, 400));
-	await send({full: true, system: withSystem, lists: withLists, result});
+	await send({full: true, system: withSystem, lists: withLists, favorites: withFavorites, result});
 };

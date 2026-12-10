@@ -58,6 +58,8 @@ const player = () => playerRef?.current || null;
 
 // FLUXER: control remoto desde el Hub (fluxer/fluxerRemote.js).
 export const fluxerWake = () => app()?.wakeScreensaver?.();
+// FLUXER: buscar desde el Hub con el texto ya puesto, como desde un móvil.
+export const fluxerSearch = (search) => app()?.goToSearch?.(search);
 
 // The mini player's buttons drive the running player through the same controls a remote gets.
 export const runPlayerCommand = (name) => player()?.[name]?.();
