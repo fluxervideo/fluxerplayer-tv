@@ -26,6 +26,17 @@ export const fs = {
 		`La versión ${version} se está descargando. Cuando esté lista, el menú ofrecerá actualizar.`,
 		`Version ${version} is downloading. The menu will offer to update when it is ready.`
 	),
+	kidsAccountTitle: 'Fluxer Kids',
+	kidsAccountSubtitle: t('Esta cuenta es de Fluxer Kids', 'This is a Fluxer Kids account'),
+	kidsAccountInfo: t('La edad máxima y el PIN de adulto se cambian en la web de Fluxer.', 'The age limit and the adult PIN are changed on the Fluxer website.'),
+	kidsNoPinTitle: t('Falta el PIN de adulto', 'No adult PIN yet'),
+	kidsNoPin: t(
+		'Pide a un adulto que ponga un PIN en la web de Fluxer. Mientras no lo haya, cerrar sesión no está protegido.',
+		'Ask an adult to set a PIN on the Fluxer website. Until then, signing out is not protected.'
+	),
+	kidsAdultTitle: t('PIN de adulto', 'Adult PIN'),
+	kidsAdultHelp: t('Para cerrar sesión o cambiar de cuenta, escribe el PIN de adulto.', 'To sign out or switch accounts, enter the adult PIN.'),
+	kidsContinue: t('Continuar', 'Continue'),
 	betaUpdates: t('Recibir versiones beta', 'Get beta versions'),
 	betaUpdatesHelp: t('Prueba las novedades antes que nadie. Pueden tener fallos.', 'Try new features first. They may have bugs.'),
 	trending: t('Tendencias de Fluxer', 'Trending on Fluxer'),

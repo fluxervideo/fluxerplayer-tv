@@ -6,6 +6,7 @@
 import {isGameLibrary} from '../utils/gameLibrary.js';
 import {fs} from './fluxerStrings.js';
 import {isLockedSetting} from './fluxerSettings.js';
+import {isKidsAccount} from './fluxerKids.js';
 
 export const FLUXER_FEATURES = {
 	/** Asistente inicial y «Run setup again». */
@@ -68,7 +69,9 @@ const HIDDEN_ROWS = {
 // manda el Hub y siempre se reproduce sin convertir.
 const REMOVED_ROWS = new Set([
 	'settingsSync', 'serverSortBy', 'privacyPolicy', 'externalSources', 'imdbLists', 'externalTmdbLists', 'seasonalRow',
-	'externalCustomRows', 'stereoUpmixEnabled', 'transcodeAudioCodecs'
+	'externalCustomRows', 'stereoUpmixEnabled', 'transcodeAudioCodecs',
+	// Modo niños a mano: solo lo tienen, siempre, las cuentas Fluxer Kids (fluxerKids.js).
+	'kidsMode'
 ]);
 
 const rowHidden = (row) => {
@@ -106,8 +109,28 @@ const ACCOUNT = {
 	}]
 };
 
+// Una cuenta Fluxer Kids no sale del modo niños: en su lugar, qué cuenta es y si falta el PIN.
+const KIDS = {
+	id: 'fluxerKids',
+	label: () => fs.kidsAccountTitle,
+	description: () => fs.kidsAccountSubtitle,
+	icon: 'child_care',
+	when: (ctx) => isKidsAccount(ctx.settings),
+	subcategories: [{
+		id: 'fluxerKids',
+		icon: 'child_care',
+		label: () => fs.kidsAccountTitle,
+		description: () => fs.kidsAccountSubtitle,
+		rows: [{kind: 'custom', id: 'fluxerKids', render: 'fluxerKids'}]
+	}]
+};
+
+const withoutKidsExit = (category) => (category.id !== 'kidsMode' ? category : {
+	...category, when: (ctx) => (!category.when || Boolean(category.when(ctx))) && !isKidsAccount(ctx.settings)
+});
+
 /** El esquema de Ajustes de Moonfin sin lo que FluxerPlayer no tiene, y con «Mi cuenta Fluxer». */
-export const fluxerSchema = (schema, section) => [ACCOUNT].concat(schema).map((category) => ({
+export const fluxerSchema = (schema, section) => [ACCOUNT, KIDS].concat(schema.map(withoutKidsExit)).map((category) => ({
 	...category,
 	subcategories: category.subcategories
 		.filter((sub) => {

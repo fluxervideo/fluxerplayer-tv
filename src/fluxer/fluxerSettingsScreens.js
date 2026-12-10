@@ -3,13 +3,18 @@
 
 import serverLogger from '../services/serverLogger.js';
 import * as settings from '../state/settings.js';
-import {buttonsBlock, spinnerBlock} from '../ui/components/settings/blocks.js';
+import $L from '../services/i18n.js';
+import {router} from '../app/router.js';
+import {shellApp} from '../state/shell/shellState.js';
+import {KIDS_PIN, clearedLockout, lockoutRemaining, pinMatches, registerFailedAttempt, tooManyAttempts} from '../utils/pinLockout.js';
+import {buttonsBlock, inputBlock, spinnerBlock} from '../ui/components/settings/blocks.js';
 import {navEntry, toggleEntry} from '../pages/Settings/schemaEntries.js';
 import {appRequest, hubMe} from './fluxerHub.js';
 import {DAY, dateOf, planState} from './fluxerPlan.js';
 import {openPortal, showQr} from './fluxerPortal.js';
 import {measureDownload, measureLatency} from './fluxerSpeedTest.js';
 import {fs} from './fluxerStrings.js';
+import {unlockAdult} from './fluxerKids.js';
 
 export const SCREENS = {};
 export const CUSTOM = {};
@@ -347,5 +352,73 @@ SCREENS.fluxerSpeedTest = {
 	leave: (page, view) => {
 		view.left = true;
 		if (view.signal && view.signal.stop) view.signal.stop();
+	}
+};
+
+// ── Fluxer Kids ────────────────────────────────────────────────────────────
+
+// Ajustes de una cuenta Kids: sin salida del modo niños; edad y PIN, en la web.
+CUSTOM.fluxerKids = () => [
+	info('kids-info', fs.kidsAccountSubtitle, fs.kidsAccountInfo, 'child_care'),
+	settings.get('kidsPinHash') ? null : info('kids-nopin', fs.kidsNoPinTitle, fs.kidsNoPin, 'lock_open')
+].filter(Boolean);
+
+// Al abrir el menú de cuentas desde una cuenta Kids: el PIN de adulto (o el aviso
+// de que falta) y, si vale, el menú.
+const openAccountMenu = () => {
+	unlockAdult();
+	if (!router.back()) router.to('/home');
+	setTimeout(() => shellApp()?.openAccount(), 400);
+};
+
+SCREENS.fluxerKidsAdult = {
+	title: () => fs.kidsAdultTitle,
+	entries: (page, view) => {
+		const s = settings.all();
+		if (!s.kidsPinHash) {
+			return [
+				text('kids-nopin', fs.kidsNoPin),
+				buttonsBlock('fl-kids-go', [{sid: 'fl-kids-continue', label: fs.kidsContinue, primary: true, press: openAccountMenu}])
+			];
+		}
+		const check = (pg) => {
+			const now = settings.all();
+			const waiting = lockoutRemaining(now, KIDS_PIN);
+			if (waiting > 0) {
+				view.pin = '';
+				view.error = tooManyAttempts(waiting);
+				pg.refresh();
+				return;
+			}
+			if (!pinMatches(view.pin || '', {hash: now.kidsPinHash})) {
+				const {wait, changes} = registerFailedAttempt(now, KIDS_PIN);
+				settings.update(changes, {silent: true});
+				view.pin = '';
+				view.error = wait > 0 ? tooManyAttempts(wait) : $L('Incorrect PIN');
+				pg.refresh();
+				return;
+			}
+			settings.update(clearedLockout(KIDS_PIN), {silent: true});
+			openAccountMenu();
+		};
+		return [
+			text('kids-help', fs.kidsAdultHelp),
+			inputBlock('fl-kids-in', {
+				sid: 'fl-kids-pin',
+				label: $L('PIN'),
+				value: view.pin || '',
+				placeholder: $L('4 digits'),
+				secret: true,
+				purpose: 'numeric',
+				maxLength: 4,
+				onDone: (value) => {
+					view.pin = String(value || '').replace(/\D/g, '').slice(0, 4);
+					view.error = '';
+					page.refresh();
+				}
+			}),
+			view.error ? text('kids-err', view.error, 'error') : null,
+			buttonsBlock('fl-kids-btns', [{sid: 'fl-kids-unlock', label: $L('Unlock'), primary: true, press: check}])
+		].filter(Boolean);
 	}
 };

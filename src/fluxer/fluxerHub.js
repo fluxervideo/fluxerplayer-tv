@@ -1,5 +1,6 @@
 // FluxerPlayer: API de la app en FluxerHub (token propio, solo /api/app/*).
 
+import {applyKids} from './fluxerKids.js';
 import * as jellyfinApi from '../services/jellyfinApi.js';
 import {platformFetch} from '../services/secureFetch.js';
 import {FLUXER_HUB_URL} from './fluxerConfig.js';
@@ -92,6 +93,8 @@ export const hubMe = async ({fresh = false} = {}) => {
 	if (!fresh && meCache && meCache.token === token && Date.now() - meCache.at < 60 * 1000) return meCache.data;
 	const data = await appRequest('me', {owner});
 	meCache = data ? {token, at: Date.now(), data} : null;
+	// Cuenta Fluxer Kids: modo niños y PIN de adulto, al día.
+	if (data) applyKids(data, owner);
 	return data;
 };
 

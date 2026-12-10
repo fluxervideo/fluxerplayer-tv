@@ -57,6 +57,7 @@ import { withoutSameFiles } from './fluxer/fluxerTwins.js'
 import { findEveryCopy } from './services/mergedTitleReads.js'
 import { hasCompanions as hasMultipleServers } from './fluxer/fluxerCompanions.js'
 import { signOut as fluxerSignOut } from './fluxer/fluxerLogin.js'
+import { takeAdultUnlock } from './fluxer/fluxerKids.js'
 import { startWatcher } from './fluxer/fluxerWatcher.js'
 import { reloadLibraries } from './state/session.js'
 import FluxerCards from './fluxer/FluxerCards.jsx'
@@ -194,6 +195,8 @@ const Shell = (props) => {
       } else closeOverlay()
     },
     openAccount() {
+      // FLUXER: en una cuenta Fluxer Kids, el menú de cuentas pide antes el PIN de adulto.
+      if (!takeAdultUnlock()) return router.to('/settings', { initial: 'fluxerKidsAdult' })
       openOverlay('account', true)
     },
     openMessages(nav = true) {
