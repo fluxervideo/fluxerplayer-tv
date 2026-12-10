@@ -122,6 +122,15 @@ export const wake = () => {
   return true
 }
 
+// FLUXER: el salvapantallas ya, desde el control remoto del Hub (aunque esté desactivado).
+export const showSaverNow = () => {
+  const store = getStore()
+  if (!store || !store.authenticated) return false
+  clearTimeout(saverTimer)
+  shell.saver = true
+  return true
+}
+
 export const startIdle = () => {
   noteActivity()
   // Roku's own screensaver comes on over the app, and Roku doesn't let apps replace it.

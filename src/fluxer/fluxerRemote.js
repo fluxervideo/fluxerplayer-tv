@@ -11,6 +11,7 @@ import {router} from '../app/router.js';
 import {scheduleUpdateCheck} from '../state/shell/update.js';
 import {getPlatform} from '../platform.js';
 import {fluxerSearch, fluxerWake} from '../services/remoteControl.js';
+import {showSaverNow} from '../state/shell/idle.js';
 import {createRemoteSearch} from '../services/remoteSearch.js';
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {isLockedSetting} from './fluxerSettings.js';
@@ -204,6 +205,8 @@ const action = async (name) => {
 		case 'wake':
 			fluxerWake();
 			return null;
+		case 'screensaver':
+			return showSaverNow() ? null : 'failed';
 		case 'system':
 			return null;
 		case 'send_logs': {
