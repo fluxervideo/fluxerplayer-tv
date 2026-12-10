@@ -311,5 +311,48 @@ export const fs = {
 	sendTo: (amount, method) => (amount
 		? t(`Envía ${Math.ceil(amount)} € a (${method}):`, `Send €${Math.ceil(amount)} to (${method}):`)
 		: t(`Envía a (${method}):`, `Send to (${method}):`)),
-	rechargeDoneAmount: (value) => t(`¡Recibidos ${fs.money(value)}!`, `${fs.money(value)} received!`)
+	rechargeDoneAmount: (value) => t(`¡Recibidos ${fs.money(value)}!`, `${fs.money(value)} received!`),
+
+	// Vista de Favoritos de Fluxer.
+	favorites: t('Favoritos', 'Favorites'),
+	favCount: (n) => (n === 1 ? t('1 título', '1 title') : t(`${n} títulos`, `${n} titles`)),
+	favTabAll: t('Todo', 'All'),
+	favTabMovies: t('Películas', 'Movies'),
+	favTabSeries: t('Series', 'Shows'),
+	favStatusAll: t('Todos', 'All'),
+	favStatusPending: t('Pendientes', 'To watch'),
+	favStatusWatched: t('Vistas', 'Watched'),
+	favSort: (by) => t(`Orden: ${by}`, `Sort: ${by}`),
+	favSortBy: t('Ordenar por', 'Sort by'),
+	favSortNames: {
+		SortName: t('Nombre', 'Name'),
+		DateCreated: t('Fecha de alta', 'Date added'),
+		PremiereDate: t('Fecha de estreno', 'Premiere date'),
+		CommunityRating: t('Valoración', 'Community rating'),
+		CriticRating: t('Crítica', 'Critic rating'),
+		DatePlayed: t('Visto por última vez', 'Last played'),
+		Runtime: t('Duración', 'Runtime')
+	},
+	favSeeAll: (n) => t(`Ver todo (${n})`, `See all (${n})`),
+	favNextUp: (ep) => t(`Siguiente: ${ep}`, `Next: ${ep}`),
+	favRemaining: (n) => (n === 1 ? t('Te queda 1 episodio', '1 episode left') : t(`Te quedan ${n} episodios`, `${n} episodes left`)),
+	favNone: t('Aún no tienes favoritos.', 'No favorites yet.'),
+	favNothingPending: t('No tienes nada pendiente en favoritos.', 'Nothing left to watch in your favorites.'),
+	favNothingWatched: t('Aún no has visto nada de tus favoritos.', 'You have not watched any of your favorites yet.'),
+	favSettings: t('Ajustes', 'Settings'),
+	favViewStyle: t('Vista', 'View'),
+	favImageSize: t('Tamaño de imagen', 'Image size'),
+	favSizes: {small: t('Pequeño', 'Small'), medium: t('Mediano', 'Medium'), large: t('Grande', 'Large'), extraLarge: t('Muy grande', 'Extra large')},
+	favViews: {fluxer: t('Vista Fluxer', 'Fluxer view'), home: t('Vista de inicio', 'Home view'), library: t('Vista de biblioteca', 'Library view')},
+	favGroups: {
+		series: t('Series', 'Shows'),
+		movie: t('Películas', 'Movies'),
+		episode: t('Episodios', 'Episodes'),
+		collection: t('Colecciones', 'Collections'),
+		person: t('Personas', 'People'),
+		musicVideo: t('Vídeos musicales', 'Music videos'),
+		artist: t('Artistas', 'Artists'),
+		album: t('Álbumes', 'Albums'),
+		song: t('Canciones', 'Songs')
+	}
 };

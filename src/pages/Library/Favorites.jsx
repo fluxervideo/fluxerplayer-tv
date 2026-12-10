@@ -44,6 +44,8 @@ import { cardSubtitle } from './libraryModel.js'
 import { formatInlineTitle } from '../../utils/originalTitle.js'
 import { routeForItem } from '../../state/libraryRoutes.js'
 import * as settings from '../../state/settings.js'
+import { fs } from '../../fluxer/fluxerStrings.js' // FLUXER:
+import { setFavoritesView } from '../../fluxer/fluxerFavoritesView.js' // FLUXER:
 
 // The viewer's favorites (/favorites). The Home view puts a tab per kind over the grid with the
 // focused card's details and backdrop above it, and the Library view is one grid with a type filter,
@@ -64,8 +66,8 @@ const TYPE_FILTERS = [
   { key: 'episodes', label: 'Episodes', types: 'Episode' },
   { key: 'people', label: 'People', types: 'Person' },
 ]
-const VIEW_STYLES = ['home', 'library']
-const VIEW_STYLE_LABELS = { home: 'Home View', library: 'Library View' }
+const VIEW_STYLES = ['home', 'library', 'fluxer'] // FLUXER: y la vista de Fluxer
+const VIEW_STYLE_LABELS = { home: 'Home View', library: 'Library View', fluxer: fs.favViews.fluxer }
 const LIST_FIELDS = 'ProductionYear,ImageTags,OfficialRating,CommunityRating,CriticRating,RunTimeTicks,UserData,SortName'
 // Silo's own watchlist of library titles, read whole, 200 at a time.
 const SILO_WATCHLIST_PAGE = 200
@@ -613,6 +615,12 @@ export default function Favorites(props) {
       // on the button that opened it until the new grid can take it.
       my.view = cycleValue(VIEW_STYLES, my.view)
       saveToStorage('favorites_viewStyle', my.view)
+      // FLUXER: la vista de Fluxer sustituye a esta pantalla.
+      if (my.view === 'fluxer') {
+        st.panel = ''
+        return setFavoritesView('fluxer')
+      }
+      setFavoritesView(my.view)
       st.panel = ''
       reload()
       my.chromeLanded = true

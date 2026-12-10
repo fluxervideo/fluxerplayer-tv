@@ -18,7 +18,7 @@ const Trailer = lazy(() => import('./pages/Details/Trailer.jsx'))
 const Library = lazy(() => import('./pages/Library/Library.jsx'))
 const GenreBrowse = lazy(() => import('./pages/Library/GenreBrowse.jsx'))
 const Genres = lazy(() => import('./pages/Library/Genres.jsx'))
-const Favorites = lazy(() => import('./pages/Library/Favorites.jsx'))
+const Favorites = lazy(() => import('./fluxer/FluxerFavoritesGate.jsx')) // FLUXER: vista elegida
 const Search = lazy(() => import('./pages/Search/Search.jsx'))
 const Player = lazy(() => import('./pages/Player/Player.jsx'))
 const SeerrDiscover = lazy(() => import('./pages/Seerr/Discover.jsx'))
