@@ -1,5 +1,5 @@
 {
   "_comment": "Versión de FluxerPlayer TV (las normales, con el mismo número que FluxerPlayer para Android y ordenador; las betas, por su cuenta) y versión de Moonfin Smart-TV sobre la que está montada. La aplica fluxer/apply_branding.cjs al compilar. Para publicar: actualizar esto y CHANGELOG-FLUXER.md, y crear la etiqueta v<version>.",
-  "version": "1.7.0-beta.6",
+  "version": "1.7.0-beta.7",
   "moonfinBase": "main (SolidTV) d05b225c"
 }

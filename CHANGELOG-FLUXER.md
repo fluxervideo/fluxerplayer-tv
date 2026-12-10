@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer TV
 
+## 1.7.0-beta.7 — Calidad en el buscador
+
+- La banda de tipo y calidad bajo los carteles sale también en el buscador.
+
 ## 1.7.0-beta.6 — Fluxer Kids
 
 - Las cuentas Fluxer Kids entran siempre en modo niños, con la edad máxima que se elige en la web de Fluxer.
