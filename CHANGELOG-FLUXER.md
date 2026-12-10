@@ -1,5 +1,14 @@
 # Novedades de FluxerPlayer TV
 
+## 1.7.0 — Fluxer Kids, Favoritos y ayuda a distancia
+
+- Las cuentas Fluxer Kids entran siempre en modo niños, con la edad máxima y el PIN de adulto que se eligen en la web de Fluxer.
+- Favoritos tiene una vista nueva con pestañas y filtros.
+- Si nos pides ayuda, el equipo de Fluxer puede revisar y ajustar la app a distancia.
+- La app se actualiza sola en segundo plano.
+- La banda de tipo y calidad sale también en el buscador.
+- Reproducción más estable en Samsung y la voz del mando de LG llega a los campos de texto.
+
 ## 1.7.0-beta.8 — Menú del modo niños
 
 - En modo niños no se pueden abrir Plataformas ni Temáticas.
