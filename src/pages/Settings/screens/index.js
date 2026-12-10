@@ -9,6 +9,7 @@ import * as account from './account.js'
 import * as editors from './editors.js'
 import * as social from './social.js'
 import * as fluxer from '../../../fluxer/fluxerSettingsScreens.js'
+import * as notifications from './notifications.js'
 
 export const SCREENS = {}
 
@@ -35,7 +36,7 @@ export const CUSTOM = {
     }),
 }
 
-;[account, editors, social, fluxer].forEach((area) => {
+;[account, editors, social, notifications, fluxer].forEach((area) => {
   Object.assign(SCREENS, area.SCREENS)
   Object.assign(CUSTOM, area.CUSTOM)
 })

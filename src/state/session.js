@@ -13,6 +13,9 @@ import { loadMessages } from './shell/messages.js'
 import { prepareCompanions } from '../fluxer/fluxerSession.js'
 import { loadSaverVideos } from '../fluxer/fluxerSaver.js'
 import { prepareHubHome } from '../fluxer/fluxerHubHome.js'
+import { notificationChoicesKept, syncNotificationPrefs } from '../services/notificationPrefs.js'
+import { startServerEvents } from './serverEvents.js'
+import { getApiKey, getServerType, getServerUrl } from '../services/jellyfinApi.js'
 
 let loginSync = Promise.resolve()
 
@@ -62,6 +65,13 @@ export const afterSignIn = async () => {
       const state = seerrState()
       store.seerrAvailable = !!(state && state.available)
       store.seerrName = (state && state.displayName) || 'Seerr'
+      const info = state && state.pluginInfo
+      startServerEvents(info)
+      if (notificationChoicesKept(info, getServerType())) {
+        syncNotificationPrefs(getServerUrl(), getApiKey(), store.userId, info.notificationCenter === true).catch((e) =>
+          console.warn('[session] notification choices not synced', e)
+        )
+      }
     })
     .catch(() => {
       store.seerrAvailable = false
