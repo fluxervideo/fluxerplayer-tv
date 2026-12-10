@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer TV
 
+## 1.7.0-beta.8 — Menú del modo niños
+
+- En modo niños no se pueden abrir Plataformas ni Temáticas.
+
 ## 1.7.0-beta.7 — Calidad en el buscador
 
 - La banda de tipo y calidad bajo los carteles sale también en el buscador.
