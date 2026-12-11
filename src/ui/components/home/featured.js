@@ -18,6 +18,7 @@ import { activeSyncProfile } from '../../../state/settingsSync.js'
 import * as settings from '../../../state/settings.js'
 import { fluxerTrendingBarItems } from '../../../fluxer/fluxerTrending.js'
 import { resolveOverlayColor } from '../../../theme/overlayColors.js'
+import { mediaBarTree } from '../../../state/themeTrees.js'
 
 const POOL_SIZE = 40
 const FIELDS = 'PrimaryImageAspectRatio,ProductionYear,CommunityRating,Overview,Genres,ProviderIds,RemoteTrailers,OfficialRating,ChildCount,Taglines,DateCreated,DateLastMediaAdded,PremiereDate'
@@ -44,7 +45,7 @@ export const featuredKey = () => {
     s.mediaBarNewReleaseDays, s.mediaBarNewMovieDays, s.recentlyReleasedSeriesType, s.hideWatchedInRecentRows === true,
     s.mediaBarLibraryIds || [], s.mediaBarCollectionIds || [], s.excludedGenres || [], s.mediaBarExternalLists || [],
     isKidsMode(s), s.syncProfile, s.hideHomeMediaDescription, s.mediaBarOverlayColor, s.mediaBarOverlayOpacity,
-    s.mediaBarFollowedFirst === true,
+    s.mediaBarFollowedFirst === true, mediaBarTree(s),
   ])
 }
 

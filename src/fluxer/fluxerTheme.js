@@ -5,7 +5,7 @@ const LILAC = '#FFA99BFF';
 const WHITE = '#FFFFFFFF';
 
 export const fluxerThemeSpec = {
-	schemaVersion: 1,
+	schemaVersion: 2,
 	id: 'fluxer',
 	displayName: 'Fluxer',
 	book: {background: '#FF030617', accent: VIOLET, primaryText: TEXT},
@@ -25,5 +25,16 @@ export const fluxerThemeSpec = {
 		focusBorder: {color: LILAC, width: 2},
 		cardRadius: 8, chipRadius: 999, chipBackground: '#1F8C52FF',
 		focusGlow: [{color: '#66A99BFF', blurRadius: 12, spreadRadius: 0, offsetX: 0, offsetY: 0}]
+	},
+	// Al volver a elegir el tema, los estilos de siempre.
+	layout: {
+		global: {
+			navbarPosition: 'left', topNavbarStyle: 'classic', sidebarStyle: 'classic', homeRowsStyle: 'carousel',
+			mediaBarMode: 'moonfin', detailScreenStyle: 'frost', libraryStyle: 'classic', musicLibraryStyle: 'immersive',
+			bookLibraryStyle: 'bookstore', calendarStyle: 'agenda', homeBackdropStyle: 'fullScreen',
+			detailsBackdropEnabled: true, detailsScreenBlur: '10', browsingBlur: '10', detailExpandedTabs: true, posterSize: 'medium'
+		},
+		tv: {mediaBarMode: 'fluxer'},
+		mobile: {navbarPosition: 'bottom', bottomNavbarStyle: 'strip', homeRowsStyle: 'v1', detailScreenStyle: 'modern'}
 	}
 };
