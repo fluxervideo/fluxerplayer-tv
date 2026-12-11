@@ -75,9 +75,11 @@ export default function Sidebar(props) {
     return out
   })
   const navTop = (contentH) => {
-    const avail = 1080 - USER_H - (vis().showClock ? FOOTER_H : 0) - NAV_PAD * 2
+    const avail = 1080 - USER_H - footerH() - NAV_PAD * 2
     return USER_H + NAV_PAD + Math.max(0, Math.floor((avail - contentH) / 2))
   }
+  // FLUXER: alto del pie (versión y, si se ve, la hora).
+  const footerH = () => (vis().showClock ? FOOTER_H : 44)
   // Every row under the user button, top to bottom, with its y on the 1080 stage. The libraries
   // open in place under their toggle.
   const rows = createMemo(() => {
@@ -136,7 +138,7 @@ export default function Sidebar(props) {
   })
   // A row on its way out can read once more before its component goes.
   const row = (k) => rowByKey()[k] || GONE
-  const navClipH = () => 1080 - USER_H - (vis().showClock ? FOOTER_H : 0)
+  const navClipH = () => 1080 - USER_H - footerH()
   const contentH = () => {
     const list = rows()
     const last = list[list.length - 1]
@@ -163,7 +165,6 @@ export default function Sidebar(props) {
     const c = t().navOverlay
     return c.slice(0, 7) + hex2(Math.min(255, parseInt(c.slice(7, 9) || 'ff', 16) * 2))
   }
-  const footerH = () => (vis().showClock ? FOOTER_H : 44)
   const clockColor = () => (t().accentTitles ? t().accentSecondary : rgba('#ffffff', 0.5))
   const edgeGlows = createMemo(() =>
     !t().edgeGlow || !open()
@@ -181,8 +182,8 @@ export default function Sidebar(props) {
   const keepInView = () => {
     const r = onMusic() ? { y: musicY(), h: sidebarMusicHeight(true) } : rows()[cur() - 1]
     if (!r) return setScroll(0)
-    const bottom = 1080 - (vis().showClock ? FOOTER_H : 0)
-    setScroll(focusScroll(r.y - USER_H, r.h, scroll(), bottom - USER_H, maxScroll()))
+    // FLUXER: entre la cabecera y el pie, con margen, para que no quede debajo.
+    setScroll(focusScroll(r.y - USER_H - NAV_PAD, r.h, scroll(), navClipH() - NAV_PAD * 2, maxScroll()))
   }
   const move = (d) => {
     const next = cur() + d
