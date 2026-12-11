@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer TV
 
+## 1.8.0-beta.1 — Modo niños nuevo y más ayuda a distancia
+
+- El modo niños tiene portada propia, páginas de series y películas pensadas para niños y un reproductor con botones grandes.
+- Si nos pides ayuda, el equipo de Fluxer puede abrirte la recarga de saldo, poner lo que quieras ver, actualizar la app y más.
+
 ## 1.7.0 — Fluxer Kids, Favoritos y ayuda a distancia
 
 - Las cuentas Fluxer Kids entran siempre en modo niños, con la edad máxima y el PIN de adulto que se eligen en la web de Fluxer.
