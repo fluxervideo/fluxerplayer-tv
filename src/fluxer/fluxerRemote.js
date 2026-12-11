@@ -10,18 +10,18 @@ import {serverLogger} from '../services/serverLogger.js';
 import {router} from '../app/router.js';
 import {scheduleUpdateCheck} from '../state/shell/update.js';
 import {getPlatform} from '../platform.js';
-import {fluxerSearch, fluxerWake} from '../services/remoteControl.js';
+import {fluxerSearch, fluxerWake, handleMessage} from '../services/remoteControl.js';
 import {showSaverNow} from '../state/shell/idle.js';
 import {createRemoteSearch} from '../services/remoteSearch.js';
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {isLockedSetting} from './fluxerSettings.js';
 import {refreshHubHome} from './fluxerHubHome.js';
 import {shell} from '../state/shell/shellState.js';
-import {switchUser} from '../state/auth.js';
+import {removeSavedServer, switchUser} from '../state/auth.js';
 import {flushSettingsPush} from '../state/settingsSync.js';
 import {enterApp} from '../state/shell/gate.js';
-import {getActiveServer, getAllServersArray} from '../services/multiServerManager.js';
-import {completeLogin, pollLogin, sessionFromHub} from './fluxerLogin.js';
+import {getActiveServer, getAllServersArray, getUniqueServers} from '../services/multiServerManager.js';
+import {completeLogin, pollLogin, removeUser, sessionFromHub, signOut} from './fluxerLogin.js';
 import {fluxerUsers, ownerKey} from './fluxerStore.js';
 import {remoteApplyTheme, remoteCurrentTheme, remoteThemes} from './fluxerThemes.js';
 import {navEntries, navVisibility, openEntry} from '../ui/components/nav/navEntries.js';
@@ -30,9 +30,11 @@ import {fs} from './fluxerStrings.js';
 import {startDirect} from './fluxerDirect.js';
 import {saverCategoryId, saverCategoryOptions, saverOptions, saverStyle, saverVideoId, saverVideoOptions} from './fluxerSaver.js';
 import {fluxerShow, removeCard} from './fluxerCards.js';
+import {checkForUpdates, downloadOtaUpdate} from '../services/versionChecker.js';
+import {canUpdateItself, hasRoom, relaunchToUpdate} from './fluxerUpdate.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 
 const MAX_TEXT = 500;
 const HEARTBEAT = 20000;
@@ -202,6 +204,13 @@ const action = async (name) => {
 		case 'check_update':
 			scheduleUpdateCheck();
 			return null;
+		case 'install_update':
+			return installUpdate();
+		case 'clear_cache':
+			await clearCache();
+			return null;
+		case 'clear_data':
+			return clearData();
 		case 'wake':
 			fluxerWake();
 			return null;
@@ -356,6 +365,224 @@ const addAccount = async (secretValue) => {
 	return null;
 };
 
+// --- Pantallas, reproducir y títulos (protocolo 5) --------------------------
+
+/** Abre una pantalla de Fluxer: la recarga (con el método y el importe, si vienen), el test de velocidad, la cuenta o avisar de un problema. */
+const openScreen = async (command) => {
+	fluxerWake();
+	switch (command.name) {
+		case 'recharge': {
+			const method = typeof command.method === 'string' && command.method && command.method.length <= 40 ? command.method : null;
+			const amount = typeof command.amount === 'number' && command.amount > 0 && command.amount <= 1000 ? command.amount : null;
+			router.to('/settings', {initial: 'fluxerRecharge', initialData: {preMethod: method, preAmount: amount}});
+			return null;
+		}
+		case 'speed_test':
+			router.to('/settings', {initial: 'fluxerSpeedTest'});
+			return null;
+		case 'account':
+			router.to('/settings');
+			return null;
+		case 'report': {
+			const item = await loadItem(command.item);
+			if (!item) return 'unknown';
+			fluxerShow({kind: 'report', item});
+			return null;
+		}
+		default:
+			return 'unknown';
+	}
+};
+
+const loadItem = async (id) => {
+	if (typeof id !== 'string' || !id || id.length > 100) return null;
+	return jellyfinApi.api.getItem(id).catch(() => null);
+};
+
+const itemsOf = (res) => (res && Array.isArray(res.Items) ? res.Items : []);
+
+/** Reproduce un título por donde se quedó (o desde el principio). Una serie, por el episodio que toca; una temporada, por el primero sin ver. */
+const play = async (id, fromStart) => {
+	const item = await loadItem(id);
+	if (!item) return 'unknown';
+	let target = item;
+	if (item.Type === 'Series' || item.Type === 'Season') {
+		const seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
+		if (!seriesId) return 'unknown';
+		let next = null;
+		if (item.Type === 'Series') next = itemsOf(await jellyfinApi.api.getNextUp(1, seriesId).catch(() => null))[0] || null;
+		if (!next) {
+			const episodes = itemsOf(await jellyfinApi.api.getEpisodes(seriesId, item.Type === 'Season' ? item.Id : null).catch(() => null));
+			next = episodes.find((e) => !(e.UserData && e.UserData.Played)) || episodes[0] || null;
+		}
+		if (!next) return 'unknown';
+		target = next;
+	}
+	const data = target.UserData || {};
+	const ticks = fromStart || data.Played ? 0 : Number(data.PlaybackPositionTicks) || 0;
+	fluxerWake();
+	handleMessage({MessageType: 'Play', Data: {ItemIds: [String(target.Id || id)], StartPositionTicks: ticks > 0 ? ticks : undefined, PlayCommand: 'PlayNow'}});
+	return null;
+};
+
+/** Visto / no visto y favorito / no favorito, como en la ficha. */
+const mark = async (id, played, favorite) => {
+	if (typeof id !== 'string' || !id || id.length > 100) return 'invalid';
+	if (typeof played !== 'boolean' && typeof favorite !== 'boolean') return 'invalid';
+	if (typeof played === 'boolean') await jellyfinApi.api.setWatched(id, played);
+	if (typeof favorite === 'boolean') await jellyfinApi.api.setFavorite(id, favorite);
+	return null;
+};
+
+const brief = (i, next = false) => {
+	const data = i.UserData || {};
+	const out = {
+		id: String(i.Id || ''),
+		name: String(i.Name || ''),
+		type: String(i.Type || ''),
+		year: i.ProductionYear || undefined,
+		series: i.SeriesName || undefined,
+		season: i.ParentIndexNumber ?? undefined,
+		episode: i.IndexNumber ?? undefined,
+		played: Boolean(data.Played),
+		percent: typeof data.PlayedPercentage === 'number' ? Math.round(data.PlayedPercentage) : undefined
+	};
+	if (next) out.next = true;
+	return out;
+};
+
+/** Listas para elegir qué reproducir: «Seguir viendo» (a medias y los siguientes episodios) o los episodios de una serie. */
+const browse = async (what, id) => {
+	if (what === 'resume') {
+		const [resume, next] = await Promise.all([jellyfinApi.api.getResumeItems(40), jellyfinApi.api.getNextUp(40)]);
+		const ids = new Set(itemsOf(resume).map((i) => i.Id));
+		return [null, {resume: [...itemsOf(resume).map((i) => brief(i)), ...itemsOf(next).filter((i) => !ids.has(i.Id)).map((i) => brief(i, true))]}];
+	}
+	if (what === 'episodes') {
+		const item = await loadItem(id);
+		if (!item) return ['unknown', null];
+		const seriesId = item.Type === 'Series' ? item.Id : item.SeriesId;
+		if (!seriesId) return ['unknown', null];
+		const episodes = itemsOf(await jellyfinApi.api.getEpisodes(seriesId));
+		return [null, {episodes: {
+			series_id: String(seriesId),
+			series: item.Type === 'Series' ? item.Name : item.SeriesName,
+			items: episodes.slice(0, 500).map((e) => brief(e))
+		}}];
+	}
+	return ['unknown', null];
+};
+
+// --- Cuentas y servidores (protocolo 5) -------------------------------------
+
+/** Los servidores guardados en la tele. */
+const serversList = async () => {
+	const [unique, all, active] = await Promise.all([getUniqueServers(), getAllServersArray(), getActiveServer()]);
+	return unique.slice(0, 20).map((s) => ({
+		id: s.serverId,
+		name: s.name || '',
+		users: all.filter((e) => e.serverId === s.serverId && e.userId).length,
+		active: Boolean(active) && active.serverId === s.serverId
+	}));
+};
+
+/** Quita una cuenta guardada que no es la abierta, como «Quitar» en «¿Quién va a ver?». */
+const removeAccount = async (id) => {
+	const account = (await accountsList()).find((a) => a.id === id);
+	if (!account) return 'unknown';
+	if (account.active) return 'active';
+	const entry = (await getAllServersArray()).find((e) => `${e.serverId}:${e.userId}` === id);
+	if (!entry) return 'unknown';
+	await removeUser(entry);
+	return null;
+};
+
+/** Quita un servidor que no es el abierto, con sus cuentas. */
+const removeServerById = async (id) => {
+	if (typeof id !== 'string' || !id) return 'unknown';
+	const servers = await serversList();
+	const server = servers.find((s) => s.id === id);
+	if (!server) return 'unknown';
+	if (server.active) return 'active';
+	for (const entry of (await getAllServersArray()).filter((e) => e.serverId === id && e.userId)) {
+		await removeUser(entry).catch(() => {});
+	}
+	await removeSavedServer(id);
+	return null;
+};
+
+/** Cierra la sesión abierta. Se contesta antes: luego el Hub ya no puede hablar con esta sesión. */
+const signOutNow = () => {
+	setTimeout(() => {
+		signOut().catch(() => {});
+	}, 2000);
+	return null;
+};
+
+// --- Actualizar y datos (protocolo 5) ---------------------------------------
+
+/** Busca versión nueva (aunque estén apagados los avisos), la descarga y reinicia con ella. Se contesta antes de reiniciar. */
+const installUpdate = async () => {
+	if (!canUpdateItself()) return 'unsupported';
+	const next = await checkForUpdates(true, {includeDismissed: true}).catch(() => null);
+	if (!next) return 'no_update';
+	if (!next.ota) return 'unsupported';
+	fluxerWake();
+	const restart = () => setTimeout(relaunchToUpdate, 1500);
+	if (next.ota.ready) {
+		restart();
+		return null;
+	}
+	// Sin sitio para dos versiones, el cargador borra la que está en marcha: entonces, la ventana de siempre.
+	if (!(await hasRoom(next.ota.manifest))) {
+		window.dispatchEvent(new Event('moonfin:show-update'));
+		return null;
+	}
+	downloadOtaUpdate(next.ota.manifest, () => {}).then(() => {
+		shell.fluxerUpdate = next.latestVersion;
+		restart();
+	}, (e) => console.warn('[VERSION] Download from the Hub failed:', e));
+	return null;
+};
+
+const TEMPORARY = ['_cache', '_temp', '_preview'];
+
+/** Vacía las cachés guardadas y recarga el inicio. La sesión y los ajustes se quedan. */
+const clearCache = async () => {
+	try {
+		const keys = [];
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (key && TEMPORARY.some((t) => key.includes(t))) keys.push(key);
+		}
+		keys.forEach((k) => localStorage.removeItem(k));
+	} catch (e) { /* sin almacenamiento */ }
+	try {
+		if (typeof caches !== 'undefined') await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+	} catch (e) { /* sin caché */ }
+	await refreshHubHome();
+};
+
+/** Borra los datos de la app (cuentas, ajustes y cachés) y la vuelve a abrir. La versión descargada se queda. */
+const clearData = () => {
+	setTimeout(async () => {
+		for (const entry of await getAllServersArray().catch(() => [])) {
+			if (entry.userId) await removeUser(entry).catch(() => {});
+		}
+		try {
+			const keys = [];
+			for (let i = 0; i < localStorage.length; i++) {
+				const key = localStorage.key(i);
+				if (key && !key.startsWith('moonfin_update')) keys.push(key);
+			}
+			keys.forEach((k) => localStorage.removeItem(k));
+			sessionStorage.clear();
+		} catch (e) { /* sin almacenamiento */ }
+		relaunchToUpdate();
+	}, 1000);
+	return null;
+};
+
 const tryGet = (fn) => {
 	try {
 		const v = fn();
@@ -413,7 +640,7 @@ const systemInfo = async () => {
 	return info;
 };
 
-const send = async ({full, system = false, lists = false, favorites = false, result = null}) => {
+const send = async ({full, system = false, lists = false, favorites = false, extra = null, result = null}) => {
 	const deviceId = jellyfinApi.getDeviceId();
 	if (!deviceId) return;
 	lastRoute = route();
@@ -433,11 +660,13 @@ const send = async ({full, system = false, lists = false, favorites = false, res
 	if (lists) {
 		body.themes = await themesList().catch(() => []);
 		body.accounts = await accountsList().catch(() => []);
+		body.servers = await serversList().catch(() => []);
 		try {
 			body.menu = menuList();
 		} catch (e) { /* sin menú todavía */ }
 	}
 	if (favorites) body.favorites = await favoritesList();
+	if (extra) Object.assign(body, extra);
 	if (result) body.result = result;
 	await appRequest('remote/state', {method: 'POST', quiet: true, body});
 };
@@ -526,6 +755,7 @@ export const handleFluxerRemote = async (raw) => {
 	let withSystem = false;
 	let withLists = false;
 	let withFavorites = false;
+	let extra = null;
 	try {
 		switch (command.op) {
 			case 'watch': {
@@ -580,6 +810,34 @@ export const handleFluxerRemote = async (raw) => {
 				error = await addAccount(command.secret);
 				withLists = true;
 				break;
+			// Protocolo 5.
+			case 'screen':
+				error = await openScreen(command);
+				break;
+			case 'play':
+				error = await play(command.item, command.from_start === true);
+				break;
+			case 'mark':
+				error = await mark(command.item, command.played, command.favorite);
+				withFavorites = typeof command.favorite === 'boolean';
+				break;
+			case 'browse': {
+				const [failure, data] = await browse(command.what, command.item);
+				error = failure;
+				extra = data;
+				break;
+			}
+			case 'account_remove':
+				error = await removeAccount(command.account);
+				withLists = true;
+				break;
+			case 'server_remove':
+				error = await removeServerById(command.server);
+				withLists = true;
+				break;
+			case 'sign_out':
+				error = signOutNow();
+				break;
 			default:
 				error = 'unknown';
 		}
@@ -589,10 +847,10 @@ export const handleFluxerRemote = async (raw) => {
 	const result = id ? {id, ok: error === null} : null;
 	if (result && error) result.error = error;
 	if (command.op !== 'watch' && !watched()) {
-		await send({full: false, favorites: withFavorites, result});
+		await send({full: false, favorites: withFavorites, extra, result});
 		return;
 	}
 	// Un ajuste tarda un poco en guardarse: el estado, cuando ya está.
 	if (command.op === 'set') await new Promise((r) => setTimeout(r, 400));
-	await send({full: true, system: withSystem, lists: withLists, favorites: withFavorites, result});
+	await send({full: true, system: withSystem, lists: withLists, favorites: withFavorites, extra, result});
 };

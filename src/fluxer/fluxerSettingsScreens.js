@@ -128,6 +128,17 @@ const rechargeLoad = async (page, view) => {
 	view.step = view.options ? 'method' : 'error';
 	page.refresh();
 	page.$setTimeout(() => page.focusList(null), 0);
+	// Abierta desde el Hub con un método (y un importe): ya en él.
+	const pre = view.options && view.preMethod ? (view.options.methods || []).find((m) => m.code === view.preMethod) : null;
+	if (pre) {
+		const amount = view.preAmount;
+		view.preMethod = null;
+		chooseMethod(pre)(page);
+		if (amount) {
+			view.amount = amount;
+			page.refresh();
+		}
+	}
 };
 
 const chooseMethod = (method) => async (page) => {

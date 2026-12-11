@@ -25,7 +25,7 @@ const playing = () => {
 };
 
 // Sin sitio para dos versiones, el cargador borra la que está en marcha: eso solo con la ventana.
-const hasRoom = (manifest) => new Promise((resolve) => {
+export const hasRoom = (manifest) => new Promise((resolve) => {
 	const storage = navigator.webkitTemporaryStorage;
 	if (!storage) return resolve(true);
 	storage.queryUsageAndQuota((used, quota) => resolve(quota - used > manifest.bytes * 2), () => resolve(true));

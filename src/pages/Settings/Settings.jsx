@@ -784,7 +784,7 @@ export default function Settings(props) {
     const id = (first[0] && first[0].id) || 'account'
     setCategoryId(id)
     // Back from the drawer's screen lands on the first category, past the search field over them.
-    setStack(drawer ? [{ view: 'categories' }, { view: props.initial, returnFocusTo: 'cat-' + id }] : [rootViewFor(id)])
+    setStack(drawer ? [{ view: 'categories' }, { ...(props.initialData || {}), view: props.initial, returnFocusTo: 'cat-' + id }] : [rootViewFor(id)]) // FLUXER: initialData
     setRowSid('cat-' + id)
   }
 
