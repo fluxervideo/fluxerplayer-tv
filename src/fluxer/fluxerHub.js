@@ -4,6 +4,7 @@ import {applyKids} from './fluxerKids.js';
 import * as jellyfinApi from '../services/jellyfinApi.js';
 import {platformFetch} from '../services/secureFetch.js';
 import {FLUXER_HUB_URL} from './fluxerConfig.js';
+import {installHeaders} from './fluxerInstall.js';
 import {clearHubToken, hubToken, ownerKey} from './fluxerStore.js';
 
 const TIMEOUT = 15000;
@@ -20,8 +21,8 @@ export const onHubRejected = (fn) => {
 export const activeOwner = () => ownerKey(jellyfinApi.getServerUrl(), jellyfinApi.getUserId());
 
 /** POST/GET a FluxerHub con JSON. Lanza un error con `status` si no es 2xx. */
-export const hubFetch = async (path, {method = 'GET', body, token} = {}) => {
-	const headers = {Accept: 'application/json'};
+export const hubFetch = async (path, {method = 'GET', body, token, headers: extra} = {}) => {
+	const headers = {Accept: 'application/json', ...(extra || {})};
 	if (body !== undefined) headers['Content-Type'] = 'application/json';
 	if (token) headers['X-App-Token'] = token;
 	headers['X-Fluxer-Version'] = process.env.REACT_APP_VERSION || '0.0.0';
@@ -49,7 +50,8 @@ export const appRequest = async (path, {owner = activeOwner(), rethrow = false, 
 	const token = await hubToken(owner);
 	if (!token) return null;
 	try {
-		return await hubFetch(`app/${path}`, {...options, token});
+		// Con las cabeceras de la instalación, el Hub la une a esta cuenta.
+		return await hubFetch(`app/${path}`, {...options, token, headers: installHeaders()});
 	} catch (error) {
 		if (error.status === 401) {
 			await clearHubToken(owner);

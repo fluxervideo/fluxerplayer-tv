@@ -23,6 +23,7 @@ import { withoutCompanions } from './fluxerCompanions.js'
 import { completeLogin, pollLogin, removeUser, sessionFromHub, startLogin } from './fluxerLogin.js'
 import { ownerKey } from './fluxerStore.js'
 import { fs } from './fluxerStrings.js'
+import { installCode, onInstallCode } from './fluxerInstall.js'
 
 const FAILURES_BEFORE_NOTICE = 3
 const LINE_H = 33
@@ -46,6 +47,10 @@ export default function FluxerLogin(props) {
   const [failed, setFailed] = createSignal(false)
   const [relink, setRelink] = createSignal(props.relink || '')
   const [confirm, setConfirm] = createSignal(false)
+  // El código de la instalación, pequeño y casi invisible en una esquina:
+  // solo para dictarlo si el soporte lo pide.
+  const [installId, setInstallId] = createSignal(installCode())
+  const offInstall = onInstallCode((c) => setInstallId(c))
   const adding = () => props.mode === 'addUser' && store.authenticated
   let own
   let carousel
@@ -199,12 +204,15 @@ export default function FluxerLogin(props) {
   }
 
   onMount(async () => {
+    // Sin sesión: el Hub lo sabe y puede manejar la app (y darle entrada).
+    if (!adding()) import('./fluxerRemote.js').then((m) => m.reportInstallation({ onlyIfChanged: true })).catch(() => {})
     const count = await loadUsers().catch(() => 0)
     if (gone) return
     if (count && !adding() && !relink()) show('users')
     else askCode()
   })
   onCleanup(() => {
+    offInstall()
     gone = true
     stop()
   })
@@ -348,6 +356,12 @@ export default function FluxerLogin(props) {
           }}
         />
       </view>
+
+      <Show when={installId() && !adding()}>
+        <text fontFamily={regular} fontSize={18} lineHeight={24} x={1890} y={1046} mountX={1} letterSpacing={1} color={theme().os(0.22)}>
+          {installId()}
+        </text>
+      </Show>
 
       <Show when={confirm()}>
         <Dialog

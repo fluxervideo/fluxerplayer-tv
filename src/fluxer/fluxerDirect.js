@@ -7,6 +7,7 @@
  */
 import {FLUXER_HUB_URL} from './fluxerConfig.js';
 import {appRequest} from './fluxerHub.js';
+import {installRequest} from './fluxerInstall.js';
 import {handleMessage} from '../services/remoteControl.js';
 
 // Lo que el Hub puede mandar por aquí; nada más.
@@ -55,12 +56,13 @@ const retry = () => {
 };
 
 const subscribe = async (socketId) => {
-	const res = await appRequest('remote/channel', {
+	// Sin sesión, el canal de la instalación; con ella, el de la cuenta y el aparato.
+	const res = owner ? await appRequest('remote/channel', {
 		method: 'POST',
 		quiet: true,
 		owner,
 		body: {device_id: deviceId, socket_id: socketId}
-	});
+	}) : await installRequest('channel', {socket_id: socketId});
 	if (!res || !res.channel || !res.auth) {
 		retry();
 		return;
@@ -71,6 +73,15 @@ const subscribe = async (socketId) => {
 
 const command = (message) => {
 	if (!message || ALLOWED.indexOf(message.MessageType) < 0) return;
+	if (!owner) {
+		// Sin sesión: solo las órdenes de Fluxer.
+		const data = message.Data || {};
+		const raw = data.Arguments ? data.Arguments.FluxerRemote : null;
+		if (message.MessageType === 'GeneralCommand' && data.Name === 'SendString' && typeof raw === 'string') {
+			import('./fluxerRemote.js').then(({handleFluxerRemote}) => handleFluxerRemote(raw)).catch(() => {});
+		}
+		return;
+	}
 	try {
 		const result = handleMessage(message);
 		if (result && result.catch) result.catch(() => {});
@@ -151,6 +162,9 @@ export const startDirect = (config, device, who) => {
 	attempt = 0;
 	connect();
 };
+
+/** Conectada sin sesión, por el canal de la instalación (fluxerInstall.js). */
+export const directIsAnonymous = () => Boolean(key) && !owner;
 
 export const stopDirect = () => {
 	key = null;

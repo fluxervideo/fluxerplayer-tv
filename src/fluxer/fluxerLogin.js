@@ -25,6 +25,9 @@ const sanitize = (value) => {
 const clamp = (value, max) => (value.length <= max ? value : value.slice(0, max));
 
 /** Pide un código nuevo: {code, secret, approveUrl, interval (ms), expiresAt (ms)}. */
+/** Los datos del aparato como los ve Emby (también para el alta de la instalación: el Hub le da entrada con ellos). */
+export const deviceField = (value, max) => clamp(sanitize(value), max);
+
 export const startLogin = async () => {
 	const device = jellyfinApi.getDeviceInfo();
 	const data = await hubFetch('app-login/start', {

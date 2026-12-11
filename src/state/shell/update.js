@@ -42,6 +42,7 @@ settings.onChange((keys) => {
 // Called whenever the sign-in or the setting changes.
 export const scheduleUpdateCheck = () => {
   startEvents() // FLUXER: errores al Hub
+  import('../../fluxer/fluxerRemote.js').then((m) => m.reportInstallation({ onlyIfChanged: true })).catch(() => {}) // FLUXER: la instalación, al Hub (el usuario no ve nada)
   clearTimeout(timer)
   clearTimeout(recheck) // FLUXER
   const store = getStore()

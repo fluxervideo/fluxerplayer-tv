@@ -21,20 +21,21 @@ import {removeSavedServer, switchUser} from '../state/auth.js';
 import {flushSettingsPush} from '../state/settingsSync.js';
 import {enterApp} from '../state/shell/gate.js';
 import {getActiveServer, getAllServersArray, getUniqueServers} from '../services/multiServerManager.js';
-import {completeLogin, pollLogin, removeUser, sessionFromHub, signOut} from './fluxerLogin.js';
+import {completeLogin, deviceField, pollLogin, removeUser, sessionFromHub, signOut} from './fluxerLogin.js';
 import {fluxerUsers, ownerKey} from './fluxerStore.js';
 import {remoteApplyTheme, remoteCurrentTheme, remoteThemes} from './fluxerThemes.js';
 import {navEntries, navVisibility, openEntry} from '../ui/components/nav/navEntries.js';
 import {getStore} from '../state/store.js';
 import {fs} from './fluxerStrings.js';
-import {startDirect} from './fluxerDirect.js';
+import {directIsAnonymous, startDirect} from './fluxerDirect.js';
+import {installRequest, lastReportSignedIn, reportInstall} from './fluxerInstall.js';
 import {saverCategoryId, saverCategoryOptions, saverOptions, saverStyle, saverVideoId, saverVideoOptions} from './fluxerSaver.js';
 import {fluxerShow, removeCard} from './fluxerCards.js';
 import {checkForUpdates, downloadOtaUpdate} from '../services/versionChecker.js';
 import {canUpdateItself, hasRoom, relaunchToUpdate} from './fluxerUpdate.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 
 const MAX_TEXT = 500;
 const HEARTBEAT = 20000;
@@ -78,6 +79,40 @@ export const remoteHello = async (attempt = 0) => {
 		// Al entrar puede que el token del Hub aún no esté.
 		setTimeout(() => remoteHello(attempt + 1), 30000 * (attempt + 1));
 	}
+};
+
+/** Sin sesión abierta: el Hub maneja la app por su instalación (protocolo 6). */
+const anonymous = () => !activeOwner();
+
+/** Al Hub: con sesión, por la cuenta; sin ella, por la instalación. */
+const post = (path, body) => {
+	if (!anonymous()) return appRequest(`remote/${path}`, {method: 'POST', quiet: true, body});
+	const rest = {...body};
+	delete rest.device_id;
+	return installRequest(path, rest);
+};
+
+/**
+ * La instalación, al Hub (al abrir la app y en la pantalla de entrar; el
+ * usuario no ve nada). Sin sesión, abre el canal de la instalación.
+ */
+export const reportInstallation = async ({onlyIfChanged = false} = {}) => {
+	if (onlyIfChanged && lastReportSignedIn() === false && directIsAnonymous()) return;
+	const device = jellyfinApi.getDeviceInfo() || {};
+	const {direct} = await reportInstall({
+		// Igual que al pedir código (app-login/start): el mismo aparato en Emby.
+		device_id: device.deviceId ? deviceField(device.deviceId, 100) : undefined,
+		device_name: device.deviceName ? deviceField(device.deviceName, 80) : undefined,
+		client_name: device.appName ? deviceField(device.appName, 60) : undefined,
+		app_version: version(),
+		platform: getPlatform(),
+		os: typeof navigator !== 'undefined' ? String(navigator.userAgent || '').slice(0, 120) : undefined,
+		ui: 'tv',
+		channel: settings.get('fluxerBetaUpdates') ? 'beta' : 'stable',
+		protocol: PROTOCOL
+	});
+	const deviceId = jellyfinApi.getDeviceId();
+	if (direct && deviceId && anonymous()) startDirect(direct, deviceId, null);
 };
 
 const secret = (key) => key.toLowerCase().indexOf('apikey') >= 0;
@@ -219,11 +254,7 @@ const action = async (name) => {
 		case 'system':
 			return null;
 		case 'send_logs': {
-			const ok = await appRequest('remote/logs', {
-				method: 'POST',
-				quiet: true,
-				body: {device_id: jellyfinApi.getDeviceId(), log: String(serverLogger.exportText() || '').slice(-900000)}
-			});
+			const ok = await post('logs', {device_id: jellyfinApi.getDeviceId(), log: String(serverLogger.exportText() || '').slice(-900000)});
 			return ok ? null : 'failed';
 		}
 		default:
@@ -262,11 +293,7 @@ const screenshot = async () => {
 		data = null;
 	}
 	if (!data) return 'too_big';
-	const ok = await appRequest('remote/screenshot', {
-		method: 'POST',
-		quiet: true,
-		body: {device_id: jellyfinApi.getDeviceId(), mime: 'image/jpeg', data}
-	});
+	const ok = await post('screenshot', {device_id: jellyfinApi.getDeviceId(), mime: 'image/jpeg', data});
 	return ok ? null : 'failed';
 };
 
@@ -657,7 +684,9 @@ const send = async ({full, system = false, lists = false, favorites = false, ext
 	if (lastRoute) body.route = lastRoute;
 	if (full) body.settings = currentSettings();
 	if (system) body.system = await systemInfo();
-	if (lists) {
+	// Sin sesión no hay nada de la cuenta: ni temas guardados, ni cuentas, ni favoritos.
+	const ofAccount = !anonymous();
+	if (lists && ofAccount) {
 		body.themes = await themesList().catch(() => []);
 		body.accounts = await accountsList().catch(() => []);
 		body.servers = await serversList().catch(() => []);
@@ -665,10 +694,10 @@ const send = async ({full, system = false, lists = false, favorites = false, ext
 			body.menu = menuList();
 		} catch (e) { /* sin menú todavía */ }
 	}
-	if (favorites) body.favorites = await favoritesList();
+	if (favorites && ofAccount) body.favorites = await favoritesList();
 	if (extra) Object.assign(body, extra);
 	if (result) body.result = result;
-	await appRequest('remote/state', {method: 'POST', quiet: true, body});
+	await post('state', body);
 };
 
 // Asistencia remota: la ventana con el número que el usuario le dice al
