@@ -16,6 +16,7 @@ import { sectionVisibility } from '../../utils/detailSectionLayout.js'
 import { loadTmdbReviews, reviewsQuery } from '../../utils/tmdbReviews.js'
 import * as playback from '../../services/playback.js'
 import { all } from '../../state/settings.js'
+import { kidsModeSettings } from '../../utils/kidsMode.js'
 import { checkSeerr } from '../../state/seerr.js'
 import { detailsSubtitlePosition } from '../Player/initialSubtitle.js'
 import { findParentCollections } from './parentCollection.js'
@@ -167,7 +168,9 @@ export const loadLists = async (data, { set, get, alive, collection, wantsCollec
   const api = apiFor(data)
   const id = data.Id
   const t = data.Type
-  const s = fixedStyle ? { ...all(), detailScreenStyle: fixedStyle } : all()
+  // Kids Mode swaps in its own details style, so what to fetch follows the style the page draws.
+  // FLUXER: con el estilo que fija la fila del inicio; el modo niños manda.
+  const s = kidsModeSettings(fixedStyle ? { ...all(), detailScreenStyle: fixedStyle } : all())
   const fallbackRating = data.OfficialRating
   let boxSetMembers = []
 
