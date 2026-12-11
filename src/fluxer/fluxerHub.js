@@ -44,6 +44,22 @@ export const hubFetch = async (path, {method = 'GET', body, token, headers: extr
 	return data;
 };
 
+/** Una imagen del directo (JPEG en el cuerpo): con la cuenta o, sin ella, por la instalación. */
+export const hubPostJpeg = async (path, bytes, {install = false, query = ''} = {}) => {
+	const headers = {Accept: 'application/json', 'Content-Type': 'image/jpeg', 'X-Fluxer-Version': process.env.REACT_APP_VERSION || '0.0.0', ...installHeaders()};
+	if (!install) {
+		const token = await hubToken(activeOwner()).catch(() => null);
+		if (!token) return false;
+		headers['X-App-Token'] = token;
+	}
+	try {
+		const response = await platformFetch(`${FLUXER_HUB_URL}/api/${path}${query}`, {method: 'POST', headers, body: bytes}, 10000);
+		return Boolean(response && response.ok);
+	} catch (e) {
+		return false;
+	}
+};
+
 // Con el token del usuario. Si el Hub lo rechaza (401), se borra: la app ya no
 // está vinculada para ese usuario. Null si no hay token o se ha rechazado.
 export const appRequest = async (path, {owner = activeOwner(), rethrow = false, quiet = false, ...options} = {}) => {

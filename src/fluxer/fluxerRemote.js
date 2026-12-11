@@ -13,7 +13,8 @@ import {getPlatform} from '../platform.js';
 import {fluxerSearch, fluxerWake, handleMessage} from '../services/remoteControl.js';
 import {showSaverNow} from '../state/shell/idle.js';
 import {createRemoteSearch} from '../services/remoteSearch.js';
-import {activeOwner, appRequest} from './fluxerHub.js';
+import {activeOwner, appRequest, hubPostJpeg} from './fluxerHub.js';
+import {startLive, stopLive} from './fluxerLive.js';
 import {isLockedSetting} from './fluxerSettings.js';
 import {refreshHubHome} from './fluxerHubHome.js';
 import {shell} from '../state/shell/shellState.js';
@@ -35,7 +36,7 @@ import {checkForUpdates, downloadOtaUpdate} from '../services/versionChecker.js'
 import {canUpdateItself, hasRoom, relaunchToUpdate} from './fluxerUpdate.js';
 
 /** Lo que entiende esta versión; el Hub solo manda órdenes a quien lo ha dicho (hello). */
-export const PROTOCOL = 6;
+export const PROTOCOL = 7;
 
 const MAX_TEXT = 500;
 const HEARTBEAT = 20000;
@@ -823,6 +824,15 @@ export const handleFluxerRemote = async (raw) => {
 				break;
 			case 'screenshot':
 				error = await screenshot();
+				break;
+			case 'live':
+				if (command.on !== true) stopLive();
+				else {
+					const deviceId = jellyfinApi.getDeviceId();
+					startLive(command.ttl, (bytes) => (anonymous()
+						? hubPostJpeg('app/install/live', bytes, {install: true})
+						: hubPostJpeg('app/remote/live', bytes, {query: `?device_id=${encodeURIComponent(deviceId)}`})));
+				}
 				break;
 			case 'favorites':
 				withFavorites = true;
