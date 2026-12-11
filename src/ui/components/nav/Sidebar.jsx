@@ -14,6 +14,7 @@ import { focusScroll } from './focusScroll.js'
 import SidebarRow from './SidebarRow.jsx'
 import SidebarMusicCard, { sidebarMusicHeight, CARD_KEYS } from '../music/SidebarMusicCard.jsx'
 import { planLine } from '../../../fluxer/fluxerPlan.js'
+import { hex2 } from '../../themeColor.js'
 import * as audioPlayer from '../../../state/audioPlayer.js'
 
 // The classic sidebar: a 78px rail of icons down the left edge that opens to 280px with labels
@@ -22,7 +23,8 @@ import * as audioPlayer from '../../../state/audioPlayer.js'
 const ITEM_H = 68
 const ITEM_PITCH = 74
 const LIB_H = 50
-const USER_H = 116
+// FLUXER: cabecera de borde a borde, con menos margen arriba (Moonfin: 116).
+const USER_H = 104
 const FOOTER_H = 69
 const NAV_PAD = 10
 // The open rail's fill holds its color for all but its last 16px, where it blends out.
@@ -156,6 +158,12 @@ export default function Sidebar(props) {
 
   const { avatar, name: userName, initial } = navUser(store)
   const clock = navClock(() => vis().showClock)
+  // FLUXER: el fondo de la cabecera y del pie (el del menú, el doble de opaco) y el alto del pie.
+  const band = () => {
+    const c = t().navOverlay
+    return c.slice(0, 7) + hex2(Math.min(255, parseInt(c.slice(7, 9) || 'ff', 16) * 2))
+  }
+  const footerH = () => (vis().showClock ? FOOTER_H : 44)
   const clockColor = () => (t().accentTitles ? t().accentSecondary : rgba('#ffffff', 0.5))
   const edgeGlows = createMemo(() =>
     !t().edgeGlow || !open()
@@ -290,8 +298,16 @@ export default function Sidebar(props) {
           <view x={279} width={1} height={1080} color={t().accent} />
         </Show>
       </view>
+      {/* FLUXER: cabecera (usuario y plan) y pie (versión y hora) de borde a
+          borde, con el fondo del menú el doble de opaco, para que se distingan. */}
+      <view width={railW()} height={USER_H} color={band()} alpha={open() ? 1 : 0} transition={{ width: grow }}>
+        <view y={USER_H - 1} width={railW()} height={1} color="#ffffff14" transition={{ width: grow }} />
+      </view>
+      <view y={1080 - footerH()} width={railW()} height={footerH()} color={band()} alpha={open() ? 1 : 0} transition={{ width: grow }}>
+        <view width={railW()} height={1} color="#ffffff14" transition={{ width: grow }} />
+      </view>
       <view width={railW()} height={1080} clipping transition={{ width: grow }}>
-        <view ref={userNode} x={10} y={23} width={itemW()} height={80} transition={{ width: grow }}>
+        <view ref={userNode} x={10} y={12} width={itemW()} height={80} transition={{ width: grow }}>
           <view>
             <For each={glowList()}>
               {(g) => (
@@ -384,8 +400,8 @@ export default function Sidebar(props) {
             {plan() || ' '}
           </text>
         </view>
-        <view y={116} width={280} height={navClipH()} clipping>
-          <view y={-scroll() - 116} width={280} height={1080 + maxScroll()} transition={{ y: { duration: fx } }}>
+        <view y={USER_H} width={280} height={navClipH()} clipping>
+          <view y={-scroll() - USER_H} width={280} height={1080 + maxScroll()} transition={{ y: { duration: fx } }}>
             <For each={rowKeys()}>
               {(k) => (
                 <SidebarRow
