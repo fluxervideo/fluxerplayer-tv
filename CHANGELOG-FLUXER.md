@@ -1,5 +1,10 @@
 # Novedades de FluxerPlayer TV
 
+## 1.8.0-beta.2 — Barra lateral más clara
+
+- La parte de arriba y la de abajo de la barra lateral se distinguen mejor del menú.
+- Mejoras en la ayuda a distancia.
+
 ## 1.8.0-beta.1 — Modo niños nuevo y más ayuda a distancia
 
 - El modo niños tiene portada propia, páginas de series y películas pensadas para niños y un reproductor con botones grandes.
