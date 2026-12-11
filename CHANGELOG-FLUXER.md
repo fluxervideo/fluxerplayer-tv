@@ -1,5 +1,12 @@
 # Novedades de FluxerPlayer TV
 
+## 1.8.0-beta.4 — Temas y fichas renovadas
+
+- La tienda de temas muestra arriba los temas exclusivos de Fluxer.
+- El tema Fluxer, al volver a elegirlo, recupera los estilos de siempre.
+- Fichas renovadas.
+- Mejoras en la ayuda a distancia.
+
 ## 1.8.0-beta.3 — Barra lateral
 
 - Al desplegar las bibliotecas, la opción marcada se ve siempre en la barra lateral.
