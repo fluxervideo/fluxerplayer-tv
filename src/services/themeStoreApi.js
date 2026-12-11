@@ -1,4 +1,5 @@
 import {fetchWithTimeout} from '../utils/fetchTimeout';
+import {FLUXER_HUB_URL} from '../fluxer/fluxerConfig.js'; // FLUXER
 
 const BASE_URL = 'https://raw.githubusercontent.com/Moonfin-Client/Themes/main/';
 
@@ -7,8 +8,12 @@ const headers = {
 	'User-Agent': 'Moonfin-Client'
 };
 
+// FLUXER: los exclusivos de Fluxer salen del Hub, en su carpeta `fluxer/`.
+const FLUXER_FILE = /^fluxer\/[a-z0-9_-]+\.theme\.json$/;
+const FLUXER_BASE = `${FLUXER_HUB_URL}/api/app/themes/`;
+
 const fetchJson = async (path) => {
-	const response = await fetchWithTimeout(`${BASE_URL}${path}`, {headers}, 30000);
+	const response = await fetchWithTimeout(`${FLUXER_FILE.test(path) ? FLUXER_BASE : BASE_URL}${path}`, {headers}, 30000);
 	if (!response.ok) {
 		const error = new Error(`HTTP ${response.status}`);
 		error.status = response.status;
@@ -26,12 +31,30 @@ const CATALOG_FILE = /^(themes|v1)\/[a-z0-9_-]+\.theme\.json$/;
 // The Theme Store catalog as a list of {id, displayName, description, author, file, swatch}. It reads
 // index-v2.json, which points at the real files and carries each theme's swatch, and falls back to
 // the version 1 index.json while a catalog without it is still live.
+// FLUXER: los exclusivos de Fluxer (del Hub) van primero, con `fluxer: true`; sin la tienda normal, solo ellos.
 export const fetchThemeStoreCatalog = async () => {
-	const data = await fetchJson('index-v2.json').catch((e) => (e.status === 404 ? fetchJson('index.json') : Promise.reject(e)));
+	const fluxer = await fetchWithTimeout(`${FLUXER_BASE}index-v2.json`, {headers: {Accept: 'application/json'}}, 15000)
+		.then((r) => (r.ok ? r.text() : '{}'))
+		.then((text) => entriesOf(JSON.parse(text), FLUXER_FILE, true))
+		.catch(() => []);
+	let rest
+	try {
+		const data = await fetchJson('index-v2.json').catch((e) => (e.status === 404 ? fetchJson('index.json') : Promise.reject(e)));
+		rest = entriesOf(data, CATALOG_FILE, false);
+	} catch (e) {
+		if (!fluxer.length) throw e;
+		rest = [];
+	}
+	const ids = new Set(fluxer.map((t) => t.id));
+	return [...fluxer, ...rest.filter((t) => !ids.has(t.id))];
+};
+
+const entriesOf = (data, filePattern, fluxer) => {
 	const themes = Array.isArray(data?.themes) ? data.themes : [];
 	return themes
-		.filter((t) => t && typeof t.id === 'string' && t.id && typeof t.file === 'string' && CATALOG_FILE.test(t.file))
+		.filter((t) => t && typeof t.id === 'string' && t.id && typeof t.file === 'string' && filePattern.test(t.file))
 		.map((t) => ({
+			fluxer,
 			id: t.id,
 			displayName: typeof t.displayName === 'string' && t.displayName ? t.displayName : t.id,
 			description: typeof t.description === 'string' ? t.description : '',

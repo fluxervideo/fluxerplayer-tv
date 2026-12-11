@@ -1393,9 +1393,14 @@ SCREENS.themeStore = {
     if (!st.catalog.length) return message($L('No themes are available right now.'))
     const card = over(page.p.tileFill, page.p.view)
     const lit = over(page.p.tileFocusFill, page.p.view)
-    return [
+    // FLUXER: los exclusivos de Fluxer, con su título, y debajo los demás.
+    const groups = st.catalog[0].fluxer
+      ? [[fs.themeStoreFluxer, st.catalog.filter((e) => e.fluxer)], [fs.themeStoreMore, st.catalog.filter((e) => !e.fluxer)]].filter(([, list]) => list.length)
+      : [[null, st.catalog]]
+    return groups.flatMap(([title, list]) => [
+      ...(title ? [{ type: 'section', k: 'sec-store-' + (list[0].fluxer ? 'fluxer' : 'more'), text: title }] : []),
       themeCards(
-        st.catalog.map((entry) => {
+        list.map((entry) => {
           const saved = isStoreThemeId(ownId(st, entry))
           const stops = swatchStops(entry.swatch)
           const failed = st.failed[entry.id]
@@ -1413,7 +1418,7 @@ SCREENS.themeStore = {
           }
         })
       ),
-    ]
+    ])
   },
   // A store that opened empty reads the catalog again next time.
   leave: (page) => {

@@ -271,6 +271,8 @@ export const fs = {
 		super: t('Súper grande', 'Extra large'), ultra: t('Ultra grande', 'Ultra large'), giant: t('Gigante', 'Giant')
 	},
 	sagaStyle: t('Estilo de las sagas', 'Saga style'),
+	themeStoreFluxer: t('Exclusivos de Fluxer', 'Fluxer exclusives'),
+	themeStoreMore: t('Más temas', 'More themes'),
 	sagaStyleHint: t('Cómo se abre una saga', 'How a saga opens'),
 	sagaStyleDetail: t('Como las demás fichas', 'Like other detail pages'),
 	platforms: t('Plataformas', 'Platforms'),
