@@ -5,6 +5,7 @@
 import * as multiServerManager from '../services/multiServerManager.js';
 import {hubCompanionSessions, hubMe, activeOwner} from './fluxerHub.js';
 import {allCompanions, companionsOf, fluxerUsers, ownerKey, saveCompanions} from './fluxerStore.js';
+import {isDown} from './fluxerServerHealth.js';
 
 const REFRESH_EVERY = 12 * 60 * 60 * 1000;
 
@@ -16,12 +17,12 @@ export const withoutCompanions = async (entries) => {
 	return entries.filter((e) => !companions.includes(keyOf(e)) || users.includes(keyOf(e)));
 };
 
-/** Las cuentas con las que lee la app: la abierta y sus acompañantes. */
+/** Las cuentas con las que lee la app: la abierta y sus acompañantes (sin los que no contestan). */
 export const accountsInUse = async (entries, active) => {
 	if (!active) return [];
 	const own = keyOf(active);
 	const companions = (await companionsOf(own))?.accounts || [];
-	return entries.filter((e) => keyOf(e) === own || companions.includes(keyOf(e)));
+	return entries.filter((e) => keyOf(e) === own || (companions.includes(keyOf(e)) && !isDown(e.url)));
 };
 
 export const hasCompanions = async () => {

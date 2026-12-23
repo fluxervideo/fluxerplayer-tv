@@ -7,12 +7,13 @@ import {getApiForItem, serverTags} from '../services/connectionPool.js';
 import {titleMatchKeys} from '../utils/mergedCopies.js';
 import {isSameServer} from '../utils/pickedRows.js';
 import {accountsInUse} from './fluxerCompanions.js';
+import {HEALTH_TIMEOUT_MS, markDown} from './fluxerServerHealth.js';
 import {appRequest} from './fluxerHub.js';
 import {hubHome} from './fluxerHubHome.js';
 import {HOME_SAGAS, sagaItems} from './fluxerSagas.js';
 
 const CHUNK = 100;
-const COMPANION_TIMEOUT = 8000;
+const COMPANION_TIMEOUT = HEALTH_TIMEOUT_MS;
 
 const itemsOf = (res) => (Array.isArray(res) ? res : (res && res.Items) || []);
 const norm = (text) => String(text || '').trim().toLowerCase();
@@ -40,7 +41,11 @@ const tag = (items, server) => (server.own ? items : items.map((item) => ({...it
 export const readCompanions = async (read) => {
 	const servers = (await userServers().catch(() => [])).filter((s) => !s.own);
 	const lists = await Promise.all(servers.map((s) =>
-		within(Promise.resolve(read(s.api, s)), COMPANION_TIMEOUT).then((res) => tag(itemsOf(res), s)).catch(() => [])));
+		within(Promise.resolve(read(s.api, s)), COMPANION_TIMEOUT).then((res) => tag(itemsOf(res), s)).catch((e) => {
+			// Tarda o no responde (un 502/503/504 del proxy también): se aparta un rato.
+			if (e && (e.message === 'timeout' || [502, 503, 504].includes(e.status))) markDown(s.account.url);
+			return [];
+		})));
 	return lists.filter((list) => list.length);
 };
 
