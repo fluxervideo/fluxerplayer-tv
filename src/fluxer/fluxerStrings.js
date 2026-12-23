@@ -343,6 +343,10 @@ export const fs = {
 	availableBalance: t('Saldo disponible', 'Available balance'),
 	money: (value) => t(`${value.toFixed(2).replace('.', ',')} €`, `€${value.toFixed(2)}`),
 	myAccount: t('Mi cuenta', 'My account'),
+	menuContent: t('Contenido', 'Content'),
+	menuGames: t('Logros y juegos', 'Achievements & games'),
+	mySubscription: t('Mi suscripción', 'My subscription'),
+	switchProfile: t('Cambiar de perfil', 'Switch profile'),
 	trialNotice: t(
 		'Estás en la prueba gratis. Para seguir cuando acabe, recarga saldo y elige un plan.',
 		'You are on the free trial. To keep watching after it ends, top up your balance and choose a plan.'

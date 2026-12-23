@@ -28,6 +28,9 @@ const LIB_H = 50
 const USER_H = 104
 const FOOTER_H = 69
 const NAV_PAD = 10
+// FLUXER: los títulos de sección del modo Gaming (con texto, o solo la raya).
+const HEAD_H = 34
+const LINE_H = 18
 // The open rail's fill holds its color for all but its last 16px, where it blends out.
 const SOLID = 0.942857
 const GONE = {
@@ -84,11 +87,18 @@ export default function Sidebar(props) {
   const footerH = () => (vis().showClock ? FOOTER_H : 44)
   // Every row under the user button, top to bottom, with its y on the 1080 stage. The libraries
   // open in place under their toggle.
-  const rows = createMemo(() => {
+  const layout = createMemo(() => {
     const th = t()
     const out = []
+    const heads = []
     let y = 0
     entries().forEach((e) => {
+      // FLUXER: título de sección encima.
+      if (typeof e.section === 'string') {
+        const h = e.section ? HEAD_H : LINE_H
+        heads.push({ key: 'head:' + e.key, y, h, title: e.section })
+        y += h
+      }
       const label = e.label || ''
       out.push({
         key: e.key,
@@ -128,8 +138,11 @@ export default function Sidebar(props) {
       r.y += top
       r.i = i + 1
     })
-    return out
+    heads.forEach((h) => (h.y += top))
+    return { rows: out, heads }
   })
+  const rows = () => layout().rows
+  const heads = () => layout().heads
   // Rows are kept by key, so a row that stays (the libraries opening under it) slides to its new
   // place instead of being built again.
   const rowKeys = createMemo(() => rows().map((r) => r.key))
@@ -407,6 +420,34 @@ export default function Sidebar(props) {
         </view>
         <view y={USER_H} width={280} height={navClipH()} clipping>
           <view y={-scroll() - USER_H} width={280} height={1080 + maxScroll()} transition={{ y: { duration: fx } }}>
+            <For each={heads()}>
+              {(h) => (
+                <view x={10} y={h.y} width={itemW()} height={h.h} transition={{ y: { duration: slideMs }, width: grow }}>
+                  <text
+                    x={14}
+                    y={(h.h - 14) / 2}
+                    fontFamily={uiFont('bold')}
+                    fontSize={13}
+                    lineHeight={14}
+                    letterSpacing={2}
+                    color={t().navItem}
+                    alpha={open() && h.title ? 0.75 : 0}
+                    transition={{ alpha: { duration: 150 } }}
+                  >
+                    {(h.title || ' ').toUpperCase()}
+                  </text>
+                  <view
+                    x={open() && h.title ? 28 + h.title.length * 11 : 14}
+                    y={Math.floor(h.h / 2)}
+                    width={Math.max(10, itemW() - 28 - (open() && h.title ? h.title.length * 11 : 0))}
+                    height={1}
+                    color={open() ? t().navItem : '#ffffffff'}
+                    alpha={open() ? 0.3 : 0.25}
+                    transition={{ x: grow, width: grow }}
+                  />
+                </view>
+              )}
+            </For>
             <For each={rowKeys()}>
               {(k) => (
                 <SidebarRow

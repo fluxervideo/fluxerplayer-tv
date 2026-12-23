@@ -95,6 +95,28 @@ const submenu = (vis, list, all, route) => {
   return items.length ? { libraries: [{ key: `all:${list}`, label: all, route }].concat(items) } : {}
 }
 
+// FLUXER: el submenú «Mi cuenta» del modo Gaming.
+const accountItems = () => [
+  { key: 'fx:subscription', label: fs.mySubscription, route: '/settings', data: { initial: 'fluxerAccount' } },
+  { key: 'fx:profiles', label: fs.switchProfile, action: 'account' },
+  { key: 'fx:avatars', label: fs.myAvatars, route: '/fluxer/avatars' },
+  { key: 'fx:speed', label: fs.speedTest, route: '/settings', data: { initial: 'fluxerSpeedTest' } },
+]
+
+// FLUXER: con el modo Gaming el menú lateral se parte en secciones, como en Android:
+// «Contenido» tras Buscar, «Logros y juegos», y una raya antes de Mi cuenta y de Ajustes.
+const sections = (entries) => {
+  const at = (key) => entries.find((e) => e.key === key)
+  const first = entries.find((e) => e.key !== 'home' && e.key !== 'search')
+  if (first && first.key !== 'fluxerRewards' && first.key !== 'fluxerAccount' && first.key !== 'settings') first.section = fs.menuContent
+  const games = at('fluxerRewards')
+  if (games) games.section = fs.menuGames
+  const account = at('fluxerAccount')
+  if (account) account.section = ''
+  const settingsEntry = at('settings')
+  if (settingsEntry) settingsEntry.section = ''
+}
+
 const libraryEntry = (lib) => ({ key: `library:${lib._serverId || ''}:${lib._serverUserId || ''}:${lib.Id}`, view: lib.Id, label: lib.Name, icon: libraryIcon(lib), library: lib })
 
 // The classic bar's order, or with `side` the sidebar's, which moves Watch Parties after Calendar.
@@ -129,6 +151,7 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   add(vis.showFriends, { key: 'friends', label: $L('Friends'), icon: 'icons/nav_friends.webp', action: 'friends', badge: vis.friendsBadge })
   add(vis.showGaming, { key: 'fluxerRewards', view: 'fluxerRewards', label: fs.myAchievements, icon: 'icons/nav_fluxer_rewards.webp', route: '/fluxer/achievements' }) // FLUXER
   add(vis.showQuiz, { key: 'fluxerQuiz', view: 'fluxerQuiz', label: fs.quiz, icon: 'icons/nav_fluxer_quiz.webp', route: '/fluxer/quiz' }) // FLUXER
+  add(vis.showGaming && side, { key: 'fluxerAccount', label: fs.myAccount, icon: 'icons/person.webp', libraries: accountItems() }) // FLUXER
   add(true, { key: 'settings', view: 'settings', label: $L('Settings'), icon: 'icons/nav_settings.webp', route: '/settings' })
   add(vis.fluxerRemote, { key: 'fluxerRemote', label: fs.remoteNoticeTitle, icon: 'icons/acc_shield.webp', action: 'fluxerRemote' }) // FLUXER
   add(vis.fluxerUpdate, { key: 'fluxerUpdate', label: fs.updateTo(vis.fluxerUpdate), icon: 'icons/restartAltRounded.webp', action: 'fluxerUpdate' }) // FLUXER
@@ -136,6 +159,7 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   entries.forEach((e, i) => {
     e.slot = i + 1
   })
+  if (vis.showGaming && side) sections(entries) // FLUXER
   return entries
 }
 
