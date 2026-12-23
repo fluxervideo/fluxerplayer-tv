@@ -20,6 +20,7 @@ import { platformsTitle } from '../../../fluxer/fluxerRows.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
 import { gamingOn } from '../../../fluxer/fluxerGamingMode.js'
 import { quizOfferedTo } from '../../../fluxer/fluxerQuizOffer.js'
+import { menuLists, refreshMenuLists } from '../../../fluxer/fluxerMenuLists.js'
 import { activeOwner } from '../../../fluxer/fluxerHub.js'
 
 const ICON_BY_COLLECTION_TYPE = {
@@ -58,6 +59,8 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
     showTopics: !kids && (hubHome() || {}).topics === true,
     showGaming: gamingOn(s),
     showQuiz: gamingOn(s) && quizOfferedTo(activeOwner()),
+    // Con el modo Gaming, plataformas, sagas y géneros se abren en el menú.
+    menu: gamingOn(s) && !kids ? (setTimeout(() => refreshMenuLists(activeOwner()), 0), menuLists()) : null,
     showShuffle: s.showShuffleButton !== false,
     showGenres: s.showGenresButton !== false,
     showFavorites: s.showFavoritesButton !== false,
@@ -85,6 +88,13 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
   }
 }
 
+// FLUXER: un submenú del modo Gaming (el menú lateral lo abre como el de las
+// bibliotecas): «Ver todas» y cada opción.
+const submenu = (vis, list, all, route) => {
+  const items = vis.menu ? vis.menu[list] : []
+  return items.length ? { libraries: [{ key: `all:${list}`, label: all, route }].concat(items) } : {}
+}
+
 const libraryEntry = (lib) => ({ key: `library:${lib._serverId || ''}:${lib._serverUserId || ''}:${lib.Id}`, view: lib.Id, label: lib.Name, icon: libraryIcon(lib), library: lib })
 
 // The classic bar's order, or with `side` the sidebar's, which moves Watch Parties after Calendar.
@@ -99,10 +109,11 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   const syncPlay = { key: 'syncplay', label: $L('Watch Parties'), icon: 'icons/nav_syncplay.webp', action: 'party', active: vis.watchPartyActive }
   add(true, { key: 'home', view: 'home', label: $L('Home'), icon: 'icons/nav_home.webp', route: '/home' })
   add(true, { key: 'search', view: 'search', label: $L('Search'), icon: 'icons/nav_search.webp', route: '/search' })
-  add(vis.showPlatforms, { key: 'fluxerPlatforms', view: 'fluxerPlatforms', label: vis.showPlatforms ? platformsTitle() || fs.platforms : '', icon: 'icons/nav_fluxer_platforms.webp', route: '/fluxer/platforms' }) // FLUXER
+  add(vis.showPlatforms, { key: 'fluxerPlatforms', view: 'fluxerPlatforms', label: vis.showPlatforms ? platformsTitle() || fs.platforms : '', icon: 'icons/nav_fluxer_platforms.webp', route: '/fluxer/platforms', ...submenu(vis, 'platforms', fs.allPlatforms, '/fluxer/platforms') }) // FLUXER
+  add(!!(vis.menu && vis.menu.sagas.length), { key: 'fluxerSagas', view: 'fluxerSagas', label: fs.sagas, icon: 'icons/nav_collections_bookmark_rounded.webp', route: '/fluxer/sagas', ...submenu(vis, 'sagas', fs.allSagas, '/fluxer/sagas') }) // FLUXER
   add(vis.showTopics, { key: 'fluxerTopics', view: 'fluxerTopics', label: fs.topics, icon: 'icons/nav_fluxer_topics.webp', route: '/fluxer/topics' }) // FLUXER
   add(vis.showShuffle, { key: 'shuffle', label: $L('Surprise me'), icon: 'icons/nav_featured_seasonal_and_gifts.webp', action: 'shuffle' })
-  add(vis.showGenres, { key: 'genres', view: 'genres', label: $L('Genres'), icon: 'icons/nav_genres.webp', route: '/genres' })
+  add(vis.showGenres, { key: 'genres', view: 'genres', label: $L('Genres'), icon: 'icons/nav_genres.webp', route: '/genres', ...submenu(vis, 'genres', fs.allGenres, '/genres') }) // FLUXER: submenu
   add(vis.showFavorites, { key: 'favorites', view: 'favorites', label: $L('Favorites'), icon: 'icons/nav_favorites.webp', route: '/favorites' })
   add(vis.showLiveTv, { key: 'livetv', view: 'livetv', label: $L('Live TV'), icon: 'icons/nav_live_tv.webp', route: '/livetv' })
   add(vis.showSyncPlay && !side, syncPlay)
@@ -188,7 +199,7 @@ export const openEntry = (nav, entry) => {
   // being built on top of it.
   if (entry.route === '/home') return goHome(nav)
   if (entry.view) nav.$store.navSection = entry.view
-  if (entry.route) nav.$router.to(entry.route)
+  if (entry.route) nav.$router.to(entry.route, entry.data || {}) // FLUXER: data
 }
 
 // The title Mosaic's Home tile shows: the media bar's first title with a backdrop. Home hands the

@@ -52,7 +52,8 @@ export default function Sidebar(props) {
   const friendsTick = friendsTicker()
   const [cur, setCur] = createSignal(1)
   const [open, setOpen] = createSignal(false)
-  const [libsOpen, setLibsOpen] = createSignal(false)
+  // FLUXER: la clave del grupo abierto (bibliotecas o un submenú del modo Gaming).
+  const [openKey, setOpenKey] = createSignal(null)
   const [scroll, setScroll] = createSignal(0)
   const [mcur, setMcur] = createSignal(0)
   const musicOn = () => audioPlayer.audio.active
@@ -71,7 +72,7 @@ export default function Sidebar(props) {
     const out = []
     entries().forEach((e) => {
       out.push(e)
-      if (e.libraries && libsOpen()) e.libraries.forEach((lib) => out.push(lib))
+      if (e.libraries && openKey() === e.key) e.libraries.forEach((lib) => out.push(lib))
     })
     return out
   })
@@ -103,7 +104,7 @@ export default function Sidebar(props) {
         badge: e.badge > 0 ? badgeText(e.badge) : '',
       })
       y += ITEM_PITCH
-      if (e.libraries && libsOpen()) {
+      if (e.libraries && openKey() === e.key) {
         e.libraries.forEach((lib, i) => {
           out.push({
             key: 'lib:' + lib.key,
@@ -213,13 +214,13 @@ export default function Sidebar(props) {
       // The sidebar enters on Home, or on the item under the Magic Remote's cursor.
       setCur(pointIn >= 0 ? pointIn : 1)
       pointIn = -1
-      setLibsOpen(false)
+      setOpenKey(null)
       setOpen(true)
       keepInView()
     } else {
       // The column keeps its scroll, held to the shorter list once the libraries fold away.
       setOpen(false)
-      setLibsOpen(false)
+      setOpenKey(null)
       setScroll(Math.min(scroll(), maxScroll()))
     }
   }
@@ -237,7 +238,7 @@ export default function Sidebar(props) {
     const r = rows()[cur() - 1]
     if (!r) return true
     if (r.toggle) {
-      setLibsOpen(!libsOpen())
+      setOpenKey(openKey() === r.key ? null : r.key)
       keepInView()
       return true
     }
@@ -420,7 +421,7 @@ export default function Sidebar(props) {
                   fx={fx}
                   widthMs={widthMs}
                   turnMs={turnMs}
-                  libsOpen={libsOpen()}
+                  libsOpen={openKey() === row(k).key}
                 />
               )}
             </For>
