@@ -41,6 +41,7 @@ import { labelsIdOf } from '../../ui/components/home/cards.js'
 import { listenRemoteSearch, pendingRemoteSearch } from './remoteSearch.js'
 import { menuHold } from '../../ui/components/modals/menuHold.js'
 import { initialCardCount } from '../../utils/rowWindow.js'
+import { rewardsSearch } from '../../fluxer/fluxerGaming.js' // FLUXER
 
 // The route isn't kept alive, so coming back from a result opens a fresh Search. Recent searches
 // stay on this device.
@@ -644,6 +645,7 @@ export default function Search(props) {
   }
   // Recorded once a search returns, so the half-typed prefixes never reach the list.
   const remember = (q) => {
+    rewardsSearch(q) // FLUXER: avatares y logros «buscar un texto»
     const lower = q.toLowerCase()
     const next = [q].concat(recent().filter((term) => term.toLowerCase() !== lower)).slice(0, RECENT_SEARCHES_MAX)
     setRecent(next)

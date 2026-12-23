@@ -1,4 +1,6 @@
 // FluxerPlayer: una página con una rejilla de carteles. Props: `title`, `empty`, `load` (los carteles), `page`.
+// Opcionales: `note` (debajo del título), `cell` y `opts` (otro tamaño de cartel) y `onSelect(card)`:
+// si devuelve true, los carteles se vuelven a leer.
 import { Show, createSignal, onMount } from 'solid-js'
 import Grid from '../ui/components/Grid.jsx'
 import Spinner from '../ui/components/Spinner.jsx'
@@ -26,11 +28,22 @@ export default function FluxerGridPage(props) {
     if (props.page && !props.page.active()) return
     if (grid) grid.setFocus()
   }
-  onMount(async () => {
-    await fontsReady()
+  const read = async () => {
     setCards(await props.load().catch(() => []))
     setTimeout(focus, 0)
+  }
+  onMount(async () => {
+    await fontsReady()
+    await read()
   })
+  const cell = () => props.cell || TILE
+  const select = async (card) => {
+    if (!props.onSelect) {
+      const [path, data] = routeForItem(card.raw)
+      return router.to(path, data)
+    }
+    if (await props.onSelect(card)) read()
+  }
   return (
     <view
       width={1920}
@@ -51,6 +64,11 @@ export default function FluxerGridPage(props) {
       <text fontFamily={fontFor(props.title, 'bold')} fontSize={40} x={100} y={125} lineHeight={48} color={theme().onSurface}>
         {props.title}
       </text>
+      <Show when={props.note}>
+        <text fontFamily={uiFont()} fontSize={24} x={100} y={172} lineHeight={30} color={theme().os(0.6)}>
+          {props.note}
+        </text>
+      </Show>
       <view x={80} y={TOP} width={1840} height={VIEW_H} clipping>
         <Show when={cards() && cards().length}>
           <Grid
@@ -58,17 +76,14 @@ export default function FluxerGridPage(props) {
             x={10}
             items={cards()}
             tile={LibraryTile}
-            cols={TILE.cols}
-            tileW={TILE.w}
-            tileH={TILE.h}
-            gap={TILE.gap}
+            cols={cell().cols}
+            tileW={cell().w}
+            tileH={cell().h}
+            gap={cell().gap}
             viewH={VIEW_H}
-            opts={tileOpts()}
+            opts={props.opts || tileOpts()}
             slideMs={slideMs(200)}
-            onGridSelect={(card) => {
-              const [path, data] = routeForItem(card.raw)
-              router.to(path, data)
-            }}
+            onGridSelect={select}
           />
         </Show>
       </view>

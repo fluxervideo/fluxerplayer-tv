@@ -18,6 +18,7 @@ import { fluxerShow } from '../../../fluxer/fluxerCards.js' // FLUXER
 import { hubHome } from '../../../fluxer/fluxerHubHome.js'
 import { platformsTitle } from '../../../fluxer/fluxerRows.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
+import { gamingOn } from '../../../fluxer/fluxerGamingMode.js'
 
 const ICON_BY_COLLECTION_TYPE = {
   movies: 'movie_rounded',
@@ -53,6 +54,7 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
     // FLUXER
     showPlatforms: !kids && ((hubHome() || {}).platforms || []).length > 0,
     showTopics: !kids && (hubHome() || {}).topics === true,
+    showGaming: gamingOn(s),
     showShuffle: s.showShuffleButton !== false,
     showGenres: s.showGenresButton !== false,
     showFavorites: s.showFavoritesButton !== false,
@@ -114,6 +116,8 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   add(true, { key: 'settings', view: 'settings', label: $L('Settings'), icon: 'icons/nav_settings.webp', route: '/settings' })
   add(vis.fluxerRemote, { key: 'fluxerRemote', label: fs.remoteNoticeTitle, icon: 'icons/acc_shield.webp', action: 'fluxerRemote' }) // FLUXER
   add(vis.fluxerUpdate, { key: 'fluxerUpdate', label: fs.updateTo(vis.fluxerUpdate), icon: 'icons/restartAltRounded.webp', action: 'fluxerUpdate' }) // FLUXER
+  add(vis.showGaming, { key: 'fluxerRewards', view: 'fluxerRewards', label: fs.myAchievements, icon: 'icons/nav_fluxer_rewards.webp', route: '/fluxer/rewards' }) // FLUXER
+  add(vis.showGaming, { key: 'fluxerAvatars', view: 'fluxerAvatars', label: fs.myAvatars, icon: 'icons/nav_fluxer_avatars.webp', route: '/fluxer/avatars' }) // FLUXER
   add(nowPlaying, { key: 'music', label: $L('Now Playing'), icon: 'icons/nav_music_note_rounded.webp', route: '/nowplaying' })
   entries.forEach((e, i) => {
     e.slot = i + 1

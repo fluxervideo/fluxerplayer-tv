@@ -16,6 +16,7 @@ import {measureDownload, measureLatency} from './fluxerSpeedTest.js';
 import {fs} from './fluxerStrings.js';
 import {unlockAdult} from './fluxerKids.js';
 import {birthday, saveBirthday} from './fluxerThemePacks.js';
+import {GAMING_KEY, QUIET_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
 
 export const SCREENS = {};
 export const CUSTOM = {};
@@ -129,6 +130,24 @@ CUSTOM.fluxerAccount = (page) => {
 			}
 		}))
 	);
+	// Modo Gaming: logros y avatares en el menú, que va siempre a la izquierda.
+	if (gamingOffered()) {
+		const gaming = gamingEnabled();
+		out.push(
+			section('gaming', fs.gamingSection),
+			toggleEntry('fl-gaming', fs.gamingMode, fs.gamingModeHint, 'military_tech', gaming, (pg) => {
+				settings.set(GAMING_KEY, !gaming);
+				pg.refresh();
+			})
+		);
+		if (gaming) {
+			const quiet = settings.get(QUIET_KEY) === true;
+			out.push(toggleEntry('fl-rewards-quiet', fs.rewardsQuiet, fs.rewardsQuietHint, 'notifications', quiet, (pg) => {
+				settings.set(QUIET_KEY, !quiet);
+				pg.refresh();
+			}));
+		}
+	}
 	out.push(
 		section('diagnostic', fs.diagnosticSection),
 		toggleEntry('fl-record', fs.recordDiagnostic, fs.recordDiagnosticHelp, 'troubleshoot', recording, (pg) => {

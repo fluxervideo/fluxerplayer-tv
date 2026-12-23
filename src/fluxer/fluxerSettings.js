@@ -3,6 +3,7 @@
 // y por encima lo que Fluxer o el Hub dejan fijado.
 
 import {defaultSettings} from '../context/defaultSettings.js';
+import {gamingOn} from './fluxerGamingMode.js';
 
 const FLUXER_DEFAULTS = {
 	navbarPosition: 'left',
@@ -89,9 +90,18 @@ export const takeThemeChanges = (patch) => {
 	return own;
 };
 
-export const effectiveSettings = (chosen) => ({
-	...defaultSettings, ...FLUXER_DEFAULTS, ...hub.defaults, ...chosenOf(chosen), ...theme.values, ...theme.changes, ...FLUXER_LOCKED, ...hub.locked
-});
+// Con el modo Gaming el menú va siempre a la izquierda; lo elegido vuelve al quitarlo.
+let gaming = false;
+
+export const effectiveSettings = (chosen) => {
+	const s = {
+		...defaultSettings, ...FLUXER_DEFAULTS, ...hub.defaults, ...chosenOf(chosen), ...theme.values, ...theme.changes, ...FLUXER_LOCKED, ...hub.locked
+	};
+	gaming = gamingOn(s);
+	if (gaming) s.navbarPosition = 'left';
+	return s;
+};
 
 export const isLockedSetting = (key) =>
-	Object.prototype.hasOwnProperty.call(FLUXER_LOCKED, key) || Object.prototype.hasOwnProperty.call(hub.locked, key);
+	Object.prototype.hasOwnProperty.call(FLUXER_LOCKED, key) || Object.prototype.hasOwnProperty.call(hub.locked, key) ||
+	(gaming && key === 'navbarPosition');

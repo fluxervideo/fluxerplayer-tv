@@ -38,6 +38,8 @@ const FluxerSagas = lazy(() => import('./fluxer/FluxerSagas.jsx')) // FLUXER
 const FluxerPlatforms = lazy(() => import('./fluxer/FluxerPlatforms.jsx')) // FLUXER
 const FluxerTopics = lazy(() => import('./fluxer/FluxerTopics.jsx')) // FLUXER
 const FluxerSaga = lazy(() => import('./fluxer/FluxerSaga.jsx')) // FLUXER
+const FluxerRewards = lazy(() => import('./fluxer/FluxerRewards.jsx')) // FLUXER
+const FluxerAvatars = lazy(() => import('./fluxer/FluxerAvatars.jsx')) // FLUXER
 const Games = lazy(() => import('./pages/Games/Games.jsx'))
 const KidsWall = lazy(() => import('./pages/Kids/KidsWall.jsx'))
 const GameSystem = lazy(() => import('./pages/Games/GameSystem.jsx'))
@@ -70,6 +72,8 @@ defineRoutes([
   { path: '/fluxer/platforms', component: FluxerPlatforms, keepAlive: true }, // FLUXER
   { path: '/fluxer/topics', component: FluxerTopics, keepAlive: true }, // FLUXER
   { path: '/fluxer/sagas', component: FluxerSagas, keepAlive: true }, // FLUXER
+  { path: '/fluxer/rewards', component: FluxerRewards }, // FLUXER
+  { path: '/fluxer/avatars', component: FluxerAvatars }, // FLUXER
   { path: '/fluxer/saga/:sagaId/:tmdbId', component: FluxerSaga, keepAlive: true }, // FLUXER
   { path: '/settings', component: Settings },
   { path: '/player/:id', component: Player },

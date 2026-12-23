@@ -6,6 +6,7 @@ import {refreshHubHome} from './fluxerHubHome.js';
 import {askThemeOnce} from './fluxerThemes.js';
 import {refreshThemePacks, watchThemeDay} from './fluxerThemePacks.js';
 import {loadSeen, noticesFor, saveSeen} from './fluxerNotices.js';
+import {installRewards, tellRewards} from './fluxerGaming.js';
 
 const FIRST = 8000;
 const EVERY = 30 * 60 * 1000;
@@ -16,6 +17,10 @@ let timer = null;
 /** `ready` dice si ahora se puede enseñar algo; `reload` vuelve a leer las bibliotecas. */
 export const startWatcher = ({ready, reload, openThemes}) => {
 	clearTimeout(timer);
+	// Tras un vídeo, las recompensas que haya dado se preguntan aparte.
+	installRewards(async () => {
+		if (ready()) await tellRewards(await hubMe({fresh: true}));
+	});
 	const check = async () => {
 		let next = EVERY;
 		try {
@@ -43,6 +48,7 @@ export const startWatcher = ({ready, reload, openThemes}) => {
 						onClose: notice.acknowledge ? () => hubAcknowledgeNotice(notice.acknowledge) : null
 					}));
 					await saveSeen(seen);
+					await tellRewards(me);
 				}
 			}
 		} catch (e) {

@@ -14,6 +14,36 @@ const es = String(language()).toLowerCase().startsWith('es');
 const t = (spanish, english) => (es ? spanish : english);
 
 export const fs = {
+	// Modo Gaming: logros y avatares.
+	gamingMode: t('Modo Gaming', 'Gaming mode'),
+	gamingModeHint: t('Logros, avatares y Fluxer Quiz. Menú fijo a la izquierda.', 'Achievements, avatars and Fluxer Quiz. Menu fixed on the left.'),
+	gamingSection: t('Modo Gaming', 'Gaming mode'),
+	myAchievements: t('Mis logros', 'My achievements'),
+	myAvatars: t('Mis avatares', 'My avatars'),
+	rewardsSee: t('Ver', 'See'),
+	rewardsNewTitle: t('¡Recompensas nuevas!', 'New rewards!'),
+	rewardsNewText: (n) => (n === 1 ? t('Has conseguido una recompensa.', 'You have earned a reward.') : t(`Has conseguido ${n} recompensas.`, `You have earned ${n} rewards.`)),
+	rewardsQuiet: t('Ocultar avisos de logros durante un vídeo', 'Hide achievement pop-ups during a video'),
+	rewardsQuietHint: t('Salen al cerrar el vídeo.', 'They show once you close the video.'),
+	rewardsFailed: t('No se han podido cargar tus logros y avatares.', 'Your achievements and avatars could not be loaded.'),
+	rewardsSyncing: t('Contando lo que ya has visto…', 'Counting what you have already watched…'),
+	rewardsCount: (owned, total) => t(`${owned} de ${total} conseguidos`, `${owned} of ${total} earned`),
+	rewardEarned: t('Conseguido', 'Earned'),
+	rewardPending: t('Pendiente', 'To earn'),
+	rewardNew: t('Nuevo', 'New'),
+	wearing: t('Puesto', 'In use'),
+	secretAchievement: t('Logro secreto', 'Secret achievement'),
+	secretAchievementHint: t('Sigue viendo y lo descubrirás.', 'Keep watching and you will find out.'),
+	avatarSecret: t('Avatar secreto', 'Secret avatar'),
+	avatarWear: t('Usar como avatar', 'Use as avatar'),
+	avatarTakeOff: t('Quitarme este avatar', 'Stop using this avatar'),
+	avatarFromFluxer: t('Te lo dio Fluxer.', 'Fluxer gave it to you.'),
+	avatarFromGift: t('Te tocó en el regalo de bienvenida.', 'It came in your welcome gift.'),
+	avatarNotByWatching: t('Este avatar lo da Fluxer.', 'This avatar is given by Fluxer.'),
+	wearTitle: (title) => t(`Título «${title}»`, `Title "${title}"`),
+	takeOffTitle: t('Quitar el título', 'Remove the title'),
+	wearBadge: t('Usar como medalla', 'Use as medal'),
+	takeOffBadge: t('Quitar la medalla', 'Remove the medal'),
 	// «Actualizar a la beta 4» o «Actualizar a la versión 1.7.0».
 	updateTo: (version) => {
 		const v = String(version || '').replace(/^[vV]/, '');

@@ -132,6 +132,7 @@ import {getKeyboardStyleOptions} from '../../ui/components/account/keyboardStyle
 import {MAX_SUBTITLE_DOWNLOAD_LANGUAGES} from '../../ui/components/modals/remoteSubtitleUtils.js';
 import {anyRowIs, everyRowShowsBand, mixesSpacing, rowTypesOf} from '../../utils/homeRowTypes.js';
 import {activeHasTree, detailSettingsStyle, drawnBarStyle} from '../../state/themeTrees.js';
+import {gamingOn} from '../../fluxer/fluxerGamingMode.js'; // FLUXER
 
 // Every settings screen as data. Settings.jsx draws it and the search index reads it, so a
 // row only has to be written once.
@@ -527,7 +528,7 @@ const MOONFIN_SCHEMA = [
 				description: () => $L('Navbar style, toolbar buttons, appearance'),
 				rows: [
 					{kind: KIND.SECTION, id: 'navAppearance', label: () => $L('Appearance')},
-					{kind: KIND.OPTION, key: 'navbarPosition', label: () => $L('Navigation Style'), options: getNavPositionOptions, fallback: () => $L('Top Bar'), icon: 'view_sidebar'},
+					{kind: KIND.OPTION, key: 'navbarPosition', label: () => $L('Navigation Style'), options: getNavPositionOptions, fallback: () => $L('Top Bar'), icon: 'view_sidebar', when: (ctx) => !gamingOn(ctx.settings)}, // FLUXER: el modo Gaming la fija
 					{kind: KIND.OPTION, key: 'topNavbarStyle', label: () => $L('Top Bar Style'), options: getTopNavbarStyleOptions, subtitleOf: topNavbarStyleHint, fallback: () => $L('Classic'), icon: 'tab', when: (ctx) => ctx.settings.navbarPosition !== 'left'},
 					{kind: KIND.OPTION, key: 'sidebarStyle', label: () => $L('Sidebar Style'), options: getSidebarStyleOptions, subtitleOf: sidebarStyleHint, fallback: () => $L('Classic'), icon: 'grid_view', when: (ctx) => ctx.settings.navbarPosition === 'left'},
 					{kind: KIND.OPTION, key: 'navbarColor', label: () => $L('Navbar Color'), options: getOverlayColorOptions, fallback: () => $L('Gray'), icon: 'palette', swatch: (ctx) => overlaySwatchColor(ctx.settings.navbarColor), swatchOf: overlaySwatchColor, swatchEdge: true},
