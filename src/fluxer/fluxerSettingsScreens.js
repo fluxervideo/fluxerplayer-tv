@@ -175,6 +175,10 @@ CUSTOM.fluxerAccount = (page) => {
 	}
 	out.push(
 		section('setup', fs.setupSection),
+		toggleEntry('fl-banners', fs.banners, fs.bannersHint, 'branding_watermark_outlined', settings.get('fluxerBanners') !== false, (pg) => {
+			settings.set('fluxerBanners', settings.get('fluxerBanners') === false);
+			pg.refresh();
+		}),
 		nav('setup-again', fs.setupAgain, fs.setupAgainSubtitle, 'restart_alt', () => runSetup())
 	);
 	out.push(

@@ -70,7 +70,7 @@ const FAVORITES = {
 
 // The settings the rows are built from. Home reloads its rows when any of them changes.
 const ROW_SETTINGS = [
-  'homeRows', 'mergeContinueWatchingNextUp', 'kidsModeEnabled', 'useMoonfinPlugin', 'uiLanguage',
+  'homeRows', 'mergeContinueWatchingNextUp', 'kidsModeEnabled', 'useMoonfinPlugin', 'uiLanguage', 'fluxerBanners', // FLUXER
   'displayFavoritesRows', 'displayCollectionsRows', 'displayGenresRows', 'displayPlaylistsRows', 'displayAudioRows',
   'hideWatchedInRecentRows', 'mergeRecentRowsByType', 'recentlyReleasedSeriesType', 'nextUpMaxDays',
   'hiddenContinueWatchingItems', 'hiddenNextUpSeries',
@@ -721,7 +721,7 @@ export const planHomeRows = (libraries, tried = null) => {
     } else if (cfg.id.indexOf('sinceyouwatched') === 0) {
       if (parseInt(cfg.id.replace('sinceyouwatched', ''), 10) >= 1) sections.push(cfg)
     } else if (cfg.fluxer && cfg.id.indexOf('fluxer:') === 0) {
-      if (['list', 'platforms', 'sagas'].indexOf(cfg.fluxer.kind) >= 0 || (cfg.fluxer.kind === 'ad' && tvAd(cfg.fluxer.config))) sections.push(cfg)
+      if (['list', 'platforms', 'sagas'].indexOf(cfg.fluxer.kind) >= 0 || (cfg.fluxer.kind === 'ad' && s.fluxerBanners !== false && tvAd(cfg.fluxer.config))) sections.push(cfg)
     } else if (isPickedRow(cfg)) {
       if (isPickedRowShown(cfg, s, serverUrl, getServerType(), others) && (!cfg.serverUrl || isActiveServerRow(cfg.serverUrl, serverUrl, others))) sections.push(cfg)
     } else if (isSeerrSliderRow(cfg)) {
