@@ -441,7 +441,6 @@ const Shell = (props) => {
   startWatcher({
     ready: () => store.authenticated && !shellBusy() && !shell.saver && routePath().indexOf('/player') !== 0,
     reload: () => reloadLibraries(),
-    openThemes: () => router.to('/settings', { initial: 'themes' }),
   })
 
   // Achievements start over on every sign-in, user switch and sign-out.

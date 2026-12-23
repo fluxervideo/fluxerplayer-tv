@@ -18,6 +18,7 @@ import {unlockAdult} from './fluxerKids.js';
 import {birthday, saveBirthday} from './fluxerThemePacks.js';
 import {GAMING_KEY, QUIET_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
 import {quizHome, quizOffered, saveQuizName} from './fluxerQuiz.js';
+import {runSetup} from './fluxerSetup.js';
 
 export const SCREENS = {};
 export const CUSTOM = {};
@@ -172,6 +173,10 @@ CUSTOM.fluxerAccount = (page) => {
 			);
 		}
 	}
+	out.push(
+		section('setup', fs.setupSection),
+		nav('setup-again', fs.setupAgain, fs.setupAgainSubtitle, 'restart_alt', () => runSetup())
+	);
 	out.push(
 		section('diagnostic', fs.diagnosticSection),
 		toggleEntry('fl-record', fs.recordDiagnostic, fs.recordDiagnosticHelp, 'troubleshoot', recording, (pg) => {

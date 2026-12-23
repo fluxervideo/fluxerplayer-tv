@@ -3,7 +3,7 @@ import {syncCompanions} from './fluxerCompanions.js';
 import {fluxerShow} from './fluxerCards.js';
 import {hubAcknowledgeNotice, hubMe} from './fluxerHub.js';
 import {refreshHubHome} from './fluxerHubHome.js';
-import {askThemeOnce} from './fluxerThemes.js';
+import {askSetupOnce} from './fluxerSetup.js';
 import {refreshThemePacks, watchThemeDay} from './fluxerThemePacks.js';
 import {loadSeen, noticesFor, saveSeen} from './fluxerNotices.js';
 import {installRewards, tellRewards} from './fluxerGaming.js';
@@ -15,7 +15,7 @@ const RETRY = 60 * 1000;
 let timer = null;
 
 /** `ready` dice si ahora se puede enseñar algo; `reload` vuelve a leer las bibliotecas. */
-export const startWatcher = ({ready, reload, openThemes}) => {
+export const startWatcher = ({ready, reload}) => {
 	clearTimeout(timer);
 	// Tras un vídeo, las recompensas que haya dado se preguntan aparte.
 	installRewards(async () => {
@@ -37,7 +37,7 @@ export const startWatcher = ({ready, reload, openThemes}) => {
 				} else if (!ready()) {
 					next = RETRY;
 				} else {
-					await askThemeOnce(openThemes);
+					await askSetupOnce();
 					const seen = await loadSeen();
 					noticesFor(me, seen).forEach((notice) => fluxerShow({
 						kind: 'card',

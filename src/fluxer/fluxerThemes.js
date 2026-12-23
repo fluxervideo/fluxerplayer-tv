@@ -9,7 +9,6 @@ import {builtInFocusColor, getAvailableThemes, isBuiltInThemeId} from '../theme/
 import {homeBackdropSettings} from '../utils/homeBackdropStyle.js';
 import {spinnerBlock} from '../ui/components/settings/blocks.js';
 import {navEntry, toggleEntry} from '../pages/Settings/schemaEntries.js';
-import {fluxerShow} from './fluxerCards.js';
 import {appRequest} from './fluxerHub.js';
 import {fs} from './fluxerStrings.js';
 import {DYNAMIC, chooseThemePack, selectableThemes, themeChoice, todayThemePack} from './fluxerThemePacks.js';
@@ -17,7 +16,6 @@ import {DYNAMIC, chooseThemePack, selectableThemes, themeChoice, todayThemePack}
 const DEVICE = 'tv';
 const MAX = 5;
 const MINE_KEY = 'fluxerMyTheme';
-const INTRO_KEY = 'fluxerThemeIntro';
 
 let mine = null;
 let mineLoaded = false;
@@ -200,18 +198,4 @@ export const savedThemeScreen = {
 			}
 		}))
 	]
-};
-
-/** Una vez: elegir tema o dejarlo como está. Devuelve si lo ha preguntado. */
-export const askThemeOnce = async (open) => {
-	if (await getFromStorage(INTRO_KEY).catch(() => 1)) return false;
-	await saveToStorage(INTRO_KEY, 1).catch(() => {});
-	fluxerShow({
-		kind: 'card',
-		title: fs.themeIntroTitle,
-		text: fs.themeIntroSubtitle,
-		buttons: [{id: 'cancel', label: fs.skip}, {id: 'themes', label: fs.themeIntroStart, primary: true}],
-		onAnswer: (id) => id === 'themes' && setTimeout(open, 50)
-	});
-	return true;
 };

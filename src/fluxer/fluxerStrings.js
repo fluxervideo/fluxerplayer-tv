@@ -14,6 +14,24 @@ const es = String(language()).toLowerCase().startsWith('es');
 const t = (spanish, english) => (es ? spanish : english);
 
 export const fs = {
+	// Asistente del principio.
+	setupTitle: t('Pon FluxerPlayer a tu gusto', 'Make FluxerPlayer yours'),
+	setupSubtitle: t('Puedes cambiar tus preferencias en cualquier momento desde Ajustes.', 'You can change your preferences at any time in Settings.'),
+	setupSkipAll: t('Omitir', 'Skip'),
+	setupStart: t('Empezar', 'Start'),
+	setupSection: t('Asistente inicial', 'Setup assistant'),
+	setupAgain: t('Repetir el asistente inicial', 'Run the setup assistant again'),
+	setupAgainSubtitle: t('Modo, tema y cumpleaños', 'Mode, theme and birthday'),
+	setupMode: t('¿Cómo quieres usar FluxerPlayer?', 'How do you want to use FluxerPlayer?'),
+	classicMode: t('Modo clásico', 'Classic mode'),
+	classicModeHint: t('Menú de Moonfin, sin logros ni juegos.', 'Moonfin menu, no achievements or games.'),
+	setupThemeText: t('El tema dinámico cambia solo en los días especiales (Navidad, tu cumpleaños…). También puedes elegir uno o dejarlo como está.', 'The dynamic theme changes by itself on special days (Christmas, your birthday…). You can also pick one or keep it as it is.'),
+	dynamicTheme: t('Tema dinámico', 'Dynamic theme'),
+	themeAsIs: t('Dejar como está', 'Keep as it is'),
+	birthdayAsk: t('¿Cuándo es tu cumpleaños?', 'When is your birthday?'),
+	birthdaySetupHint: t('Opcional. El día de tu cumpleaños tendrás un regalo y, con el tema dinámico, un tema especial. Se pone en Ajustes › Mi cuenta Fluxer.', 'Optional. On your birthday you get a gift and, with the dynamic theme, a special theme. You set it in Settings › My Fluxer account.'),
+	birthdaySet: t('Ponerlo ahora', 'Set it now'),
+	skipForLater: t('Más tarde', 'Later'),
 	// Fluxer Quiz.
 	quiz: 'Fluxer Quiz',
 	quizFailed: t('No se ha podido conectar.', 'Could not connect.'),
