@@ -1,54 +1,79 @@
-// FluxerPlayer: el asistente del principio, en ventanas una detrás de otra:
-// modo (Gaming o clásico), tema y cumpleaños. Sale una vez a todos, también a
-// quien ya usaba la app, y otra vez cuando sube VERSION. Cada paso se puede
-// saltar y todo está después en Ajustes.
+// FluxerPlayer: el asistente del principio (FluxerSetup.jsx): modo, tema,
+// cumpleaños, destacados, efectos y salvapantallas. Sale una vez a todos,
+// también a quien ya usaba la app, y otra vez cuando sube VERSION. Cada paso se
+// puede saltar y todo está después en Ajustes.
 import * as settings from '../state/settings.js';
 import {router} from '../app/router.js';
 import {getFromStorage, saveToStorage} from '../services/storage.js';
-import {fluxerShow} from './fluxerCards.js';
-import {GAMING_KEY, gamingOffered} from './fluxerGaming.js';
-import {DYNAMIC, birthday, chooseThemePack} from './fluxerThemePacks.js';
+import {getFeaturedBarStyleOptions, getSeasonalThemeOptions} from '../pages/Settings/settingsOptions.js';
+import {GAMING_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
+import {DYNAMIC, birthday, chooseThemePack, themeChoice} from './fluxerThemePacks.js';
 import {isKidsAccount} from './fluxerKids.js';
+import {saverCategoryId, saverCategoryOptions, saverStyle} from './fluxerSaver.js';
 import {fs} from './fluxerStrings.js';
 
 const KEY = 'fluxer_setup_version';
-const VERSION = 1;
+const VERSION = 2;
 
-const ask = (title, text, buttons) => new Promise((resolve) => {
-	fluxerShow({kind: 'card', title, text, buttons, onAnswer: resolve});
-});
+// Lo de un ajuste: cada opción lo pone y marca la que ya está.
+const settingOptions = (key, list) => list.map((o) => ({
+	label: o.label, selected: settings.get(key) === o.value,
+	pick: () => settings.set(key, o.value)
+}));
 
-/** Lo que haya elegido abrir sale al final (Ajustes, en la página que toque). */
-export const runSetup = async () => {
-	const start = await ask(fs.setupTitle, fs.setupSubtitle, [
-		{id: 'cancel', label: fs.setupSkipAll},
-		{id: 'start', label: fs.setupStart, primary: true}
-	]);
-	if (start !== 'start') return;
+/** Los pasos de ahora, cada uno {title, hint, options()}; una opción {label, hint, selected, pick}. */
+export const setupSteps = () => {
+	const steps = [{
+		title: fs.setupTitle, hint: fs.setupSubtitle,
+		options: () => [{label: fs.setupStart}, {label: fs.setupSkipAll, pick: () => 'stop'}]
+	}];
 	if (gamingOffered()) {
-		const mode = await ask(fs.setupMode, `${fs.gamingMode}: ${fs.gamingModeHint}\n\n${fs.classicMode}: ${fs.classicModeHint}`, [
-			{id: 'classic', label: fs.classicMode},
-			{id: 'gaming', label: fs.gamingMode, primary: true}
-		]);
-		if (mode === 'classic' || mode === 'gaming') settings.set(GAMING_KEY, mode === 'gaming');
+		steps.push({
+			title: fs.setupMode, hint: '',
+			options: () => [
+				{label: fs.gamingMode, hint: fs.gamingModeHint, selected: gamingEnabled(), pick: () => settings.set(GAMING_KEY, true)},
+				{label: fs.classicMode, hint: fs.classicModeHint, selected: !gamingEnabled(), pick: () => settings.set(GAMING_KEY, false)}
+			]
+		});
 	}
-	let then = null;
-	const theme = await ask(fs.themeIntroTitle, fs.setupThemeText, [
-		{id: 'cancel', label: fs.themeAsIs},
-		{id: 'pick', label: fs.themeIntroStart},
-		{id: 'dynamic', label: fs.dynamicTheme, primary: true}
-	]);
-	if (theme === 'dynamic') await chooseThemePack(DYNAMIC);
-	else if (theme === 'pick') then = 'themes';
+	steps.push({
+		title: fs.themeIntroTitle, hint: fs.setupThemeText,
+		options: () => [
+			{label: fs.dynamicTheme, selected: themeChoice() === DYNAMIC, pick: () => chooseThemePack(DYNAMIC)},
+			{label: fs.themeAsIs, selected: themeChoice() !== DYNAMIC},
+			{label: fs.themeIntroStart, pick: () => ({open: 'themes'})}
+		]
+	});
 	if (!birthday() && !isKidsAccount()) {
-		const born = await ask(fs.birthdayAsk, fs.birthdaySetupHint, [
-			{id: 'cancel', label: fs.skipForLater},
-			{id: 'set', label: fs.birthdaySet, primary: true}
-		]);
-		if (born === 'set' && !then) then = 'fluxerAccount';
+		steps.push({
+			title: fs.birthdayAsk, hint: fs.birthdaySetupHint,
+			options: () => [{label: fs.birthdaySet, pick: () => ({open: 'fluxerAccount'})}, {label: fs.skipForLater}]
+		});
 	}
-	if (then) setTimeout(() => router.to('/settings', {initial: then}), 50);
+	steps.push(
+		{title: fs.setupHighlights, hint: fs.setupHighlightsHint, options: () => settingOptions('featuredBarStyle', getFeaturedBarStyleOptions())},
+		{title: fs.setupEffects, hint: fs.setupEffectsHint, options: () => settingOptions('seasonalTheme', getSeasonalThemeOptions())},
+		{
+			title: fs.setupScreensaver, hint: fs.setupScreensaverHint,
+			options: () => {
+				const s = settings.all();
+				const style = s.screensaverEnabled === false ? 'off' : saverStyle(s);
+				const fixed = [
+					{label: 'Moonfin', selected: style === 'moonfin', pick: () => settings.update({screensaverEnabled: true, fluxerSaver: 'moonfin'})},
+					{label: fs.saverDigitalClock, selected: style === 'digitalClock', pick: () => settings.update({screensaverEnabled: true, fluxerSaver: 'digitalClock'})}
+				];
+				const videos = saverCategoryOptions().map((c) => ({
+					label: c.label, hint: fs.saverVideos, selected: style === 'videos' && saverCategoryId(s) === c.value,
+					pick: () => settings.update({screensaverEnabled: true, fluxerSaver: 'videos', fluxerSaverCategory: c.value, fluxerSaverVideo: ''})
+				}));
+				return fixed.concat(videos);
+			}
+		}
+	);
+	return steps;
 };
+
+export const runSetup = () => router.to('/fluxer/setup');
 
 /** Una vez por VERSION. Devuelve si ha salido. */
 export const askSetupOnce = async () => {
