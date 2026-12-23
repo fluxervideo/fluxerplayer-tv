@@ -1,5 +1,5 @@
 // FluxerPlayer: el asistente del principio (FluxerSetup.jsx): modo, tema,
-// cumpleaños, destacados, efectos y salvapantallas. Sale una vez a todos,
+// cumpleaños, destacados, efectos, salvapantallas, actualizaciones y avisos. Sale una vez a todos,
 // también a quien ya usaba la app, y otra vez cuando sube VERSION. Cada paso se
 // puede saltar y todo está después en Ajustes.
 import * as settings from '../state/settings.js';
@@ -10,6 +10,7 @@ import {GAMING_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
 import {DYNAMIC, birthday, chooseThemePack, themeChoice} from './fluxerThemePacks.js';
 import {isKidsAccount} from './fluxerKids.js';
 import {saverCategoryId, saverCategoryOptions, saverStyle} from './fluxerSaver.js';
+import {canUpdateItself} from './fluxerUpdate.js';
 import {fs} from './fluxerStrings.js';
 
 const KEY = 'fluxer_setup_version';
@@ -70,6 +71,29 @@ export const setupSteps = () => {
 			}
 		}
 	);
+	// Como en Android, al final: actualizaciones (solo donde la app se actualiza sola) y banners.
+	if (canUpdateItself()) {
+		steps.push({
+			title: fs.setupUpdates, hint: fs.setupUpdatesHint,
+			options: () => {
+				const beta = settings.get('fluxerBetaUpdates') === true;
+				return [
+					{label: fs.setupStableUpdates, hint: fs.setupStableUpdatesHint, selected: !beta, pick: () => settings.set('fluxerBetaUpdates', false)},
+					{label: fs.betaUpdates, hint: fs.betaUpdatesHelp, selected: beta, pick: () => settings.set('fluxerBetaUpdates', true)}
+				];
+			}
+		});
+	}
+	steps.push({
+		title: fs.setupBanners, hint: fs.bannersHint,
+		options: () => {
+			const on = settings.get('fluxerBanners') !== false;
+			return [
+				{label: fs.banners, selected: on, pick: () => settings.set('fluxerBanners', true)},
+				{label: fs.setupBannersOff, selected: !on, pick: () => settings.set('fluxerBanners', false)}
+			];
+		}
+	});
 	return steps;
 };
 
