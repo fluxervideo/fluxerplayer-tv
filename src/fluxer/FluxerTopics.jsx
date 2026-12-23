@@ -1,4 +1,5 @@
-// FluxerPlayer: «Temáticas» del menú. Arriba el grupo elegido, debajo los grupos, sus subgrupos y los títulos.
+// FluxerPlayer: «Temáticas» del menú. Arriba el grupo elegido, debajo los grupos, sus subgrupos, sus años si va
+// por años, y los títulos.
 import { For, Index, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import Grid from '../ui/components/Grid.jsx'
 import Spinner from '../ui/components/Spinner.jsx'
@@ -29,10 +30,13 @@ const CARDS_Y = HERO_H + 18
 const CHIP_H = 66
 const CHIP_GAP = 15
 const CHIPS_Y = CARDS_Y + CARD_H + 33
-const GRID_Y = CHIPS_Y + CHIP_H + 24
+const YEAR_H = 52
+const YEARS_Y = CHIPS_Y + CHIP_H + 14
+// Debajo de los subgrupos, o de los años si los hay.
+const gridTop = (years) => (years ? YEARS_Y + YEAR_H : CHIPS_Y + CHIP_H) + 24
 // En los títulos, la página sube y arriba quedan los subgrupos.
 const LIFT = CHIPS_Y - 30
-const VIEW_H = 1080 - GRID_Y + LIFT
+const viewHeight = (years) => 1080 - gridTop(years) + LIFT
 // Los títulos se piden al servidor de tantos en tantos.
 const BATCH = 60
 // Pasando con el mando, lo que se espera antes de pedirlos.
@@ -46,11 +50,14 @@ export default function FluxerTopics(props) {
   const [loading, setLoading] = createSignal(true)
   const [topicAt, setTopicAt] = createSignal(0)
   const [subAt, setSubAt] = createSignal(0)
+  const [yearAt, setYearAt] = createSignal(0)
   const [zone, setZone] = createSignal('topics')
   const [focused, setFocused] = createSignal(false)
   // Del subgrupo elegido: {cards, pending, failed}, o null mientras se lee.
   const [shown, setShown] = createSignal(null)
   const cache = {}
+  // Lo que dio el Hub de cada subgrupo (con todos sus años).
+  const hub = {}
   let strip = null
   let grid = null
   let wait = null
@@ -63,6 +70,12 @@ export default function FluxerTopics(props) {
   const topic = () => (topics() || [])[topicAt()] || null
   const subs = () => (topic() ? topic().subtopics : [])
   const sub = () => subs()[subAt()] || null
+  const years = () => (sub() && sub().years) || []
+  // El año elegido, si el subgrupo va por años.
+  const edition = () => (years().length ? years()[Math.min(yearAt(), years().length - 1)] : null)
+  const keyOf = () => (edition() == null ? sub().path : `${sub().path}@${edition()}`)
+  const GRID_Y = () => gridTop(years().length > 0)
+  const VIEW_H = () => viewHeight(years().length > 0)
   const cards = () => (shown() && shown().cards) || []
 
   // Los siguientes que se pueden ver, si queda alguno.
@@ -81,34 +94,38 @@ export default function FluxerTopics(props) {
     const s = sub()
     if (!s || request < 0) return
     const mine = ++request
+    const year = edition()
+    const key = keyOf()
     let next
     try {
-      const titles = await topicTitles(s)
+      const titles = hub[s.path] || (await topicTitles(s))
+      if (titles) hub[s.path] = titles
       if (mine !== request) return
-      next = titles ? await take({ cards: [], pending: titles }) : { cards: [], pending: [], failed: true }
+      const mineOnly = titles && (year == null ? titles : titles.filter((t) => Number(t.edition) === year))
+      next = titles ? await take({ cards: [], pending: mineOnly }) : { cards: [], pending: [], failed: true }
     } catch (e) {
       next = { cards: [], pending: [], failed: true }
     }
-    if (!next.failed) cache[s.path] = next
+    if (!next.failed) cache[key] = next
     if (mine === request) setShown(next)
   }
   let more = false
   const loadMore = async () => {
     const had = shown()
-    const s = sub()
+    const key = keyOf()
     if (more || !had || !had.pending.length) return
     more = true
     // Si falla, se vuelve a intentar al seguir bajando.
     const next = await take(had).catch(() => null)
     more = false
     if (!next || request < 0) return
-    cache[s.path] = next
+    cache[key] = next
     if (shown() === had) setShown(next)
   }
   const pick = () => {
     clearTimeout(wait)
     if (request >= 0) request++
-    const had = cache[sub().path] || null
+    const had = cache[keyOf()] || null
     if (grid) grid.reset()
     setShown(had)
     if (!had) wait = setTimeout(load, SETTLE_MS)
@@ -146,11 +163,18 @@ export default function FluxerTopics(props) {
     if (i === topicAt()) return
     setTopicAt(i)
     setSubAt(0)
+    setYearAt(0)
     pick()
   }
   const chooseSub = (i) => {
     if (i < 0 || i >= subs().length || i === subAt()) return
     setSubAt(i)
+    setYearAt(0)
+    pick()
+  }
+  const chooseYear = (i) => {
+    if (i < 0 || i >= years().length || i === yearAt()) return
+    setYearAt(i)
     pick()
   }
   const step = (by) => {
@@ -158,9 +182,10 @@ export default function FluxerTopics(props) {
       if (by < 0) focusNav()
       return true
     }
-    const at = zone() === 'topics' ? topicAt() : subAt()
+    const at = zone() === 'topics' ? topicAt() : zone() === 'years' ? yearAt() : subAt()
     if (by < 0 && at === 0) focusNav()
     else if (zone() === 'topics') chooseTopic(at + by)
+    else if (zone() === 'years') chooseYear(at + by)
     else chooseSub(at + by)
     return true
   }
@@ -182,6 +207,22 @@ export default function FluxerTopics(props) {
     })
   })
   const topicsX = () => centered(topicAt() * (CARD_W + CARD_GAP), CARD_W, (topics() || []).length * (CARD_W + CARD_GAP) - CARD_GAP)
+  const yearChips = createMemo(() => {
+    let x = 0
+    return years().map((y) => {
+      const label = String(y)
+      const w = Math.ceil(textWidth(label, 22, 'medium')) + 48
+      const chip = { label, x, w }
+      x += w + CHIP_GAP
+      return chip
+    })
+  })
+  const yearsX = () => {
+    const list = yearChips()
+    const last = list[list.length - 1]
+    const c = list[yearAt()]
+    return c ? centered(c.x, c.w, last.x + last.w) : 0
+  }
   const chipsX = () => {
     const last = chips()[chips().length - 1]
     const c = chips()[subAt()]
@@ -209,7 +250,8 @@ export default function FluxerTopics(props) {
       onLeft={() => step(-1)}
       onRight={() => step(1)}
       onUp={() => {
-        if (zone() === 'grid') go('subtopics')
+        if (zone() === 'grid') go(years().length ? 'years' : 'subtopics')
+        else if (zone() === 'years') go('subtopics')
         else if (zone() === 'subtopics') go('topics')
         else focusNav()
         return true
@@ -217,18 +259,20 @@ export default function FluxerTopics(props) {
       onDown={() => {
         if (!topic()) return true
         if (zone() === 'topics') go('subtopics')
-        else if (zone() === 'subtopics') toGrid()
+        else if (zone() === 'subtopics' && years().length) go('years')
+        else if (zone() === 'subtopics' || zone() === 'years') toGrid()
         return true
       }}
       onEnter={() => {
         if (!topic()) {
           if (!loading()) loadAll()
         } else if (zone() === 'topics') go('subtopics')
+        else if (zone() === 'subtopics' && years().length) go('years')
         else toGrid()
         return true
       }}
       onBack={() => {
-        if (zone() === 'grid') go('subtopics')
+        if (zone() === 'grid') go(years().length ? 'years' : 'subtopics')
         else router.back()
         return true
       }}
@@ -320,7 +364,33 @@ export default function FluxerTopics(props) {
             }}
           </Index>
         </view>
-        <view x={80} y={GRID_Y} width={1840} height={VIEW_H} clipping>
+        <view x={SIDE - yearsX()} y={YEARS_Y} width={10000} height={YEAR_H} alpha={years().length ? 1 : 0} transition={tx(SLIDE)}>
+          <Index each={yearChips()}>
+            {(c, i) => {
+              const on = () => yearAt() === i
+              return (
+                <view
+                  x={c().x}
+                  width={c().w}
+                  height={YEAR_H}
+                  borderRadius={YEAR_H / 2}
+                  color={on() ? theme().accent : theme().os(0.1)}
+                  border={{ width: 4, color: on() && at('years') ? hex(theme().onSurface) : 0 }}
+                  onPointerClick={() => {
+                    go('years')
+                    chooseYear(i)
+                    return true
+                  }}
+                >
+                  <text fontFamily={uiFont('medium')} fontSize={22} x={24} y={14} lineHeight={26} color={on() ? theme().onAccent : theme().onSurface}>
+                    {c().label}
+                  </text>
+                </view>
+              )
+            }}
+          </Index>
+        </view>
+        <view x={80} y={GRID_Y()} width={1840} height={VIEW_H()} clipping>
           <Show when={cards().length}>
             <Grid
               ref={(n) => (grid = n)}
@@ -331,7 +401,7 @@ export default function FluxerTopics(props) {
               tileW={TILE.w}
               tileH={TILE.h}
               gap={TILE.gap}
-              viewH={VIEW_H}
+              viewH={VIEW_H()}
               opts={tileOpts()}
               slideMs={slideMs(200)}
               onGridEnd={loadMore}
@@ -344,12 +414,12 @@ export default function FluxerTopics(props) {
         </view>
         <view>
           <Show when={topic() && !shown()}>
-            <Spinner x={928} y={GRID_Y + 120} size={64} />
+            <Spinner x={928} y={GRID_Y() + 120} size={64} />
           </Show>
         </view>
         <view>
           <Show when={titlesMessage()}>
-            <text fontFamily={uiFont()} fontSize={26} x={960} y={GRID_Y + 120} mountX={0.5} color={theme().os(0.75)}>
+            <text fontFamily={uiFont()} fontSize={26} x={960} y={GRID_Y() + 120} mountX={0.5} color={theme().os(0.75)}>
               {titlesMessage()}
             </text>
           </Show>

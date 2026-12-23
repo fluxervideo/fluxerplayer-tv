@@ -11,8 +11,8 @@ const iconOf = (name) => `icons/fluxer/${ICONS.has(name) ? name : 'other'}.webp`
 export const parseTopic = (raw) => {
 	const subtopics = (Array.isArray(raw.subtopics) ? raw.subtopics : [])
 		.filter((sub) => sub && sub.id)
-		.map((sub) => ({path: `subtopics/${sub.id}`, name: String(sub.name || ''), icon: iconOf(sub.icon)}));
-	if (raw.featured === true) subtopics.unshift({path: `${raw.id}/featured`, name: fs.topicFeatured, icon: iconOf('star')});
+		.map((sub) => ({path: `subtopics/${sub.id}`, name: String(sub.name || ''), icon: iconOf(sub.icon), years: (Array.isArray(sub.years) ? sub.years : []).map(Number).filter(Boolean)}));
+	if (raw.featured === true) subtopics.unshift({path: `${raw.id}/featured`, name: fs.topicFeatured, icon: iconOf('star'), years: []});
 	return raw.id && subtopics.length ? {
 		id: raw.id,
 		name: String(raw.name || ''),
@@ -30,8 +30,11 @@ export const loadTopics = async () => {
 	return data && Array.isArray(data.topics) ? data.topics.map(parseTopic).filter(Boolean) : null;
 };
 
-/** Los títulos de un subgrupo según el Hub, aún sin los datos del servidor. Null si no se han podido leer. */
+/**
+ * Los títulos de un subgrupo según el Hub, aún sin los datos del servidor. Null si no se han podido leer.
+ * Si va por años (de un premio…), cada título llega con su `edition`, una vez por año.
+ */
 export const topicTitles = async (subtopic) => {
-	const data = await appRequest(`topics/${subtopic.path}`).catch(() => null);
+	const data = await appRequest(`topics/${subtopic.path}${subtopic.years && subtopic.years.length ? '?years=1' : ''}`).catch(() => null);
 	return data && Array.isArray(data.items) ? data.items : null;
 };
