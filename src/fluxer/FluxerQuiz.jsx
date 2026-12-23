@@ -12,12 +12,13 @@ import { canPlayFree, quizHome, quizRanking, startDaily, startFree } from './flu
 import { askCard } from './fluxerRewardCards.js'
 import { startMixed } from './fluxerLibraryQuiz.js'
 import { fs } from './fluxerStrings.js'
+import * as settings from '../state/settings.js'
+
+export const RELEASE_KEY = 'fluxerQuizReleasePicks'
 
 const X = 100
 const TOP = 230
 const ROW_W = 1100
-const ROW_H = 112
-const STEP = 132
 
 export default function FluxerQuiz(props) {
   const [home, setHome] = createSignal(null)
@@ -28,6 +29,7 @@ export default function FluxerQuiz(props) {
   const [difficulty, setDifficulty] = createSignal(0)
   const [busy, setBusy] = createSignal(false)
   const [podium, setPodium] = createSignal([])
+  const [release, setRelease] = createSignal(settings.get(RELEASE_KEY) === true)
   let holder = null
 
   const load = async () => {
@@ -69,9 +71,16 @@ export default function FluxerQuiz(props) {
         { id: 'difficulty', title: `${fs.quizLevel}: ${chosenDifficulty() ? fs.quizDifficulty(chosenDifficulty()) : fs.quizAnyDifficulty}`, text: fs.quizChange, small: true },
       )
     }
-    out.push({ id: 'ranking', title: fs.quizRanking, text: '' }, { id: 'stats', title: fs.quizStats, text: '' })
+    out.push(
+      { id: 'release', title: fs.quizReleasePicks, text: release() ? fs.quizReleaseOn : fs.quizReleaseOff, small: true },
+      { id: 'ranking', title: fs.quizRanking, text: '' },
+      { id: 'stats', title: fs.quizStats, text: '' },
+    )
     return out
   }
+  // Con muchas opciones van más juntas, para que quepan.
+  const STEP = () => (rows().length > 6 ? 112 : 132)
+  const ROW_H = () => STEP() - 18
   const current = () => rows()[cur()] || null
 
   const play = async (start) => {
@@ -110,7 +119,10 @@ export default function FluxerQuiz(props) {
       if (freeOk()) play(() => (chosenCategory() ? startFree(chosenCategory().id, chosenDifficulty()) : startMixed(home().free.questions, chosenDifficulty())))
     } else if (row.id === 'ranking') router.to('/fluxer/quiz/ranking')
     else if (row.id === 'stats') router.to('/fluxer/quiz/stats')
-    else cycle(row, 1)
+    else if (row.id === 'release') {
+      setRelease(!release())
+      settings.set(RELEASE_KEY, release())
+    } else cycle(row, 1)
   }
 
   return (
@@ -162,13 +174,13 @@ export default function FluxerQuiz(props) {
         {(row, i) => {
           const on = () => focused() && cur() === i()
           return (
-            <view x={X} y={TOP + i() * STEP} width={ROW_W} height={ROW_H} pivot={0.5} scale={on() ? 1.02 : 1} transition={tx({ scale: { duration: 160, easing: 'ease-out' } })}>
-              <view width={ROW_W} height={ROW_H} borderRadius={14} color={on() ? theme().focus : theme().os(0.08)} />
-              <text fontFamily={fontFor(row.title, 'bold')} fontSize={row.small ? 30 : 34} x={32} y={row.text ? 18 : 34} lineHeight={42} maxWidth={ROW_W - 64} maxLines={1} color={on() ? theme().onFocus : theme().onSurface}>
+            <view x={X} y={TOP + i() * STEP()} width={ROW_W} height={ROW_H()} pivot={0.5} scale={on() ? 1.02 : 1} transition={tx({ scale: { duration: 160, easing: 'ease-out' } })}>
+              <view width={ROW_W} height={ROW_H()} borderRadius={14} color={on() ? theme().focus : theme().os(0.08)} />
+              <text fontFamily={fontFor(row.title, 'bold')} fontSize={row.small ? 30 : 34} x={32} y={row.text ? (STEP() < 132 ? 10 : 18) : (ROW_H() - 42) / 2} lineHeight={42} maxWidth={ROW_W - 64} maxLines={1} color={on() ? theme().onFocus : theme().onSurface}>
                 {row.title}
               </text>
               <Show when={row.text}>
-                <text fontFamily={fontFor(row.text)} fontSize={23} x={32} y={64} lineHeight={30} maxWidth={ROW_W - 64} maxLines={1} color={on() ? theme().onFocus : theme().os(0.65)}>
+                <text fontFamily={fontFor(row.text)} fontSize={23} x={32} y={STEP() < 132 ? 52 : 64} lineHeight={30} maxWidth={ROW_W - 64} maxLines={1} color={on() ? theme().onFocus : theme().os(0.65)}>
                   {row.text}
                 </text>
               </Show>

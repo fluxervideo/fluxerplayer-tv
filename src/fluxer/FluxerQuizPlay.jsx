@@ -13,6 +13,9 @@ import { hubQuizSource } from './fluxerQuiz.js'
 import { themeSongUrl } from './fluxerLibraryQuiz.js'
 import { fluxerShow } from './fluxerCards.js'
 import { fs } from './fluxerStrings.js'
+import { pixelStep, pixelSteps } from './fluxerPixelate.js'
+import * as settings from '../state/settings.js'
+import { RELEASE_KEY } from './FluxerQuiz.jsx'
 
 const RIGHT = '#22c55eff'
 const WRONG = '#ef4444ff'
@@ -83,15 +86,45 @@ export default function FluxerQuizPlay(props) {
   const [rewards, setRewards] = createSignal([])
   const [left, setLeft] = createSignal(1)
   const [error, setError] = createSignal('')
+  // La imagen pixelada en cada paso (null: no se pudo; se destapa por trozos).
+  const [pixels, setPixels] = createSignal(null)
   let holder = null
   let timer = null
   let deadline = 0
   let answeredAt = 0
   let gone = false
+  // «Elegir al soltar la cruceta»: al soltar la dirección marcada se responde si no
+  // se pulsa otra en medio segundo, como en Android.
+  const releasePicks = settings.get(RELEASE_KEY) === true
+  const RELEASE_WAIT = 500
+  const ARROWS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' }
+  let held = null
+  let releaseTimer = null
+  let releasedAfter = 0
+  const cancelRelease = () => {
+    clearTimeout(releaseTimer)
+    releaseTimer = null
+  }
+  const onKeyUp = (e) => {
+    const dir = ARROWS[e.keyCode]
+    if (!releasePicks || !dir || dir !== held) return
+    held = null
+    if (phase() !== 'asking' || marked() == null) return
+    const q = question()
+    releasedAfter = q.seconds * 1000 - timeLeft()
+    cancelRelease()
+    releaseTimer = setTimeout(() => {
+      releaseTimer = null
+      answer(marked(), releasedAfter)
+    }, RELEASE_WAIT)
+  }
+  if (releasePicks && typeof window !== 'undefined') window.addEventListener('keyup', onKeyUp, true)
 
   onCleanup(() => {
     gone = true
     clearInterval(timer)
+    cancelRelease()
+    if (releasePicks && typeof window !== 'undefined') window.removeEventListener('keyup', onKeyUp, true)
     stopSound()
   })
 
@@ -101,7 +134,10 @@ export default function FluxerQuizPlay(props) {
     if (!q || gone) return
     const limit = q.seconds * 1000
     setLeft(limit ? Math.min(1, timeLeft() / limit) : 0)
-    if (phase() === 'asking' && timeLeft() === 0) answer(null)
+    if (phase() === 'asking' && timeLeft() === 0) {
+      if (releaseTimer) answer(marked(), releasedAfter)
+      else answer(null)
+    }
   }
 
   const fail = (e) => {
@@ -133,6 +169,12 @@ export default function FluxerQuizPlay(props) {
       setPicked(null)
       setResult(null)
       if (!r.question) return setPhase('finished')
+      setPixels(null)
+      if (r.question.reveal === 'pixels' && r.question.imageUrl && !r.question.photos.length) {
+        const steps = await pixelSteps(r.question.imageUrl, MEDIA.w, MEDIA.h)
+        if (gone) return
+        setPixels(steps)
+      }
       setQuestion(r.question)
       playSound(r.question.audioUrl)
       deadline = Date.now() + r.question.leftMs
@@ -144,15 +186,16 @@ export default function FluxerQuizPlay(props) {
     }
   }
 
-  async function answer(choice) {
+  async function answer(choice, after) {
     if (phase() !== 'asking') return
     const q = question()
+    cancelRelease()
     clearInterval(timer)
     stopSound()
     setPicked(choice)
     setPhase('checking')
     try {
-      const r = await source.answer(q, choice, q.seconds * 1000 - timeLeft())
+      const r = await source.answer(q, choice, after != null ? after : q.seconds * 1000 - timeLeft())
       if (gone) return
       setGame(r.game)
       setResult(r.result)
@@ -186,6 +229,8 @@ export default function FluxerQuizPlay(props) {
     if (phase() !== 'asking') return true
     const q = question()
     const choice = q.answers.length === 2 ? DUEL[dir] : CHOICE[dir]
+    cancelRelease()
+    held = dir
     if (choice != null && choice < q.answers.length) setMarked(choice)
     return true
   }
@@ -224,7 +269,7 @@ export default function FluxerQuizPlay(props) {
     return picked() == null ? fs.quizTimeUp : fs.quizWrong
   }
   const hint = () => {
-    if (phase() === 'asking') return fs.quizKeysHint
+    if (phase() === 'asking') return releasePicks ? fs.quizKeysReleaseHint : fs.quizKeysHint
     if (phase() === 'answered') return game().finished ? fs.quizSeeResult : fs.quizNext
     return ''
   }
@@ -274,7 +319,10 @@ export default function FluxerQuizPlay(props) {
         <Show when={!question().photos.length && question().imageUrl} keyed>
           {(url) => <view x={MEDIA.x} y={MEDIA.y} width={MEDIA.w} height={MEDIA.h} borderRadius={12} src={url} textureOptions={{ resizeMode: { type: question().reveal ? 'cover' : 'contain' } }} />}
         </Show>
-        <Show when={question().reveal && question().imageUrl && !question().photos.length && phase() !== 'answered'}>
+        <Show when={pixels() && phase() !== 'answered'}>
+          <view x={MEDIA.x} y={MEDIA.y} width={MEDIA.w} height={MEDIA.h} borderRadius={12} src={pixels()[pixelStep(left())]} />
+        </Show>
+        <Show when={question().reveal && !pixels() && question().imageUrl && !question().photos.length && phase() !== 'answered'}>
           <For each={tileOrder(question().id)}>
             {(tile, i) => (
               <view
