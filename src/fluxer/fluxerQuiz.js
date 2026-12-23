@@ -1,11 +1,12 @@
 // FluxerPlayer: Fluxer Quiz (modo Gaming): el reto de hoy, la partida libre y
-// la clasificación, todo en el Hub. La tele enseña texto, imagen, de 2 a 4
-// respuestas y una línea de detalle; el Hub no le manda preguntas con más.
+// la clasificación, todo en el Hub. La tele enseña todo lo que tienen las
+// preguntas (FEATURES): de 2 a 4 respuestas, detalle, fotos, imágenes en las
+// respuestas, sonido y la imagen que se va descubriendo.
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {quizOfferedTo} from './fluxerQuizOffer.js';
 import {gamingEnabled} from './fluxerGaming.js';
 
-const FEATURES = ['answers2', 'answers3', 'detail'];
+const FEATURES = ['answers2', 'answers3', 'reveal', 'detail', 'photos', 'answer_images', 'audio'];
 
 export const quizOffered = () => gamingEnabled() && quizOfferedTo(activeOwner());
 
@@ -37,7 +38,10 @@ export const toGame = (j) => ({
 
 const toQuestion = (j) => ({
 	id: num(j.id), number: num(j.number), total: num(j.total), text: String(j.text || ''), detail: j.detail || '', imageUrl: j.image_url || '',
-	category: j.category || '', answers: (Array.isArray(j.answers) ? j.answers : []).map(String), seconds: num(j.seconds), leftMs: num(j.left_ms)
+	category: j.category || '', answers: (Array.isArray(j.answers) ? j.answers : []).map(String), seconds: num(j.seconds), leftMs: num(j.left_ms),
+	photos: (Array.isArray(j.photos) ? j.photos : []).filter((u) => typeof u === 'string' && u).slice(0, 2),
+	answerImages: (Array.isArray(j.answer_images) ? j.answer_images : []).map((u) => (typeof u === 'string' && u ? u : '')),
+	audioUrl: typeof j.audio_url === 'string' ? j.audio_url : '', reveal: j.reveal === 'pixels' || j.reveal === 'tiles' ? j.reveal : ''
 });
 
 const toRewards = (v) => (Array.isArray(v) ? v : []).map((r) => ({name: String(obj(r).name || ''), avatar: obj(r).type === 'avatar', imageUrl: obj(r).image_url || ''}));
@@ -102,3 +106,12 @@ export const quizRanking = async (period) => {
 
 /** El nombre de la clasificación; null para no salir. Lanza el error del Hub (nombre cogido…). */
 export const saveQuizName = (name) => send('PUT', '/profile', {name: name || null, public: Boolean(name)});
+
+export const quizStats = async () => {
+	const j = await send('GET', '/stats', undefined);
+	return {
+		games: num(j.games), daily: num(j.daily), perfect: num(j.perfect), bestScore: num(j.best_score), answered: num(j.answered),
+		correct: num(j.correct), bestStreak: num(j.best_streak), averageMs: num(j.avg_ms),
+		categories: (Array.isArray(j.categories) ? j.categories : []).map((c) => ({name: String(obj(c).name || ''), answered: num(obj(c).answered), correct: num(obj(c).correct)}))
+	};
+};

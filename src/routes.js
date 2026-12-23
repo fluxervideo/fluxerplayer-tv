@@ -45,6 +45,7 @@ const FluxerCollection = lazy(() => import('./fluxer/FluxerCollection.jsx')) // 
 const FluxerQuiz = lazy(() => import('./fluxer/FluxerQuiz.jsx')) // FLUXER
 const FluxerQuizPlay = lazy(() => import('./fluxer/FluxerQuizPlay.jsx')) // FLUXER
 const FluxerQuizRanking = lazy(() => import('./fluxer/FluxerQuizRanking.jsx')) // FLUXER
+const FluxerQuizStats = lazy(() => import('./fluxer/FluxerQuizStats.jsx')) // FLUXER
 const Games = lazy(() => import('./pages/Games/Games.jsx'))
 const KidsWall = lazy(() => import('./pages/Kids/KidsWall.jsx'))
 const GameSystem = lazy(() => import('./pages/Games/GameSystem.jsx'))
@@ -84,6 +85,7 @@ defineRoutes([
   { path: '/fluxer/quiz', component: FluxerQuiz, keepAlive: true }, // FLUXER
   { path: '/fluxer/quiz/play/:id', component: FluxerQuizPlay }, // FLUXER
   { path: '/fluxer/quiz/ranking', component: FluxerQuizRanking }, // FLUXER
+  { path: '/fluxer/quiz/stats', component: FluxerQuizStats }, // FLUXER
   { path: '/fluxer/saga/:sagaId/:tmdbId', component: FluxerSaga, keepAlive: true }, // FLUXER
   { path: '/settings', component: Settings },
   { path: '/player/:id', component: Player },

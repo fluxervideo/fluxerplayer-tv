@@ -8,7 +8,7 @@ import { theme } from '../ui/theme.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
 import { focusNav } from '../app/focus.js'
-import { canPlayFree, quizHome, startDaily, startFree } from './fluxerQuiz.js'
+import { canPlayFree, quizHome, quizRanking, startDaily, startFree } from './fluxerQuiz.js'
 import { askCard } from './fluxerRewardCards.js'
 import { fs } from './fluxerStrings.js'
 
@@ -26,12 +26,14 @@ export default function FluxerQuiz(props) {
   const [category, setCategory] = createSignal(0)
   const [difficulty, setDifficulty] = createSignal(0)
   const [busy, setBusy] = createSignal(false)
+  const [podium, setPodium] = createSignal([])
   let holder = null
 
   const load = async () => {
     setFailed(false)
     try {
       setHome(await quizHome())
+      quizRanking('week').then((r) => setPodium(r.rows.slice(0, 3))).catch(() => {})
     } catch (e) {
       setHome(null)
       setFailed(true)
@@ -66,7 +68,7 @@ export default function FluxerQuiz(props) {
         { id: 'difficulty', title: `${fs.quizLevel}: ${chosenDifficulty() ? fs.quizDifficulty(chosenDifficulty()) : fs.quizAnyDifficulty}`, text: fs.quizChange, small: true },
       )
     }
-    out.push({ id: 'ranking', title: fs.quizRanking, text: '' })
+    out.push({ id: 'ranking', title: fs.quizRanking, text: '' }, { id: 'stats', title: fs.quizStats, text: '' })
     return out
   }
   const current = () => rows()[cur()] || null
@@ -102,6 +104,7 @@ export default function FluxerQuiz(props) {
     } else if (row.id === 'free') {
       if (freeOk()) play(() => startFree(chosenCategory() && chosenCategory().id, chosenDifficulty()))
     } else if (row.id === 'ranking') router.to('/fluxer/quiz/ranking')
+    else if (row.id === 'stats') router.to('/fluxer/quiz/stats')
     else cycle(row, 1)
   }
 
@@ -168,6 +171,36 @@ export default function FluxerQuiz(props) {
           )
         }}
       </For>
+      <Show when={podium().length}>
+        <text fontFamily={uiFont('bold')} fontSize={28} x={1560} y={TOP} mountX={0.5} lineHeight={36} color={theme().os(0.85)}>
+          {fs.quizPodiumTitle}
+        </text>
+        <For each={podium()}>
+          {(r, i) => {
+            // El primero en medio y más alto; el segundo a la izquierda, el tercero a la derecha.
+            const x = () => 1560 + [0, -190, 190][i()]
+            const step = () => [230, 170, 130][i()]
+            const base = TOP + 470
+            return (
+              <view>
+                <Show when={r.avatarUrl}>
+                  <view x={x() - 55} y={base - step() - 130} width={110} height={110} borderRadius={55} src={r.avatarUrl} />
+                </Show>
+                <text fontFamily={fontFor(r.name, 'medium')} fontSize={22} x={x()} y={base - step() - 14} mountX={0.5} mountY={1} maxWidth={180} maxLines={1} color={theme().onSurface}>
+                  {r.name}
+                </text>
+                <view x={x() - 85} y={base - step()} width={170} height={step()} borderRadius={10} color={i() === 0 ? '#ffc83cff' : i() === 1 ? '#c0c6ceff' : '#cd8a4fff'} />
+                <text fontFamily={uiFont('bold')} fontSize={44} x={x()} y={base - step() + 20} mountX={0.5} color="#1b1b1bff">
+                  {String(r.position)}
+                </text>
+                <text fontFamily={uiFont('medium')} fontSize={20} x={x()} y={base - 20} mountX={0.5} mountY={1} color="#1b1b1bff">
+                  {fs.quizPoints(r.score)}
+                </text>
+              </view>
+            )
+          }}
+        </For>
+      </Show>
       <Show when={!home() && !failed()}>
         <Spinner x={928} y={560} size={64} />
       </Show>

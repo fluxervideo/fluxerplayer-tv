@@ -1,6 +1,8 @@
 // FluxerPlayer: una partida de Fluxer Quiz. Las respuestas van en cruz (arriba,
 // izquierda, derecha y abajo; con dos, izquierda y derecha): una flecha la marca
-// y OK la manda. El tiempo lo cuenta el Hub desde que da la pregunta.
+// y OK la manda. El tiempo lo cuenta el Hub desde que da la pregunta. En medio,
+// la imagen (que puede irse descubriendo por cuadros) o las fotos; el sonido
+// suena mientras se contesta.
 import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import Spinner from '../ui/components/Spinner.jsx'
 import { fontsReady } from '../ui/components/library/measure.js'
@@ -26,6 +28,47 @@ const SPOTS = [
 const CHOICE = { up: 0, left: 1, right: 2, down: 3 }
 const DUEL = { left: 0, right: 1 }
 const READ_AT_LEAST = 500
+// La imagen de en medio y sus cuadros, que se van quitando con el tiempo.
+const MEDIA = { x: 720, y: 438, w: 480, h: 270 }
+const TILE_COLS = 6
+const TILE_ROWS = 4
+const TILE_COUNT = TILE_COLS * TILE_ROWS
+
+// El orden en que se quitan, el mismo para cada pregunta.
+const tileOrder = (seed) => {
+  const order = Array.from({ length: TILE_COUNT }, (_, i) => i)
+  let n = seed || 1
+  for (let i = order.length - 1; i > 0; i--) {
+    n = (n * 1103515245 + 12345) % 2147483648
+    const j = n % (i + 1)
+    const t = order[i]
+    order[i] = order[j]
+    order[j] = t
+  }
+  return order
+}
+
+let sound = null
+const stopSound = () => {
+  if (!sound) return
+  try {
+    sound.pause()
+    sound.removeAttribute('src')
+    sound.load()
+  } catch (e) { /* ya parado */ }
+}
+const playSound = (url) => {
+  stopSound()
+  if (!url || typeof document === 'undefined') return
+  if (!sound) {
+    sound = document.createElement('audio')
+    sound.style.display = 'none'
+    document.body.appendChild(sound)
+  }
+  sound.src = url
+  const p = sound.play()
+  if (p && p.catch) p.catch(() => {})
+}
 
 export default function FluxerQuizPlay(props) {
   const [phase, setPhase] = createSignal('loading')
@@ -46,6 +89,7 @@ export default function FluxerQuizPlay(props) {
   onCleanup(() => {
     gone = true
     clearInterval(timer)
+    stopSound()
   })
 
   const timeLeft = () => Math.max(0, deadline - Date.now())
@@ -76,6 +120,7 @@ export default function FluxerQuizPlay(props) {
       setResult(null)
       if (!r.question) return setPhase('finished')
       setQuestion(r.question)
+      playSound(r.question.audioUrl)
       deadline = Date.now() + r.question.leftMs
       tick()
       timer = setInterval(tick, 100)
@@ -89,6 +134,7 @@ export default function FluxerQuizPlay(props) {
     if (phase() !== 'asking') return
     const q = question()
     clearInterval(timer)
+    stopSound()
     setPicked(choice)
     setPhase('checking')
     try {
@@ -116,6 +162,8 @@ export default function FluxerQuizPlay(props) {
     next()
   })
 
+  // Los cuadros que aún tapan la imagen: al principio casi todos, al final ninguno.
+  const hidden = () => Math.round(TILE_COUNT * Math.max(0, Math.min(1, left())) * 0.92)
   const spots = () => {
     const n = question() ? question().answers.length : 0
     return n === 2 ? [SPOTS[1], SPOTS[2]] : SPOTS.slice(0, n)
@@ -208,16 +256,42 @@ export default function FluxerQuizPlay(props) {
             {question().detail || question().category}
           </text>
         </Show>
-        <Show when={question().imageUrl} keyed>
-          {(url) => <view x={720} y={438} width={480} height={270} borderRadius={12} src={url} textureOptions={{ resizeMode: { type: 'contain' } }} />}
+        <Show when={!question().photos.length && question().imageUrl} keyed>
+          {(url) => <view x={MEDIA.x} y={MEDIA.y} width={MEDIA.w} height={MEDIA.h} borderRadius={12} src={url} textureOptions={{ resizeMode: { type: question().reveal ? 'cover' : 'contain' } }} />}
         </Show>
+        <Show when={question().reveal && question().imageUrl && !question().photos.length && phase() !== 'answered'}>
+          <For each={tileOrder(question().id)}>
+            {(tile, i) => (
+              <view
+                x={MEDIA.x + (tile % TILE_COLS) * (MEDIA.w / TILE_COLS)}
+                y={MEDIA.y + Math.floor(tile / TILE_COLS) * (MEDIA.h / TILE_ROWS)}
+                width={MEDIA.w / TILE_COLS + 1}
+                height={MEDIA.h / TILE_ROWS + 1}
+                color={theme().surface}
+                alpha={i() < hidden() ? 1 : 0}
+              />
+            )}
+          </For>
+        </Show>
+        <For each={question().photos}>
+          {(url, i) => {
+            const two = () => question().photos.length > 1
+            const w = () => (two() ? (MEDIA.w - 10) / 2 : MEDIA.w)
+            return <view x={MEDIA.x + i() * (w() + 10)} y={MEDIA.y} width={w()} height={MEDIA.h} borderRadius={12} src={url} textureOptions={{ resizeMode: { type: 'cover' } }} />
+          }}
+        </For>
         <For each={question().answers}>
           {(text, i) => {
             const spot = () => spots()[i()] || SPOTS[0]
+            const photo = () => question().answerImages[i()] || ''
+            const textW = () => (photo() ? BOX_W - 120 : BOX_W - 40)
             return (
               <view x={spot().x} y={spot().y} width={BOX_W} height={BOX_H}>
                 <view width={BOX_W} height={BOX_H} borderRadius={14} color={boxColor(i())} />
-                <text fontFamily={fontFor(text, 'medium')} fontSize={30} x={BOX_W / 2} y={BOX_H / 2} mountX={0.5} mountY={0.5} maxWidth={BOX_W - 40} maxLines={2} lineHeight={36} textAlign="center" contain="width" width={BOX_W - 40} color={boxInk(i())}>
+                <Show when={photo()}>
+                  <view x={8} y={8} width={BOX_H - 16} height={BOX_H - 16} borderRadius={10} src={photo()} textureOptions={{ resizeMode: { type: 'cover' } }} />
+                </Show>
+                <text fontFamily={fontFor(text, 'medium')} fontSize={30} x={photo() ? BOX_H + (BOX_W - BOX_H) / 2 : BOX_W / 2} y={BOX_H / 2} mountX={0.5} mountY={0.5} maxWidth={textW()} maxLines={2} lineHeight={36} textAlign="center" contain="width" width={textW()} color={boxInk(i())}>
                   {text}
                 </text>
               </view>
