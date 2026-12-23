@@ -14,6 +14,7 @@ export const pageProgress = (item) => {
 
   const flush = () => {
     clearTimeout(timer)
+    if (item._fluxerUrl) return // FLUXER: un PDF de Fluxer no guarda la página en el servidor
     const { page, count } = latest
     if (count <= 0 || saved === null || page === saved) return
     saved = page

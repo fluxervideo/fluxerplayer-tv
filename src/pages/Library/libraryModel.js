@@ -2,6 +2,7 @@
 // for, the line under a card, how big its cards are, and the rows of the Sort & Filter, Display and
 // Group By dialogs.
 import $L from '../../services/i18n.js'
+import { fs } from '../../fluxer/fluxerStrings.js' // FLUXER
 import { formatDuration, videoResolutionLabel } from '../../utils/helpers.js'
 import { FOCUS_SCALE, POSTER_HEIGHTS, POSTER_SIZE_OPTIONS, focusOverhang, horizontalCellPad } from '../../utils/gridChrome.js'
 import { facetRows } from '../../utils/libraryFilters.js'
@@ -268,8 +269,11 @@ export const sortPanelRows = (s) => {
       kind: 'radio', id: `music-content-${o.key}`, value: o.key, label: $L(o.label), selected: s.musicContent === o.key,
     })))
   }
-  section('favorites', $L('Filters'), f.favoritesOnly ? $L('Favorites') : null, () => [
+  // FLUXER: «Con PDF», en películas y series (no en carpetas).
+  const documents = s.video && !s.isFolderView && !s.books
+  section('favorites', $L('Filters'), [f.favoritesOnly && $L('Favorites'), documents && f.fluxerDocuments && fs.documentsFilter].filter(Boolean).join(', ') || null, () => [
     { kind: 'check', id: 'filter-favorites', label: $L('Favorites'), checked: f.favoritesOnly },
+    ...(documents ? [{ kind: 'check', id: 'filter-fluxer-documents', label: fs.documentsFilter, checked: !!f.fluxerDocuments }] : []),
   ])
   if (!s.music) {
     section('played', s.books ? $L('Reading Status') : $L('Played Status'), f.playedFilter === 'all' ? null : playedLabel(f.playedFilter, s.books), () =>

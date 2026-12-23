@@ -100,6 +100,7 @@ import { detailSettingsStyle, detailsTree, personTree } from '../../state/themeT
 import { pickScreen, routeType } from './screenPick.js'
 import { detailOriginalTitleSubtitle, eligibleOriginalTitle, formatInlineTitle } from '../../utils/originalTitle.js'
 import { backdropBlur } from './stage/page.jsx'
+import { isDocument as isFluxerDocument } from '../../fluxer/fluxerDocuments.js' // FLUXER
 
 // Every item type opens here, people, albums and artists included. Modern draws on this page, and
 // the other styles draw in their own components (parts.js) from what it loads and works out.
@@ -1459,6 +1460,7 @@ export default function Details(props) {
   }
   const open = (it) => {
     if (it._seerrSeason != null) return requestSeason(it._seerrSeason)
+    if (isFluxerDocument(it)) return router.to(`/read/${it.Id}`) // FLUXER: PDF
     const kind = { Person: 'person', MusicAlbum: 'album', MusicArtist: 'artist' }[it.Type] || 'details'
     // What this page lists lives on its server.
     router.to(`/${kind}/${it.Id}`, kind === 'details' ? detailsData(it._serverUrl ? it : props.server) : {})

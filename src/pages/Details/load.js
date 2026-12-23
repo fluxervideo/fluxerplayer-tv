@@ -30,6 +30,7 @@ import { boxSetPeople } from './detailsMedia.js'
 import { trailerChoicesFor } from './trailerChoices.js'
 import { getApiForItem } from '../../services/connectionPool.js'
 import { withServer } from '../../state/libraryRoutes.js'
+import { documentExtras } from '../../fluxer/fluxerDocuments.js' // FLUXER
 import { searchedTrailers, searchesForTrailer } from '../../services/youtubeTrailer.js'
 import { detailSettingsStyle } from '../../state/themeTrees.js'
 
@@ -273,10 +274,11 @@ export const loadLists = async (data, { set, get, alive, collection, wantsCollec
   const needsExtras = ['Movie', 'Episode', 'Video', 'Season', 'Series'].indexOf(t) >= 0
   const needsBoxSet = wantsCollections && (t === 'Movie' || t === 'Video' || t === 'Series')
   const collectionsLookup = needsBoxSet ? findParentCollections(api, data).catch(() => []) : Promise.resolve([])
-  const [similarResult, extrasData, partsData] = await Promise.all([
+  const [similarResult, extrasData, partsData, fluxerDocs] = await Promise.all([
     needsSimilar ? fetchSimilar(data) : null,
     needsExtras ? api.getSpecialFeatures(id).catch(() => null) : null,
     needsExtras && data.PartCount > 1 ? api.getAdditionalParts(id).catch(() => null) : null,
+    needsExtras ? documentExtras(api, data) : [], // FLUXER: PDF
   ])
   if (!alive()) return
   const patch = {}
@@ -286,9 +288,9 @@ export const loadLists = async (data, { set, get, alive, collection, wantsCollec
   }
   if (t !== 'MusicAlbum' && t !== 'MusicArtist') patch.similarLoaded = true
   const parts = ((partsData && partsData.Items) || []).map((part) => ({ ...part, _additionalPart: true }))
-  if (extrasData || parts.length) {
+  if (extrasData || parts.length || fluxerDocs.length) {
     const features = (Array.isArray(extrasData) ? extrasData : []).filter((e) => e.Id !== id).sort(compareFeatures)
-    patch.extras = withoutBlockedItems([...parts, ...features])
+    patch.extras = [...withoutBlockedItems([...parts, ...features]), ...fluxerDocs] // FLUXER: PDF al final
   }
   set(patch)
 

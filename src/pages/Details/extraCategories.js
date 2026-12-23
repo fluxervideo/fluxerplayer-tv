@@ -1,4 +1,5 @@
 import $L from '../../services/i18n.js';
+import {fs} from '../../fluxer/fluxerStrings.js'; // FLUXER
 
 // The order the extras sections appear in. A movie's other parts lead, then anything the
 // server didn't label falls into the general bucket.
@@ -11,8 +12,13 @@ const EXTRA_CATEGORIES = [
 	'interviews',
 	'scenes',
 	'shorts',
-	'trailers'
+	'trailers',
+	// FLUXER: los PDF, por categoría.
+	'fluxerBooks',
+	'fluxerArt',
+	'fluxerOther'
 ];
+const FLUXER_DOCUMENTS = {books: 'fluxerBooks', art: 'fluxerArt', other: 'fluxerOther'}; // FLUXER
 
 const BY_EXTRA_TYPE = {
 	BehindTheScenes: 'behindTheScenes',
@@ -35,7 +41,7 @@ export const splitAdditionalParts = (extras) => ({
 
 // Which section an extra belongs in. A server that sends no type, or one this doesn't know,
 // leaves the item in the general bucket rather than dropping it.
-const getExtraCategory = (item) => (isAdditionalPart(item) ? 'additionalParts' : BY_EXTRA_TYPE[item?.ExtraType] || 'extras');
+const getExtraCategory = (item) => (item?.FluxerDocumentCategory ? FLUXER_DOCUMENTS[item.FluxerDocumentCategory] || 'fluxerOther' : isAdditionalPart(item) ? 'additionalParts' : BY_EXTRA_TYPE[item?.ExtraType] || 'extras'); // FLUXER: PDF
 
 export const getExtraCategoryLabel = (key) => {
 	switch (key) {
@@ -47,6 +53,9 @@ export const getExtraCategoryLabel = (key) => {
 		case 'scenes': return $L('Scenes');
 		case 'shorts': return $L('Shorts');
 		case 'trailers': return $L('Trailers');
+		case 'fluxerBooks': return fs.documentsBooks; // FLUXER
+		case 'fluxerArt': return fs.documentsArt; // FLUXER
+		case 'fluxerOther': return fs.documentsOther; // FLUXER
 		default: return $L('Extras');
 	}
 };

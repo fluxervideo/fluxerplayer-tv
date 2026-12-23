@@ -2,6 +2,7 @@ import {buildQueryString} from './urlCompat';
 import {isPlexServer, plexImageUrl} from './plexUrls';
 import {isSiloServer, siloImageUrl} from './siloUrls';
 import {legacy} from '../ui/tier';
+import {documentCover} from '../fluxer/fluxerDocumentCovers.js'; // FLUXER
 
 export const formatDuration = (ticks) => {
 	if (!ticks) return '';
@@ -31,6 +32,8 @@ export const jpegFormat = (imageType, itemType) => {
 };
 
 export const getImageUrl = (serverUrl, itemId, imageType = 'Primary', options = {}) => {
+	const fluxerCover = documentCover(itemId); // FLUXER: portada de un PDF
+	if (fluxerCover !== undefined) return imageType === 'Primary' ? fluxerCover : null;
 	if (serverUrl && isPlexServer(serverUrl)) return plexImageUrl(serverUrl, itemId, imageType, options);
 	if (isSiloServer(serverUrl)) return siloImageUrl(serverUrl, itemId, imageType, options);
 	if (!serverUrl || !itemId) return null;

@@ -58,6 +58,7 @@ const buildFilterParams = ({
 // The keys are the ones buildFilterParams takes, so the saved value goes straight in.
 export const NO_FILTERS = {
 	favoritesOnly: false,
+	fluxerDocuments: false, // FLUXER: «Con PDF»
 	playedFilter: 'all',
 	likedFilter: 'all',
 	seriesFilter: 'all',

@@ -64,6 +64,12 @@ export const supportsNewerBookFormats = () => {
 // Download needs the account's download permission, which File doesn't, so a
 // profile without it can still read.
 export const fetchBook = async (item, serverUrl, accessToken) => {
+	// FLUXER: un PDF de Fluxer viene de su enlace firmado.
+	if (item._fluxerUrl) {
+		const response = await fetch(item._fluxerUrl);
+		if (response.ok) return response.arrayBuffer();
+		throw new Error(`HTTP ${response.status}`);
+	}
 	const base = item._serverUrl || serverUrl;
 	const token = item._serverAccessToken || accessToken;
 	const auth = `${getTokenParam(item._serverType)}=${encodeURIComponent(token)}`;

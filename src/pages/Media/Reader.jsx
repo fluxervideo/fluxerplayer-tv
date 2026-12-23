@@ -7,6 +7,8 @@ import { openBookOverlay } from '../../ui/components/media/bookOverlay.js'
 import { bookReader, supportsNewerBookFormats } from '../../utils/books.js'
 import { api } from '../../services/jellyfinApi.js'
 import { router } from '../../app/router.js'
+import { freshDocument, isDocumentId } from '../../fluxer/fluxerDocuments.js' // FLUXER
+import { fs } from '../../fluxer/fluxerStrings.js' // FLUXER
 
 
 // Opens a book in the reader its file needs: comics on the canvas, EPUB and PDF in a DOM layer
@@ -32,13 +34,23 @@ export default function Reader(props) {
   }
   onMount(async () => {
     let item = null
+    let fluxer = null // FLUXER: un PDF de Fluxer
     try {
-      item = await api.getItem(props.id)
+      if (isDocumentId(props.id)) {
+        const doc = await freshDocument(props.id)
+        if (doc) fluxer = item = { Id: props.id, Name: doc.title, Type: 'Book', UserData: {}, _fluxerUrl: doc.url }
+      } else item = await api.getItem(props.id)
     } catch (e) {
       console.warn('[reader] item failed', e)
     }
     if (closed) return
-    const reader = item ? bookReader(item) : null
+    if (isDocumentId(props.id) && !fluxer) {
+      setMessage(fs.documentGone)
+      setMode('unreadable')
+      focusChild()
+      return
+    }
+    const reader = fluxer ? { kind: 'pdf' } : item ? bookReader(item) : null
     if (!reader || (reader.newer && !supportsNewerBookFormats())) {
       setMessage(
         reader

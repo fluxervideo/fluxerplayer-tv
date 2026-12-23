@@ -40,6 +40,7 @@ import { foldForSearch } from '../../utils/accentFolding.js'
 import { formatInlineTitle } from '../../utils/originalTitle.js'
 import { libraryPosterSize, matchesStartLetter } from '../../utils/gridChrome.js'
 import { NO_FILTERS, buildFilterParams, hasActiveFilters } from '../../utils/libraryFilters.js'
+import { getItemsWithDocuments } from '../../fluxer/fluxerDocumentsFilter.js' // FLUXER
 import { LIBRARY_GROUP_OPTIONS, groupByLabel, groupLibraryItems } from '../../utils/libraryGroupBy.js'
 import {
   PLAYLIST_CATEGORIES, PLAYLIST_SAMPLE_SIZE, groupPlaylists, playlistCategory, playlistCategoryFromItems,
@@ -470,7 +471,7 @@ export default function Library(props) {
     } else if (my.merged) {
       res = await fetchMergedPage(start, params, gen)
     } else {
-      res = await my.api.getItems(params)
+      res = await (filters.fluxerDocuments && !f.music ? getItemsWithDocuments(my.api, params) : my.api.getItems(params)) // FLUXER: «Con PDF»
     }
     if (gen !== my.gen) return
     const raw = (res && res.Items) || []
@@ -565,7 +566,9 @@ export default function Library(props) {
     delete shared.ParentId
     const compare = mergedSortComparator(params.SortBy, params.SortOrder === 'Descending')
     const result = await takeMergedPage(readers, params.Limit || PAGE, compare, (source, from, limit) => (
-      source.api.getItems({ ...shared, ParentId: source.libraryId, StartIndex: from, Limit: limit })
+      my.filters.fluxerDocuments // FLUXER: «Con PDF»
+        ? getItemsWithDocuments(source.api, { ...shared, ParentId: source.libraryId, StartIndex: from, Limit: limit })
+        : source.api.getItems({ ...shared, ParentId: source.libraryId, StartIndex: from, Limit: limit })
     ))
     if (preferred) {
       // Given a moment, not waited on: a slow read lets the first page show, and its copies still fold together.
@@ -1304,6 +1307,7 @@ export default function Library(props) {
       return
     }
     if (r.id === 'filter-favorites') return saveFilters({ favoritesOnly: !my.filters.favoritesOnly })
+    if (r.id === 'filter-fluxer-documents') return saveFilters({ fluxerDocuments: !my.filters.fluxerDocuments }) // FLUXER
     if (r.id.indexOf('filter-played-') === 0) return saveFilters({ playedFilter: r.value })
     if (r.id.indexOf('filter-liked-') === 0) return saveFilters({ likedFilter: r.value })
     if (r.id.indexOf('filter-series-') === 0) return saveFilters({ seriesFilter: r.value })
