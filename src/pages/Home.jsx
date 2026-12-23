@@ -11,6 +11,7 @@ import { shapeWatchingRow, watchingRowBox } from '../ui/components/home/Watching
 import { ALERT_MS, alertOf, createPartyRooms, partiesEnabled, partyRowOf } from '../ui/components/home/partyRooms.js'
 import { barEnabled, featuredKey, loadFeaturedItems } from '../ui/components/home/featured.js'
 import { adBox } from '../fluxer/fluxerAd.js'
+import { FAVORITE_SECTIONS, onFavoritesChanged } from '../fluxer/fluxerFavoritesChanges.js' // FLUXER
 import { rowDetailStyle } from '../fluxer/fluxerDetailStyle.js'
 import { barShare } from '../ui/components/home/barTree.js'
 import { drawnBarStyle, mediaBarTree } from '../state/themeTrees.js'
@@ -846,6 +847,8 @@ function FullHome(props) {
     else refreshVolatileData()
     syncPreview()
   })
+  // FLUXER: un favorito puesto o quitado vuelve a pedir las filas de favoritos.
+  const offFavorites = onFavoritesChanged(() => reloadSections(FAVORITE_SECTIONS))
   const offRefresh = cache.onBrowseRefresh((detail) => {
     if (detail.played) afterPlayback = true
     if (detail.newMediaBar) {
@@ -857,6 +860,7 @@ function FullHome(props) {
     if (detail.libraries) cache.clearBrowseCache().then(load)
   })
   onCleanup(() => {
+    offFavorites() // FLUXER
     offUserData()
     gen++
     clearTimeout(alertTimer)

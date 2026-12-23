@@ -36,6 +36,7 @@ import * as connectionPool from '../services/connectionPool.js'
 import { withoutBlockedItems } from '../services/parentalControls.js'
 import { getFromStorage, saveToStorage } from '../services/storage.js'
 import * as userDataSync from '../services/userDataSync.js'
+import { onFavoritesChanged } from './fluxerFavoritesChanges.js'
 import { formatDuration, getBackdropId, getImageUrl } from '../utils/helpers.js'
 import { tileOpts } from './fluxerTiles.js'
 import { setFavoritesView } from './fluxerFavoritesView.js'
@@ -555,8 +556,10 @@ export default function FluxerFavorites(props) {
   }
   createEffect(on(createMemo(themeColorKey), () => st.controls.length && chrome(), { defer: true }))
   let unsub = null
+  let offFavorites = null
   onMount(async () => {
     unsub = userDataSync.subscribe(() => show())
+    offFavorites = onFavoritesChanged(() => reload({ refetch: true }))
     const stored = await Promise.all(['fluxer_favorites_tab', 'fluxer_favorites_status', 'favorites_sortKey', 'favorites_imageSize']
       .map((k) => getFromStorage(k).catch(() => null)))
     my.tab = TABS.includes(stored[0]) ? stored[0] : 'all'
@@ -567,7 +570,10 @@ export default function FluxerFavorites(props) {
     await fontsReady()
     reload()
   })
-  onCleanup(() => unsub && unsub())
+  onCleanup(() => {
+    if (unsub) unsub()
+    if (offFavorites) offFavorites()
+  })
 
   const t = () => theme()
   const toNav = () => {

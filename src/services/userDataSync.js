@@ -6,6 +6,8 @@
 // showing the old progress. Anything that changes user data publishes here instead, and the
 // screens lay what's known over the items they hold.
 
+import {favoritesChanged} from '../fluxer/fluxerFavoritesChanges.js'; // FLUXER
+
 // Enough for every list a session realistically keeps alive, and bounded so a long browse
 // can't grow this without end.
 const MAX_TRACKED_ITEMS = 2000;
@@ -44,8 +46,9 @@ const evictOverflow = () => {
 
 // `replace` is for values that came from the server, which always sends an item's whole user
 // data and is therefore allowed to undo an optimistic patch that turned out to be wrong.
-const publishAll = (changes, {replace = false} = {}) => {
+const publishAll = (changes, {replace = false, socket = false} = {}) => {
 	let changed = false;
+	let favorite = false; // FLUXER
 	Object.keys(changes).forEach((itemId) => {
 		const patch = changes[itemId];
 		if (!itemId || !patch || !Object.keys(patch).length) return;
@@ -54,12 +57,15 @@ const publishAll = (changes, {replace = false} = {}) => {
 		// record says that, and every server's whole record carries the position, so a partial one is left as it is.
 		const merged = replace ? {...('PlaybackPositionTicks' in patch ? {PlayedPercentage: null} : null), ...patch} : {...existing, ...patch};
 		if (existing && sameEntries(existing, merged)) return;
+		// FLUXER: un favorito puesto o quitado aquí, o puesto en otra app (socket).
+		if ('IsFavorite' in patch && (existing ? !!existing.IsFavorite !== !!merged.IsFavorite : !replace || (socket && merged.IsFavorite === true))) favorite = true;
 		userData.set(itemId, merged);
 		changed = true;
 	});
 	if (!changed) return;
 	evictOverflow();
 	notify();
+	if (favorite) favoritesChanged(); // FLUXER
 };
 
 // Records this client's own change before the server confirms it. Merges, so a patch that only
@@ -119,7 +125,7 @@ const applySocketUserData = (data, expectedUserId) => {
 		delete patch.ItemId;
 		if (Object.keys(patch).length) changes[String(entry.ItemId)] = patch;
 	});
-	publishAll(changes, {replace: true});
+	publishAll(changes, {replace: true, socket: true}); // FLUXER: socket
 };
 
 // Follows the session socket for the signed in user. `listen` hands each message to its
