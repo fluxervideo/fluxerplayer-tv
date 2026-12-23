@@ -116,8 +116,7 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   }
   add(vis.showMessages, { key: 'messages', label: $L('Messages'), icon: 'icons/nav_messages.webp', action: 'messages', badge: vis.unreadCount })
   add(vis.showFriends, { key: 'friends', label: $L('Friends'), icon: 'icons/nav_friends.webp', action: 'friends', badge: vis.friendsBadge })
-  add(vis.showGaming, { key: 'fluxerRewards', view: 'fluxerRewards', label: fs.myAchievements, icon: 'icons/nav_fluxer_rewards.webp', route: '/fluxer/rewards' }) // FLUXER
-  add(vis.showGaming, { key: 'fluxerAvatars', view: 'fluxerAvatars', label: fs.myAvatars, icon: 'icons/nav_fluxer_avatars.webp', route: '/fluxer/avatars' }) // FLUXER
+  add(vis.showGaming, { key: 'fluxerRewards', view: 'fluxerRewards', label: fs.myAchievements, icon: 'icons/nav_fluxer_rewards.webp', route: '/fluxer/achievements' }) // FLUXER
   add(vis.showQuiz, { key: 'fluxerQuiz', view: 'fluxerQuiz', label: fs.quiz, icon: 'icons/nav_fluxer_quiz.webp', route: '/fluxer/quiz' }) // FLUXER
   add(true, { key: 'settings', view: 'settings', label: $L('Settings'), icon: 'icons/nav_settings.webp', route: '/settings' })
   add(vis.fluxerRemote, { key: 'fluxerRemote', label: fs.remoteNoticeTitle, icon: 'icons/acc_shield.webp', action: 'fluxerRemote' }) // FLUXER

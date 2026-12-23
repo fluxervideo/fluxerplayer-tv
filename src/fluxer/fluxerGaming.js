@@ -99,7 +99,7 @@ const tell = (count) => {
 		title: fs.rewardsNewTitle,
 		text: fs.rewardsNewText(count),
 		buttons: [{id: 'cancel', label: fs.later}, {id: 'open', label: fs.rewardsSee, primary: true}],
-		onAnswer: (id) => id === 'open' && router.to('/fluxer/rewards')
+		onAnswer: (id) => id === 'open' && router.to('/fluxer/achievements')
 	});
 };
 

@@ -40,6 +40,8 @@ const FluxerTopics = lazy(() => import('./fluxer/FluxerTopics.jsx')) // FLUXER
 const FluxerSaga = lazy(() => import('./fluxer/FluxerSaga.jsx')) // FLUXER
 const FluxerRewards = lazy(() => import('./fluxer/FluxerRewards.jsx')) // FLUXER
 const FluxerAvatars = lazy(() => import('./fluxer/FluxerAvatars.jsx')) // FLUXER
+const FluxerRewardsHome = lazy(() => import('./fluxer/FluxerRewardsHome.jsx')) // FLUXER
+const FluxerCollection = lazy(() => import('./fluxer/FluxerCollection.jsx')) // FLUXER
 const FluxerQuiz = lazy(() => import('./fluxer/FluxerQuiz.jsx')) // FLUXER
 const FluxerQuizPlay = lazy(() => import('./fluxer/FluxerQuizPlay.jsx')) // FLUXER
 const FluxerQuizRanking = lazy(() => import('./fluxer/FluxerQuizRanking.jsx')) // FLUXER
@@ -75,7 +77,9 @@ defineRoutes([
   { path: '/fluxer/platforms', component: FluxerPlatforms, keepAlive: true }, // FLUXER
   { path: '/fluxer/topics', component: FluxerTopics, keepAlive: true }, // FLUXER
   { path: '/fluxer/sagas', component: FluxerSagas, keepAlive: true }, // FLUXER
+  { path: '/fluxer/achievements', component: FluxerRewardsHome, keepAlive: true }, // FLUXER
   { path: '/fluxer/rewards', component: FluxerRewards }, // FLUXER
+  { path: '/fluxer/collection/:type', component: FluxerCollection }, // FLUXER
   { path: '/fluxer/avatars', component: FluxerAvatars }, // FLUXER
   { path: '/fluxer/quiz', component: FluxerQuiz, keepAlive: true }, // FLUXER
   { path: '/fluxer/quiz/play/:id', component: FluxerQuizPlay }, // FLUXER

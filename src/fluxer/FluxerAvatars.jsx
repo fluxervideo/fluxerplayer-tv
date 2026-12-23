@@ -2,6 +2,7 @@
 // puede llevar: el Hub lo pone de foto del usuario.
 import { createSignal } from 'solid-js'
 import FluxerGridPage from './FluxerGridPage.jsx'
+import FluxerRewardTile from './FluxerRewardTile.jsx'
 import { equipReward, loadRewards, packCount } from './fluxerGaming.js'
 import { SQUARE, askCard, progressText, rewardCard, squareOpts } from './fluxerRewardCards.js'
 import { fluxerShow } from './fluxerCards.js'
@@ -21,8 +22,11 @@ export default function FluxerAvatars(props) {
     const cards = []
     data.packs.forEach((p) => p.avatars.forEach((a) => {
       const hidden = a.secret && !a.owned
-      const subtitle = a.owned ? (a.id === worn ? fs.wearing : a.new ? fs.rewardNew : p.name) : progressText(a) || p.name
-      cards.push(rewardCard(`av-${a.id}`, cards.length, { name: hidden ? fs.avatarSecret : a.name, subtitle, image: a.image_url, raw: { ...a, pack: p.name } }))
+      const subtitle = a.owned ? p.name : progressText(a) || p.name
+      cards.push(rewardCard(`av-${a.id}`, cards.length, {
+        name: hidden ? fs.avatarSecret : a.name, subtitle, image: hidden ? '' : a.image_url, raw: { ...a, pack: p.name },
+        dim: !a.owned, badge: a.owned && a.id === worn ? fs.wearing : a.new ? fs.rewardNew : '', icon: hidden ? 'lock' : 'face',
+      }))
     }))
     return cards
   }
@@ -53,6 +57,7 @@ export default function FluxerAvatars(props) {
       empty={fs.rewardsFailed}
       cell={SQUARE}
       opts={squareOpts()}
+      tile={FluxerRewardTile}
       load={load}
       onSelect={select}
     />

@@ -2,6 +2,7 @@
 // llevar su título o ponerlo de medalla.
 import { createSignal } from 'solid-js'
 import FluxerGridPage from './FluxerGridPage.jsx'
+import FluxerRewardTile from './FluxerRewardTile.jsx'
 import { equipReward, loadRewards } from './fluxerGaming.js'
 import { SQUARE, askCard, progressText, rewardCard, squareOpts } from './fluxerRewardCards.js'
 import { fluxerShow } from './fluxerCards.js'
@@ -25,11 +26,15 @@ export default function FluxerRewards(props) {
     const sorted = all.map((a, i) => [a, i]).sort((x, y) => pos(x[0]) - pos(y[0]) || x[1] - y[1]).map((x) => x[0])
     const eq = data.equipped || {}
     const badges = (eq.badges || []).map((b) => b.id)
+    const groupName = new Map(data.groups.map((g) => [g.id, g.name]))
     return sorted.map((a, i) => {
       const hidden = a.secret && !a.owned
       const worn = a.owned && (eq.title_id === a.id || badges.includes(a.id))
-      const subtitle = worn ? fs.wearing : a.owned ? (a.new ? fs.rewardNew : fs.rewardEarned) : progressText(a) || fs.rewardPending
-      return rewardCard(`ach-${a.id}`, i, { name: hidden ? fs.secretAchievement : a.name, subtitle, image: a.image_url, raw: a })
+      const subtitle = a.owned ? groupName.get(a.group_id) || fs.rewardEarned : progressText(a) || fs.rewardPending
+      return rewardCard(`ach-${a.id}`, i, {
+        name: hidden ? fs.secretAchievement : a.name, subtitle, image: hidden ? '' : a.image_url, raw: a,
+        frame: hidden ? '' : data.frames[a.rarity] || '', dim: !a.owned, badge: worn ? fs.wearing : a.new ? fs.rewardNew : '', icon: hidden ? 'lock' : 'emoji_events',
+      })
     })
   }
   const select = async (card) => {
@@ -59,11 +64,12 @@ export default function FluxerRewards(props) {
   return (
     <FluxerGridPage
       page={props.page}
-      title={fs.myAchievements}
+      title={fs.achievements}
       note={note()}
       empty={fs.rewardsFailed}
       cell={SQUARE}
       opts={squareOpts()}
+      tile={FluxerRewardTile}
       load={load}
       onSelect={select}
     />

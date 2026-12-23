@@ -1,5 +1,5 @@
 // FluxerPlayer: una página con una rejilla de carteles. Props: `title`, `empty`, `load` (los carteles), `page`.
-// Opcionales: `note` (debajo del título), `cell` y `opts` (otro tamaño de cartel) y `onSelect(card)`:
+// Opcionales: `note` (debajo del título), `cell`, `opts` y `tile` (otro cartel) y `onSelect(card)`:
 // si devuelve true, los carteles se vuelven a leer.
 import { Show, createSignal, onMount } from 'solid-js'
 import Grid from '../ui/components/Grid.jsx'
@@ -75,7 +75,7 @@ export default function FluxerGridPage(props) {
             ref={(n) => (grid = n)}
             x={10}
             items={cards()}
-            tile={LibraryTile}
+            tile={props.tile || LibraryTile}
             cols={cell().cols}
             tileW={cell().w}
             tileH={cell().h}
