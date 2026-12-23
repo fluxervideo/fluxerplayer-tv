@@ -45,6 +45,8 @@ export const fs = {
 	fluxerThemeDynamic: t('Dinámico', 'Dynamic'),
 	fluxerThemeDynamicSub: (name) => (name ? t(`Cambia solo según la época del año. Hoy: ${name}`, `Changes by itself through the year. Today: ${name}`) : t('Cambia solo según la época del año', 'Changes by itself through the year')),
 	fluxerThemeOn: t('Puesto', 'In use'),
+	decorations: t('Decoraciones', 'Decorations'),
+	decorationsHelp: t('Los adornos de los temas, como las ramas y luces de Navidad o el gorro del avatar. Apágalos si no te gustan o si la tele va lenta.', 'Theme decorations, like the Christmas branches and lights or the avatar hat. Turn them off if you do not like them or the TV is slow.'),
 	birthdaySection: t('Tu cumpleaños', 'Your birthday'),
 	birthday: t('Fecha de nacimiento', 'Date of birth'),
 	birthdayHelp: t('Opcional. Con el tema dinámico, ese día la app se viste de fiesta y hay un regalo.', 'Optional. With the dynamic theme, that day the app dresses up for a party and there is a gift.'),

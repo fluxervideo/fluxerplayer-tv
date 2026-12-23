@@ -64,6 +64,19 @@ export const activeThemePack = () => active;
 export const todayThemePack = () => themes().find((t) => t.id === todayId()) || null;
 export const birthday = () => (data && data.birthday) || null;
 
+/** Los adornos del tema (FluxerDecoration.jsx), o null si no trae ninguno. */
+const decorationOf = (o) => {
+	const url = (key) => (typeof o[key] === 'string' && o[key].startsWith('https://') ? o[key] : null);
+	const d = {
+		left: url('decorationLeft'), right: url('decorationRight'), top: url('decorationTop'),
+		avatar: url('decorationAvatar'), avatarFrame: url('decorationAvatarFrame'), logo: url('decorationLogo'),
+		scale: o.decorationSize === 'small' ? 0.72 : o.decorationSize === 'large' ? 1.3 : 1,
+		opacity: typeof o.decorationOpacity === 'number' ? Math.min(1, Math.max(0.1, o.decorationOpacity / 100)) : 1,
+		home: o.decorationHome !== false
+	};
+	return d.left || d.right || d.top || d.avatar || d.avatarFrame || d.logo ? d : null;
+};
+
 /** Lo que pone [theme] en esta tele, con las claves de la app. */
 const valuesOf = (theme) => {
 	const options = theme.options || {};
@@ -79,6 +92,8 @@ const valuesOf = (theme) => {
 	const id = theme.spec.id;
 	values.customThemeId = id;
 	if (isBuiltInThemeId(id)) values.visualTheme = id;
+	const decoration = decorationOf({...(options.global || {}), ...(options[DEVICE] || {})});
+	if (decoration) values.fluxerDecoration = decoration;
 	const saver = (options[DEVICE] && options[DEVICE].screensaver) || (options.global && options.global.screensaver);
 	if (saver === 'moonfin') values.fluxerSaver = 'moonfin';
 	else if (saver === 'clock') values.fluxerSaver = 'digitalClock';

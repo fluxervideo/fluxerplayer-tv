@@ -16,6 +16,7 @@ import SidebarMusicCard, { sidebarMusicHeight, CARD_KEYS } from '../music/Sideba
 import { planLine } from '../../../fluxer/fluxerPlan.js'
 import { hex2 } from '../../themeColor.js'
 import * as audioPlayer from '../../../state/audioPlayer.js'
+import { FluxerAvatarDecoration } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 
 // The classic sidebar: a 78px rail of icons down the left edge that opens to 280px with labels
 // while it holds focus. Music playing behind the screens adds its card under Settings, one more stop
@@ -371,6 +372,8 @@ export default function Sidebar(props) {
               />
             </Show>
           </view>
+          {/* FLUXER: adorno del tema */}
+          <FluxerAvatarDecoration x={15} y={15} size={50} />
           <text
             letterSpacing={themeSpacing()}
             fontFamily={fontFor(userName(), 'medium')}

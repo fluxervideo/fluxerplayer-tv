@@ -8,7 +8,7 @@ import {LAYOUT_KEYS} from '../state/themeLayout.js';
 import {builtInFocusColor, getAvailableThemes, isBuiltInThemeId} from '../theme/themeRegistry.js';
 import {homeBackdropSettings} from '../utils/homeBackdropStyle.js';
 import {spinnerBlock} from '../ui/components/settings/blocks.js';
-import {navEntry} from '../pages/Settings/schemaEntries.js';
+import {navEntry, toggleEntry} from '../pages/Settings/schemaEntries.js';
 import {fluxerShow} from './fluxerCards.js';
 import {appRequest} from './fluxerHub.js';
 import {fs} from './fluxerStrings.js';
@@ -163,6 +163,12 @@ export const themeEntries = (page) => {
 		out.push(row('pack-none', fs.fluxerThemeNone, sub('', fs.fluxerThemeNoneSub), 'tune', pick('')));
 		out.push(row('pack-dynamic', fs.fluxerThemeDynamic, sub(DYNAMIC, fs.fluxerThemeDynamicSub(todayThemePack() && todayThemePack().name)), 'auto_awesome', pick(DYNAMIC)));
 		packs.forEach((t) => out.push(row(`pack-${t.id}`, String(t.name || t.id), sub(t.id, String(t.description || '')), 'palette', pick(t.id))));
+		// Los adornos de los temas se pueden apagar en esta tele.
+		const decorations = settings.get('fluxerDecorations') !== false;
+		out.push(toggleEntry('fl-pack-decorations', fs.decorations, fs.decorationsHelp, 'auto_awesome_outlined', decorations, (pg) => {
+			settings.set('fluxerDecorations', !decorations);
+			pg.refresh();
+		}));
 	}
 	if (mine && mine.themeId !== currentTheme() && getAvailableThemes()[mine.themeId]) {
 		out.push(row('mytheme', fs.myTheme, fs.myThemeSubtitle(nameOf(mine.themeId)), 'restore', (pg) => {

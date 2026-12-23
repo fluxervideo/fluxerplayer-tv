@@ -11,6 +11,7 @@ import { shapeWatchingRow, watchingRowBox } from '../ui/components/home/Watching
 import { ALERT_MS, alertOf, createPartyRooms, partiesEnabled, partyRowOf } from '../ui/components/home/partyRooms.js'
 import { barEnabled, featuredKey, loadFeaturedItems } from '../ui/components/home/featured.js'
 import { adBox } from '../fluxer/fluxerAd.js'
+import { FluxerHomeDecoration } from '../fluxer/FluxerDecoration.jsx' // FLUXER
 import { FAVORITE_SECTIONS, onFavoritesChanged } from '../fluxer/fluxerFavoritesChanges.js' // FLUXER
 import { rowDetailStyle } from '../fluxer/fluxerDetailStyle.js'
 import { barShare } from '../ui/components/home/barTree.js'
@@ -1119,6 +1120,8 @@ function FullHome(props) {
           {(pa) => <WatchPartyAlert head={pa.head} line={pa.line} host={pa.host} poster={pa.poster} />}
         </Show>
       </view>
+      {/* FLUXER: los adornos del tema, solo arriba del todo. */}
+      <FluxerHomeDecoration show={!loading() && (mode() === 'bar' || !barEnabled())} left={look().left} />
     </view>
   )
 }

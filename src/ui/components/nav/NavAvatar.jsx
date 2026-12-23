@@ -4,6 +4,7 @@ import { theme } from '../../theme.js'
 import { hex } from '../../color.js'
 import { getStore } from '../../../state/store.js'
 import { navUser } from './navKit.js'
+import { FluxerAvatarDecoration } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 
 // The avatar the top bars share: a 64px face or initial at the User Opacity setting, ringed in the
 // focus color when focused. x and y place the 72px ring.
@@ -59,6 +60,8 @@ export default function NavAvatar(props) {
           />
         </Show>
       </view>
+      {/* FLUXER: adorno del tema */}
+      <FluxerAvatarDecoration x={4} y={4} size={64} />
     </view>
   )
 }
