@@ -82,7 +82,27 @@ export const canPlayFree = (free, category, difficulty) => {
 
 const start = async (body) => toGame(obj((await send('POST', '/games', body)).game));
 export const startDaily = () => start({mode: 'daily'});
-export const startFree = (category, difficulty) => start({mode: 'free', category_id: category || null, difficulty: difficulty || null});
+export const startFree = (category, difficulty, questions) =>
+	start({mode: 'free', category_id: category || null, difficulty: difficulty || null, ...(questions ? {questions} : {})});
+
+/** Una partida del Hub como la juega FluxerQuizPlay.jsx (igual que la mezclada de fluxerLibraryQuiz.js). */
+export const hubQuizSource = (first) => {
+	let game = first;
+	return {
+		game: () => game,
+		next: async () => {
+			const r = await nextQuestion(game.id);
+			game = r.game;
+			return r;
+		},
+		answer: async (question, choice, ms) => {
+			const r = await answerQuestion(game.id, question.id, choice, ms);
+			game = r.game;
+			return r;
+		},
+		replace: () => false
+	};
+};
 
 export const nextQuestion = async (game) => {
 	const j = await send('POST', `/games/${game}/next`, {});

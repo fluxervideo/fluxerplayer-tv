@@ -9,7 +9,8 @@ import { fontsReady } from '../ui/components/library/measure.js'
 import { fontFor, uiFont } from '../ui/text.js'
 import { theme } from '../ui/theme.js'
 import { router } from '../app/router.js'
-import { answerQuestion, nextQuestion } from './fluxerQuiz.js'
+import { hubQuizSource } from './fluxerQuiz.js'
+import { themeSongUrl } from './fluxerLibraryQuiz.js'
 import { fluxerShow } from './fluxerCards.js'
 import { fs } from './fluxerStrings.js'
 
@@ -72,7 +73,9 @@ const playSound = (url) => {
 
 export default function FluxerQuizPlay(props) {
   const [phase, setPhase] = createSignal('loading')
-  const [game, setGame] = createSignal(props.game || { id: Number(props.id), total: 0, score: 0, correct: 0 })
+  // La partida: la del Hub o, en la libre, mezclada con preguntas de la biblioteca (fluxerLibraryQuiz.js).
+  const source = props.source || hubQuizSource(props.game || { id: Number(props.id), total: 0, score: 0, correct: 0 })
+  const [game, setGame] = createSignal(source.game())
   const [question, setQuestion] = createSignal(null)
   const [marked, setMarked] = createSignal(null)
   const [picked, setPicked] = createSignal(null)
@@ -111,7 +114,18 @@ export default function FluxerQuizPlay(props) {
     clearInterval(timer)
     setPhase('loading')
     try {
-      const r = await nextQuestion(game().id)
+      let r = await source.next()
+      // Una de la biblioteca cuya sintonía no se puede poner se cambia por otra.
+      while (r.question && r.question.sound) {
+        const url = await themeSongUrl(r.question.sound)
+        if (gone) return
+        if (url) {
+          r = { ...r, question: { ...r.question, audioUrl: url } }
+          break
+        }
+        if (!source.replace()) break
+        r = await source.next()
+      }
       if (gone) return
       setGame(r.game)
       if (r.rewards.length) setRewards(r.rewards)
@@ -138,7 +152,7 @@ export default function FluxerQuizPlay(props) {
     setPicked(choice)
     setPhase('checking')
     try {
-      const r = await answerQuestion(game().id, q.id, choice, q.seconds * 1000 - timeLeft())
+      const r = await source.answer(q, choice, q.seconds * 1000 - timeLeft())
       if (gone) return
       setGame(r.game)
       setResult(r.result)
@@ -205,6 +219,7 @@ export default function FluxerQuizPlay(props) {
   const verdict = () => {
     const r = result()
     if (!r) return ''
+    if (r.lost) return fs.quizHubLost
     if (r.correct) return `${fs.quizRight}  +${fs.quizPoints(r.points)}`
     return picked() == null ? fs.quizTimeUp : fs.quizWrong
   }

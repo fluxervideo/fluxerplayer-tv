@@ -10,6 +10,7 @@ import { router } from '../app/router.js'
 import { focusNav } from '../app/focus.js'
 import { canPlayFree, quizHome, quizRanking, startDaily, startFree } from './fluxerQuiz.js'
 import { askCard } from './fluxerRewardCards.js'
+import { startMixed } from './fluxerLibraryQuiz.js'
 import { fs } from './fluxerStrings.js'
 
 const X = 100
@@ -63,7 +64,7 @@ export default function FluxerQuiz(props) {
     const out = [{ id: 'daily', title: fs.quizDaily, text: dailyText() }]
     if (h.free) {
       out.push(
-        { id: 'free', title: fs.quizFree, text: freeOk() ? fs.quizFreeHint(h.free.questions) : fs.quizNotEnough },
+        { id: 'free', title: fs.quizFree, text: busy() ? fs.quizPreparing : !freeOk() ? fs.quizNotEnough : chosenCategory() ? fs.quizFreeHint(h.free.questions) : fs.quizFreeMixed(h.free.questions) },
         { id: 'category', title: `${fs.quizCategory}: ${chosenCategory() ? chosenCategory().name : fs.quizAllCategories}`, text: fs.quizChange, small: true },
         { id: 'difficulty', title: `${fs.quizLevel}: ${chosenDifficulty() ? fs.quizDifficulty(chosenDifficulty()) : fs.quizAnyDifficulty}`, text: fs.quizChange, small: true },
       )
@@ -77,8 +78,11 @@ export default function FluxerQuiz(props) {
     if (busy()) return
     setBusy(true)
     try {
-      const game = await start()
-      router.to(`/fluxer/quiz/play/${game.id}`, { game })
+      // Una partida del Hub, o una ya montada (la libre mezclada con la biblioteca).
+      const out = await start()
+      const source = out && out.next ? out : null
+      const game = source ? source.game() : out
+      router.to(`/fluxer/quiz/play/${game.id}`, source ? { source } : { game })
     } catch (e) {
       askCard(fs.quiz, (e && e.message) || fs.quizFailed)
     } finally {
@@ -102,7 +106,8 @@ export default function FluxerQuiz(props) {
       if (!d || d.update || d.status === 'done') return
       play(startDaily)
     } else if (row.id === 'free') {
-      if (freeOk()) play(() => startFree(chosenCategory() && chosenCategory().id, chosenDifficulty()))
+      // Con todas las categorías, también preguntas hechas con el servidor, como en Android.
+      if (freeOk()) play(() => (chosenCategory() ? startFree(chosenCategory().id, chosenDifficulty()) : startMixed(home().free.questions, chosenDifficulty())))
     } else if (row.id === 'ranking') router.to('/fluxer/quiz/ranking')
     else if (row.id === 'stats') router.to('/fluxer/quiz/stats')
     else cycle(row, 1)
