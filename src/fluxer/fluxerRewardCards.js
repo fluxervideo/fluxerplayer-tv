@@ -19,9 +19,9 @@ export const rewardCard = (key, i, { name, subtitle, image, raw }) => {
 }
 
 /** Una ventana con botones; responde con el id del pulsado ('cancel' si se cierra). */
-export const askCard = (title, text, buttons) =>
+export const askCard = (title, text, buttons, cancel = fs.close) =>
   new Promise((resolve) => {
-    fluxerShow({ kind: 'card', title, text: text || ' ', buttons: [{ id: 'cancel', label: fs.close, primary: !(buttons && buttons.length) }].concat(buttons || []), onAnswer: resolve })
+    fluxerShow({ kind: 'card', title, text: text || ' ', buttons: [{ id: 'cancel', label: cancel, primary: !(buttons && buttons.length) }].concat(buttons || []), onAnswer: resolve })
   })
 
 export const progressText = (it) => {

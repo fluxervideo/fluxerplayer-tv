@@ -17,6 +17,7 @@ import {fs} from './fluxerStrings.js';
 import {unlockAdult} from './fluxerKids.js';
 import {birthday, saveBirthday} from './fluxerThemePacks.js';
 import {GAMING_KEY, QUIET_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
+import {quizHome, quizOffered, saveQuizName} from './fluxerQuiz.js';
 
 export const SCREENS = {};
 export const CUSTOM = {};
@@ -59,6 +60,8 @@ const planEntries = (me) => {
 const load = async (page) => {
 	const st = page._fluxer;
 	st.me = await hubMe({fresh: true}).catch(() => null);
+	// El nombre de la clasificación de Fluxer Quiz, si la cuenta lo tiene.
+	st.quiz = quizOffered() ? await quizHome().catch(() => null) : null;
 	st.loading = false;
 	page.refresh();
 };
@@ -146,6 +149,27 @@ CUSTOM.fluxerAccount = (page) => {
 				settings.set(QUIET_KEY, !quiet);
 				pg.refresh();
 			}));
+		}
+		const quiz = page._fluxer.quiz;
+		if (gaming && quiz) {
+			const name = quiz.public ? quiz.name : '';
+			out.push(
+				text('quiz-name-help', fs.quizNameHint),
+				nav('quiz-name', fs.quizName, name || fs.quizNameNone, 'person', (pg) => pg.openKeyboard({
+					value: name, purpose: 'text', maxLength: 20,
+					done: async (value) => {
+						const typed = String(value || '').trim().replace(/\s+/g, ' ');
+						try {
+							await saveQuizName(typed);
+						} catch (e) {
+							return pg.showToast((e && e.message) || fs.hubUnavailable);
+						}
+						quiz.name = typed || quiz.name;
+						quiz.public = Boolean(typed);
+						pg.refresh();
+					}
+				}))
+			);
 		}
 	}
 	out.push(
