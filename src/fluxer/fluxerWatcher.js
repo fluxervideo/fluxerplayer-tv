@@ -4,6 +4,7 @@ import {fluxerShow} from './fluxerCards.js';
 import {hubAcknowledgeNotice, hubMe} from './fluxerHub.js';
 import {refreshHubHome} from './fluxerHubHome.js';
 import {askThemeOnce} from './fluxerThemes.js';
+import {refreshThemePacks, watchThemeDay} from './fluxerThemePacks.js';
 import {loadSeen, noticesFor, saveSeen} from './fluxerNotices.js';
 
 const FIRST = 8000;
@@ -22,6 +23,8 @@ export const startWatcher = ({ready, reload, openThemes}) => {
 				next = RETRY;
 			} else {
 				await refreshHubHome();
+				refreshThemePacks().catch(() => {});
+				watchThemeDay();
 				const me = await hubMe({fresh: true});
 				if (await syncCompanions()) reload();
 				if (!me) {

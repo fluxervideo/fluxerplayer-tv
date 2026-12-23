@@ -60,3 +60,6 @@ export const saverVideoOptions = (ctx) => {
 };
 export const saverCategoryId = (s) => (category(s) || {}).id || '';
 export const saverVideoId = (s) => (saverVideo(s) || {}).id || '';
+
+/** La categoría del vídeo [videoId], para los temas Fluxer. */
+export const saverCategoryOf = (videoId) => (categories.find((c) => c.videos.some((v) => v.id === videoId)) || {}).id || null;

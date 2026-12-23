@@ -8,7 +8,7 @@ import { withoutRetiredRows } from '../utils/homeLayout.js'
 import { migrateBlurs } from '../utils/blurScale.js'
 import { withRowTypesPatch } from '../utils/homeRowTypes.js'
 import { getStore } from './store.js'
-import { chosenOf, effectiveSettings } from '../fluxer/fluxerSettings.js'
+import { chosenOf, effectiveSettings, takeThemeChanges } from '../fluxer/fluxerSettings.js'
 import { takeHomeChanges } from '../fluxer/fluxerHubHome.js'
 
 // FLUXER: `chosen` es lo que guarda el usuario y `settings` lo que vale (fluxerSettings.js).
@@ -96,8 +96,14 @@ export const set = (key, value, options) => {
 // Home's row types and the old row style fields are kept in step, see homeRowTypes.js.
 export const update = (patch, options) => {
   patch = withRowTypesPatch(settings, patch)
-  const keys = Object.keys(patch)
-  if (!options || !options.silent) patch = takeHomeChanges(settings, patch)
+  let keys = Object.keys(patch)
+  if (!options || !options.silent) {
+    patch = takeHomeChanges(settings, patch)
+    // FLUXER: con un tema Fluxer puesto, lo suyo se queda en el tema y no se sube a la cuenta.
+    const own = takeThemeChanges(patch)
+    if (own !== patch) keys = keys.filter((key) => key in own || !(key in patch))
+    patch = own
+  }
   chosen = { ...chosen, ...patch }
   settings = effectiveSettings(chosen)
   mirrorTruehd()

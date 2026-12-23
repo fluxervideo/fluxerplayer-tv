@@ -18,6 +18,7 @@ import { getStore } from './state/store.js'
 import * as auth from './state/auth.js'
 import { router } from './app/router.js'
 import App from './App.jsx'
+import { restoreThemePacks } from './fluxer/fluxerThemePacks.js' // FLUXER
 
 // Render resolution, off by default. The layout is always 1920x1080 and the canvas always fills the
 // screen at that size, but the GPU can draw it at fewer pixels and let the browser stretch it. On a
@@ -84,6 +85,7 @@ const boot = async () => {
     // App builds with the stored settings, so a nav or theme that differs from the defaults isn't
     // built twice before the first frame.
     await Promise.all([loadSettings(), loadStrings(stored.uiLanguage || navigator.language || 'en-US')])
+    await restoreThemePacks().catch(() => {}) // FLUXER: el tema Fluxer guardado, antes de pintar
   } catch (e) {
     console.warn('[boot] strings', e)
   }

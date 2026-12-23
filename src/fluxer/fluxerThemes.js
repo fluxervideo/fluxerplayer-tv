@@ -12,6 +12,7 @@ import {navEntry} from '../pages/Settings/schemaEntries.js';
 import {fluxerShow} from './fluxerCards.js';
 import {appRequest} from './fluxerHub.js';
 import {fs} from './fluxerStrings.js';
+import {DYNAMIC, chooseThemePack, selectableThemes, themeChoice, todayThemePack} from './fluxerThemePacks.js';
 
 const DEVICE = 'tv';
 const MAX = 5;
@@ -149,6 +150,20 @@ export const themeEntries = (page) => {
 	}
 	const {loading, list} = page._fluxerThemes;
 	const out = [];
+	// Los temas Fluxer, arriba.
+	const packs = selectableThemes();
+	if (packs.length || todayThemePack()) {
+		const on = themeChoice();
+		const pick = (id) => async (pg) => {
+			await chooseThemePack(id);
+			pg.refresh();
+		};
+		const sub = (id, text) => (on === id ? (text ? `${fs.fluxerThemeOn} · ${text}` : fs.fluxerThemeOn) : text);
+		out.push({type: 'section', k: 'fl-packs', text: fs.fluxerThemes}, {type: 'text', k: 'fl-packs-help', text: fs.fluxerThemesHelp});
+		out.push(row('pack-none', fs.fluxerThemeNone, sub('', fs.fluxerThemeNoneSub), 'tune', pick('')));
+		out.push(row('pack-dynamic', fs.fluxerThemeDynamic, sub(DYNAMIC, fs.fluxerThemeDynamicSub(todayThemePack() && todayThemePack().name)), 'auto_awesome', pick(DYNAMIC)));
+		packs.forEach((t) => out.push(row(`pack-${t.id}`, String(t.name || t.id), sub(t.id, String(t.description || '')), 'palette', pick(t.id))));
+	}
 	if (mine && mine.themeId !== currentTheme() && getAvailableThemes()[mine.themeId]) {
 		out.push(row('mytheme', fs.myTheme, fs.myThemeSubtitle(nameOf(mine.themeId)), 'restore', (pg) => {
 			put(mine);
