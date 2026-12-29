@@ -40,16 +40,17 @@ export const noticesFor = (me, seen, now = Date.now()) => {
 		const status = plan.status || '';
 		const endsAt = plan.ends_at ? new Date(plan.ends_at) : null;
 		const renewsAlone = plan.auto_renew === true && plan.balance_covers_next_renewal === true;
+		const managed = me.customer?.managed_account === true;
 		let text = null;
 		if (status !== 'active') {
-			text = fs.planNotActive(plan.status_label || status);
+			text = managed ? fs.managedNoPlanNotice : fs.planNotActive(plan.status_label || status);
 		} else if (endsAt && !Number.isNaN(endsAt.getTime()) && !renewsAlone) {
 			const days = (endsAt.getTime() - now) / (24 * 60 * 60 * 1000);
-			if (days <= WARN_DAYS) text = fs.planEndsSoon(shortDate(endsAt), Math.ceil(days));
+			if (days <= WARN_DAYS) text = managed ? fs.managedEndsSoon(shortDate(endsAt)) : fs.planEndsSoon(shortDate(endsAt), Math.ceil(days));
 		}
 		if (text) {
 			seen.planDay = today();
-			cards.push({key: 'plan', title: fs.planTitle, text, action: plan.is_trial ? fs.choosePlan : fs.renew, plansUrl: me?.urls?.plans || null});
+			cards.push({key: 'plan', title: managed ? fs.managedTitle : fs.planTitle, text, action: plan.is_trial ? fs.choosePlan : fs.renew, plansUrl: me?.urls?.plans || null});
 		}
 	}
 

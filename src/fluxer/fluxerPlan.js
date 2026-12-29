@@ -10,6 +10,9 @@ export const dateOf = (value) => {
 	return date && !isNaN(date.getTime()) ? date : null;
 };
 
+/** La cuenta la lleva otra persona (lo dice el Hub): sin nada de pagos. */
+export const managedAccount = (me) => me?.customer?.managed_account === true;
+
 export const planState = (plan) => {
 	// Los planes indefinidos llevan una fecha muy lejana.
 	const end = dateOf(plan.ends_at);

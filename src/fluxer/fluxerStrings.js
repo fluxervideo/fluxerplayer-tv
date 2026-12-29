@@ -246,6 +246,7 @@ export const fs = {
 	relinkSwitchUser: t('Cambiar de usuario', 'Switch user'),
 	relinkSignOut: t('Cerrar sesión', 'Sign out'),
 	stepOpen: t('En tu móvil u ordenador, entra en', 'On your phone or computer, go to'),
+	giveCode: t('¿Te lleva la cuenta otra persona? Dale este código y te dará entrada.', 'Does someone else manage your account? Give them this code and they will let you in.'),
 	stepCode: t('Escribe este código', 'Enter this code'),
 	stepAccept: t('Elige tu cuenta y pulsa «Dar acceso a la app»', 'Choose your account and tap “Give the app access”'),
 	scanQr: t('o escanea con la cámara', 'or scan with the camera'),
@@ -365,6 +366,20 @@ export const fs = {
 		'No tienes un plan activo. Recarga saldo y elige un plan para seguir viendo.',
 		'You have no active plan. Top up your balance and choose a plan to keep watching.'
 	),
+	// Cuentas que lleva otra persona: sin saldo ni planes.
+	managedTrialNotice: t(
+		'Estás en la prueba gratis. Para seguir cuando acabe, habla con quien te dio el acceso.',
+		'You are on the free trial. To keep watching after it ends, talk to whoever gave you access.'
+	),
+	managedNoPlanNotice: t(
+		'Tu acceso no está activo. Habla con quien te lo dio para seguir viendo.',
+		'Your access is not active. Talk to whoever gave it to you to keep watching.'
+	),
+	managedEndsSoon: (date) => t(
+		`Tu acceso caduca el ${date}. Habla con quien te lo dio para seguir viendo.`,
+		`Your access ends on ${date}. Talk to whoever gave it to you to keep watching.`
+	),
+	managedTitle: t('Tu acceso a Fluxer', 'Your Fluxer access'),
 	inviteTitle: t('Tu enlace de invitación', 'Your invite link'),
 	inviteCode: (code) => t(`Tu código de invitación: ${code}`, `Your invite code: ${code}`),
 	inviteHelp: (reward) => (reward > 0

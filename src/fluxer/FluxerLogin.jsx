@@ -324,6 +324,9 @@ export default function FluxerLogin(props) {
               {pretty(code() && code().code) || ' '}
             </text>
             <Step n="3" y={350} label={fs.stepAccept} />
+            <text fontFamily={regular} fontSize={26} lineHeight={36} x={84} y={424} color={theme().os(0.65)}>
+              {fs.giveCode}
+            </text>
           </view>
           <view x={1290} y={340} width={400} height={400} borderRadius={24} color="#ffffffff">
             <view x={24} y={24} width={352} height={352} src={qr() || undefined} />

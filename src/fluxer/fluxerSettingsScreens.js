@@ -10,7 +10,7 @@ import {KIDS_PIN, clearedLockout, lockoutRemaining, pinMatches, registerFailedAt
 import {buttonsBlock, inputBlock, spinnerBlock} from '../ui/components/settings/blocks.js';
 import {navEntry, toggleEntry} from '../pages/Settings/schemaEntries.js';
 import {appRequest, hubMe} from './fluxerHub.js';
-import {DAY, dateOf, planState} from './fluxerPlan.js';
+import {DAY, dateOf, managedAccount, planState} from './fluxerPlan.js';
 import {openPortal, showQr} from './fluxerPortal.js';
 import {measureDownload, measureLatency} from './fluxerSpeedTest.js';
 import {fs} from './fluxerStrings.js';
@@ -53,8 +53,8 @@ const planEntries = (me) => {
 	if (active && plan.auto_renew === true && plan.balance_covers_next_renewal !== true && ends && days < TOP_UP_DAYS && price > 0) {
 		out.push(text('topup', fs.topUpBefore(shortDate(ends), price - (balance || 0))));
 	}
-	if (plan.is_trial) out.push(text('trial', fs.trialNotice));
-	else if (!active) out.push(text('noplan', fs.noPlanNotice));
+	if (plan.is_trial) out.push(text('trial', managedAccount(me) ? fs.managedTrialNotice : fs.trialNotice));
+	else if (!active) out.push(text('noplan', managedAccount(me) ? fs.managedNoPlanNotice : fs.noPlanNotice));
 	return out;
 };
 
@@ -98,10 +98,12 @@ CUSTOM.fluxerAccount = (page) => {
 	if (loading) return [spinnerBlock('fl-spin')];
 	const recording = settings.get('diagnosticLoggingEnabled') === true;
 	const out = me ? planEntries(me) : [text('failed', fs.fluxerAccountUnavailable)];
-	out.push(
+	if (!managedAccount(me)) out.push(
 		section('payments', fs.paymentsSection),
 		nav('recharge', fs.recharge, fs.rechargeSubtitle, 'add_circle_outline', (pg) => pg.push({view: 'fluxerRecharge', returnFocusTo: 'fl-recharge'})),
-		nav('portal', fs.myAccount, fs.scanWithPhone, 'person', () => openPortal('account', fs.myAccount)),
+		nav('portal', fs.myAccount, fs.scanWithPhone, 'person', () => openPortal('account', fs.myAccount))
+	);
+	out.push(
 		nav('year', fs.yearInFluxer, fs.yearInFluxerSubtitle, 'auto_awesome', openYear),
 		section('speed', fs.speedTestSection),
 		nav('speedtest', fs.speedTest, fs.speedTestSubtitle, 'network_check', (pg) => pg.push({view: 'fluxerSpeedTest', returnFocusTo: 'fl-speedtest'}))
