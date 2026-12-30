@@ -211,6 +211,17 @@ globalThis.__platform = 'tizen'
   engine.pause()
   av.listener.onerror('PLAYER_ERROR_CONNECTION_FAILED')
   assert.equal(named('error').length, 0)
+  // FLUXER: la tele soltó el vídeo en la pausa: seguir no lanza, avisa para volver a abrirlo.
+  const realPlay = av.play
+  av.play = () => {
+    throw new Error('PLAYER_ERROR_INVALID_STATE')
+  }
+  engine.play()
+  assert.deepEqual(named('error').map((e) => [e[1].type, e[1].kind]), [['PLAYER_ERROR_INVALID_STATE', 'avplay']])
+  assert.equal(engine.isPaused(), false)
+  events.length = 0
+  av.play = realPlay
+  engine.pause()
   // The app going away suspends AVPlay.
   engine.play()
   const sus = engine.suspend()

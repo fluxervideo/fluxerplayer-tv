@@ -913,7 +913,18 @@ export const play = () => {
     return
   }
   if (mode === 'avplay') {
-    tz.avplayPlay()
+    try {
+      tz.avplayPlay()
+    } catch (e) {
+      // FLUXER: tras una pausa larga la tele puede haber soltado el vídeo sin avisar. Como error, el
+      // reproductor lo vuelve a abrir por donde iba; aún cargando, no hay nada que seguir.
+      if (!avReady) return
+      pausedError = null
+      avPaused = false
+      playing()
+      avError((e && e.message) || e)
+      return
+    }
     avPaused = false
     playing()
     // An error swallowed during the pause can mean a dead pipeline, so it surfaces if this doesn't move.
