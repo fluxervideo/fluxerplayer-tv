@@ -508,7 +508,6 @@ export const fs = {
 	universe: t('Universo', 'Universe'),
 	universeAll: t('Ver todo', 'See all'),
 	universeLoadFailed: t('No se ha podido abrir el universo.', 'Could not open the universe.'),
-	universeMissing: t('Aún no la tenemos', 'Not available yet'),
 	universeWatched: (n, total) => t(`Has visto ${n} de ${total}`, `${n} of ${total} watched`),
 	universeCounts: (movies, series) => [
 		movies > 0 && (movies === 1 ? t('1 película', '1 movie') : t(`${movies} películas`, `${movies} movies`)),

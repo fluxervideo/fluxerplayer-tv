@@ -88,7 +88,6 @@ export default function FluxerUniverse(props) {
     const hot = () => index() === p.i && zone() === 'tiles' && focused()
     const seen = () => saga().items.filter(isWatched).length
     const info = () => {
-      if (saga().missing) return fs.universeMissing
       const series = saga().items.filter((it) => it.Type === 'Series').length
       return [fs.universeCounts(saga().items.length - series, series), seen() > 0 && fs.sagaWatched(seen())].filter(Boolean).join('  ·  ')
     }
@@ -112,7 +111,7 @@ export default function FluxerUniverse(props) {
         }}
       >
         <view width={W} height={H} borderRadius={20} color={theme().surface} />
-        <view alpha={saga().missing ? 0.4 : 1}>
+        <view>
           <Show when={image()} keyed>
             {(url) => <view width={W} height={H} borderRadius={20} src={url} textureOptions={COVER} />}
           </Show>

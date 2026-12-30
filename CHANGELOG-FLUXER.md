@@ -1,5 +1,19 @@
 # Novedades de FluxerPlayer TV
 
+## 1.8.0 — Universos, logros y Quiz
+
+- Nuevo en el menú: Universos. Todo lo de una historia junto, películas y series, repartido en sagas: Marvel, DC, Star Wars, Harry Potter, Dragon Ball y muchos más.
+- Modo Gaming: Mis logros, Mis avatares, recompensas y Fluxer Quiz, con reto de hoy, partida libre y clasificación.
+- Modo niños nuevo, con portada propia, páginas pensadas para niños y un reproductor con botones grandes.
+- Temas Fluxer para las fechas señaladas, con adornos que se pueden apagar.
+- Un asistente te ayuda a dejar la app a tu gusto la primera vez.
+- Fichas renovadas y barra lateral más clara.
+- Extras en PDF en las fichas que los tienen, y un filtro para encontrarlas.
+- Temáticas: ahora se pueden ver por años.
+- Si otra persona te lleva la cuenta, dale el código que sale en pantalla y te dará entrada.
+- Favoritos se pone al día al momento, y un servidor que no contesta ya no frena la app.
+- Si nos pides ayuda, el equipo de Fluxer puede hacer más cosas por ti a distancia.
+
 ## 1.8.0-beta.4 — Temas y fichas renovadas
 
 - La tienda de temas muestra arriba los temas exclusivos de Fluxer.
