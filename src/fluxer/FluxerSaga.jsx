@@ -1,6 +1,7 @@
 // FluxerPlayer: la página de una saga. A la izquierda la saga y la película
 // elegida sobre su fondo; a la derecha sus películas en orden. Si la saga tiene
-// portada se entra con ella de fondo, sin ninguna elegida.
+// portada se entra con ella de fondo, sin ninguna elegida. La de un universo
+// (`universe` y `name`) puede llevar también series.
 import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
 import Spinner from '../ui/components/Spinner.jsx'
 import { fitText, fontsReady, textWidth } from '../ui/components/library/measure.js'
@@ -14,7 +15,7 @@ import { detailsData } from '../state/libraryRoutes.js'
 import { getServerUrl } from '../services/jellyfinApi.js'
 import { getImageUrl } from '../utils/helpers.js'
 import { fluxerShow } from './fluxerCards.js'
-import { loadSagas, nextPart, partMessage, partNote, partProgress, partWatched, requestPart, sagaCover } from './fluxerSagas.js'
+import { isSeries, loadSagaById, loadSagas, nextPart, partMessage, partNote, partProgress, partWatched, requestPart, sagaCover } from './fluxerSagas.js'
 import { fs } from './fluxerStrings.js'
 
 const CLEAR = '#00000000'
@@ -88,11 +89,12 @@ export default function FluxerSaga(props) {
   }
   const load = async (first) => {
     const [loaded, poster] = await Promise.all([
-      loadSagas(props.tmdbId, !first).catch(() => null),
+      (props.tmdbId ? loadSagas(props.tmdbId, !first) : loadSagaById(props.sagaId)).catch(() => null),
       first ? sagaCover(sagaId()) : cover(),
     ])
     if (gone) return
     if (loaded && loaded.sagas.length) {
+      if (props.universe && props.name) loaded.sagas[0].name = props.name
       setData(loaded)
       if (first) {
         // De w500 a w780: aquí se ve grande.
@@ -124,12 +126,12 @@ export default function FluxerSaga(props) {
       title: p.year ? `${p.title} (${p.year})` : p.title,
       text: [partMessage(p, left), p.overview && fitText(p.overview, 23, 'regular', 2600)].filter(Boolean).join('\n\n'),
       buttons: can
-        ? [{ id: 'cancel', label: fs.back }, { id: 'request', label: fs.sagaRequest, primary: true }]
+        ? [{ id: 'cancel', label: fs.back }, { id: 'request', label: isSeries(p) ? fs.sagaRequestSeries : fs.sagaRequest, primary: true }]
         : [{ id: 'cancel', label: fs.back, primary: true }],
       onAnswer: async (id) => {
         if (id !== 'request') return
         try {
-          const now = await requestPart(p.tmdb_id)
+          const now = await requestPart(p.tmdb_id, isSeries(p))
           toast(now === null ? fs.sagaRequestSent : `${fs.sagaRequestSent} ${fs.sagaRequestsLeft(now)}`)
           load(false)
         } catch (e) {
@@ -141,7 +143,7 @@ export default function FluxerSaga(props) {
   const open = (p, play) => {
     if (!p) return
     if (!p.item) return ask(p)
-    router.to(`/details/${p.item.Id}`, { ...detailsData(p.item), card: p.item, ...(props.detailStyle ? { detailStyle: props.detailStyle } : {}), ...(play ? { autoPlay: true } : {}) })
+    router.to(`/details/${p.item.Id}`, { ...detailsData(p.item), card: p.item, ...(props.detailStyle ? { detailStyle: props.detailStyle } : {}), ...(play && !isSeries(p) ? { autoPlay: true } : {}) })
   }
   const nextSaga = () => {
     const all = data().sagas
@@ -160,7 +162,7 @@ export default function FluxerSaga(props) {
   const buttons = createMemo(() => {
     const p = part()
     if (!p) return []
-    const label = p.item ? (partProgress(p) > 0 ? fs.sagaResume : fs.sagaPlay) : p.status === 'missing' ? fs.sagaRequest : fs.sagaMoreInfo
+    const label = p.item ? (isSeries(p) ? fs.sagaEpisodes : partProgress(p) > 0 ? fs.sagaResume : fs.sagaPlay) : p.status === 'missing' ? (isSeries(p) ? fs.sagaRequestSeries : fs.sagaRequest) : fs.sagaMoreInfo
     const list = [{ label: onCover() ? `${label}: ${p.title}` : label, run: () => open(p, true) }]
     if (others().length) {
       const all = data().sagas
@@ -175,7 +177,8 @@ export default function FluxerSaga(props) {
   const summary = () => {
     const have = parts().filter((p) => p.item).length
     const seen = parts().filter(partWatched).length
-    return [have === parts().length ? fs.sagaMovies(have) : fs.sagaMoviesCount(have, parts().length), seen > 0 && fs.sagaWatched(seen)].filter(Boolean).join('  ·  ')
+    const count = parts().some(isSeries) ? [fs.sagaTitles, fs.sagaTitlesCount] : [fs.sagaMovies, fs.sagaMoviesCount]
+    return [have === parts().length ? count[0](have) : count[1](have, parts().length), seen > 0 && fs.sagaWatched(seen)].filter(Boolean).join('  ·  ')
   }
   // Un tramo por película; con muchas, una sola barra.
   const bars = createMemo(() => {
@@ -329,7 +332,7 @@ export default function FluxerSaga(props) {
       <view>
       <Show when={saga()}>
         <text fontFamily={uiFont('bold')} fontSize={22} x={LEFT} y={110} lineHeight={28} letterSpacing={5} color={theme().accent}>
-          {fs.saga.toUpperCase()}
+          {(props.universe || fs.saga).toUpperCase()}
         </text>
         <text fontFamily={fontFor(saga().name, 'bold')} fontSize={textWidth(saga().name, 54, 'bold') > SIDE_W ? 36 : 54} x={LEFT} y={142} lineHeight={62} maxWidth={SIDE_W} maxLines={1} color={theme().onSurface}>
           {saga().name || ' '}

@@ -56,6 +56,7 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
   return {
     // FLUXER
     showPlatforms: !kids && ((hubHome() || {}).platforms || []).length > 0,
+    showUniverses: !kids && (hubHome() || {}).universes === true,
     showTopics: !kids && (hubHome() || {}).topics === true,
     showGaming: gamingOn(s),
     showQuiz: gamingOn(s) && quizOfferedTo(activeOwner()),
@@ -133,6 +134,7 @@ export const navEntries = (vis, { side = false, splitLibraries = false, nowPlayi
   add(true, { key: 'search', view: 'search', label: $L('Search'), icon: 'icons/nav_search.webp', route: '/search' })
   add(vis.showPlatforms, { key: 'fluxerPlatforms', view: 'fluxerPlatforms', label: vis.showPlatforms ? platformsTitle() || fs.platforms : '', icon: 'icons/nav_fluxer_platforms.webp', route: '/fluxer/platforms', ...submenu(vis, 'platforms', fs.allPlatforms, '/fluxer/platforms') }) // FLUXER
   add(!!(vis.menu && vis.menu.sagas.length), { key: 'fluxerSagas', view: 'fluxerSagas', label: fs.sagas, icon: 'icons/nav_collections_bookmark_rounded.webp', route: '/fluxer/sagas', ...submenu(vis, 'sagas', fs.allSagas, '/fluxer/sagas') }) // FLUXER
+  add(vis.showUniverses, { key: 'fluxerUniverses', view: 'fluxerUniverses', label: fs.universes, icon: 'icons/nav_fluxer_universes.webp', route: '/fluxer/universes', ...submenu(vis, 'universes', fs.allUniverses, '/fluxer/universes') }) // FLUXER
   add(vis.showTopics, { key: 'fluxerTopics', view: 'fluxerTopics', label: fs.topics, icon: 'icons/nav_fluxer_topics.webp', route: '/fluxer/topics' }) // FLUXER
   add(vis.showShuffle, { key: 'shuffle', label: $L('Surprise me'), icon: 'icons/nav_featured_seasonal_and_gifts.webp', action: 'shuffle' })
   add(vis.showGenres, { key: 'genres', view: 'genres', label: $L('Genres'), icon: 'icons/nav_genres.webp', route: '/genres', ...submenu(vis, 'genres', fs.allGenres, '/genres') }) // FLUXER: submenu

@@ -29,7 +29,7 @@ const allSagas = async () => {
 export const moreSagas = () => !!list && list.sagas.length > HOME_SAGAS;
 
 // Lee cada copia ({server_url, item_id}) en su servidor: función que da la de una.
-const readCopies = async (copies) => {
+export const readCopies = async (copies) => {
 	const servers = await userServers();
 	const found = {};
 	await Promise.all(servers.map(async (server) => {
@@ -101,7 +101,16 @@ export const sagaOfItem = async (item) => {
 /** {sagas: [{id, name, parts}], left} de una película, cada parte con su título en el servidor. */
 export const loadSagas = async (tmdbId, fresh) => {
 	const data = await hubSagas(tmdbId, fresh);
-	if (!data) return null;
+	return data && withItems(data);
+};
+
+/** Lo mismo, de una sola saga por su id (las de un universo, que pueden llevar series). */
+export const loadSagaById = async (id) => {
+	const data = await appRequest(`sagas/${id}`);
+	return data && data.saga ? withItems({sagas: [data.saga], left: Number(data.requests_left_today) || 0}) : null;
+};
+
+const withItems = async (data) => {
 	const copies = [];
 	data.sagas.forEach((saga) => (saga.parts || []).forEach((part) => copies.push(...(part.items || []))));
 	const copyOf = await readCopies(copies);
@@ -119,13 +128,15 @@ export const loadSagas = async (tmdbId, fresh) => {
 	};
 };
 
-/** Pide una película que falta. Devuelve las peticiones que quedan hoy, o null. */
-export const requestPart = async (tmdbId) => {
-	const data = await appRequest('sagas/request', {method: 'POST', body: {tmdb_id: tmdbId}, rethrow: true});
+/** Pide una película o serie que falta. Devuelve las peticiones que quedan hoy, o null. */
+export const requestPart = async (tmdbId, series) => {
+	const data = await appRequest('sagas/request', {method: 'POST', body: series ? {tmdb_id: tmdbId, media_type: 'series'} : {tmdb_id: tmdbId}, rethrow: true});
 	if (!data) throw new Error('no session');
 	movies.clear();
 	return data.requests_left_today === undefined ? null : Number(data.requests_left_today);
 };
+
+export const isSeries = (part) => !!part && part.media_type === 'series';
 
 export const partWatched = (part) => !!(part.item && part.item.UserData && part.item.UserData.Played);
 
