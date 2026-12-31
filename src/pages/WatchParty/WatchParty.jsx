@@ -16,7 +16,7 @@ import { hex } from '../../ui/color.js'
 import { shadowColor, theme } from '../../ui/theme.js'
 import { perfTier } from '../../ui/tier.js'
 import { statusLabel, endedText, partyErrorText, subtitleChoices, choiceMatches, resumeHint, resumeLabel } from './partyText.js'
-import { loadParticipantUsers, participantAvatar } from './participantAvatars.js'
+import { createGroupAvatars } from '../../fluxer/fluxerGroupAvatars.js' // FLUXER
 import { layoutDialog } from './views.js'
 import { partyLook } from './sheet.js'
 import { takeSyncPlayNext } from './syncPlayNext.js'
@@ -78,7 +78,6 @@ export default function WatchParty(props) {
     focus: null,
     kind: '',
     focusables: [],
-    users: null,
     model: null,
     editingId: null,
     roomsAt: 0,
@@ -95,6 +94,10 @@ export default function WatchParty(props) {
   }
   let root
   let kb
+  // FLUXER: las fotos de los del grupo las da el Hub; al servidor no se le pide la lista de usuarios.
+  const groupAvatars = createGroupAvatars(() => {
+    if (!my.gone) render()
+  })
 
   const leave = () => {
     const app = shellApp()
@@ -211,12 +214,14 @@ export default function WatchParty(props) {
     const serverUrl = store.serverUrl
     const jellyfin = store.serverType === 'jellyfin'
     if (mode(st) === 'syncplay') {
-      const avatarFor = (name) => participantAvatar(my.users, serverUrl, name)
+      const avatarFor = groupAvatars.avatar
       if (!st.inGroup) {
+        groupAvatars.show(null)
         return { kind: 'syncLobby', title: $L('SyncPlay'), groups: st.groups, name: v.name, creating: my.creating, avatarFor }
       }
       const listed = st.groups.find((x) => x.GroupId === st.group.GroupId)
       const queue = (st.playQueue && st.playQueue.Playlist) || []
+      groupAvatars.show(st.group.GroupId, (listed || st.group).Participants)
       return {
         kind: 'syncGroup',
         title: $L('SyncPlay'),
@@ -603,6 +608,7 @@ export default function WatchParty(props) {
     const fade = setTimeout(() => setShown(true), 30)
     onCleanup(() => {
       my.gone = true
+      groupAvatars.stop()
       unsub()
       clearInterval(poller)
       clearTimeout(fade)
@@ -616,13 +622,6 @@ export default function WatchParty(props) {
       my.everyoneAllowed = !config || config.everyone_control_allowed !== false
       render()
     })
-    // FLUXER: la lista de usuarios solo se la da el servidor a un administrador; los demás ven iniciales.
-    if (store.user?.Policy?.IsAdministrator) {
-      loadParticipantUsers(store.serverUrl).then((users) => {
-        my.users = users
-        render()
-      })
-    }
     if (root) root.setFocus()
   })
   // A theme change, or a theme face that finished loading, lays the dialog out again.
