@@ -496,6 +496,22 @@ for (const mustApply of [true, false]) {
   assert.deepEqual(named('audioMismatch'), mustApply ? [['audioMismatch', 2]] : [])
   await engine.stop()
 }
+// FLUXER: Tizen: a time reported before the stream is prepared isn't passed on, since nothing can seek yet.
+{
+  const av = makeAvplay()
+  const prepare = av.prepareAsync
+  av.prepareAsync = (ok, fail) => {
+    av.listener.oncurrentplaytime(0)
+    prepare(ok, fail)
+  }
+  globalThis.webapis = { avplay: av }
+  events.length = 0
+  await engine.open({ url: 'http://s/v.mkv', playMethod: 'DirectPlay', mediaSource: { MediaStreams: [{ Type: 'Video', Width: 1920, Height: 1080 }] } })
+  assert.deepEqual(named('time'), [])
+  av.listener.oncurrentplaytime(500)
+  assert.deepEqual(named('time'), [['time', 0.5]])
+  await engine.stop()
+}
 // webOS: the <video> path.
 globalThis.__platform = 'webos'
 const makeVideo = (audioTracks) => {

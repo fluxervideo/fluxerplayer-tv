@@ -693,7 +693,9 @@ const openAvplay = async (o) => {
       applyPendingTracks()
     },
     oncurrentplaytime: (ms) => {
-      if (mine !== gen) return
+      // FLUXER: alguna Samsung da la hora antes de tener el vídeo preparado. Con ella se saltaba la
+      // intro cuando aún no se puede saltar («AVPlay not seekable (state=IDLE)») y el salto se perdía.
+      if (mine !== gen || !avReady) return
       pausedError = null
       const streamMs = Number(ms) || 0
       avTime = streamMs / 1000 + line.offset

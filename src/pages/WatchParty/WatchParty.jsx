@@ -616,10 +616,13 @@ export default function WatchParty(props) {
       my.everyoneAllowed = !config || config.everyone_control_allowed !== false
       render()
     })
-    loadParticipantUsers(store.serverUrl).then((users) => {
-      my.users = users
-      render()
-    })
+    // FLUXER: la lista de usuarios solo se la da el servidor a un administrador; los demás ven iniciales.
+    if (store.user?.Policy?.IsAdministrator) {
+      loadParticipantUsers(store.serverUrl).then((users) => {
+        my.users = users
+        render()
+      })
+    }
     if (root) root.setFocus()
   })
   // A theme change, or a theme face that finished loading, lays the dialog out again.
