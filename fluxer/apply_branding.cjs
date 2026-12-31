@@ -91,6 +91,8 @@ const REPLACEMENTS = [
 	['scripts/ota/loader.js', "return C.url + '/' + version + '/moonfin-ota-'", "return C.url + '/v' + version + '/moonfin-ota-'"],
 
 	// Dentro de la app.
+	// Cómo se presenta a los servidores y al Hub, como la de Android: «FluxerPlayer for Tizen».
+	['src/services/jellyfinApi.js', "appName: 'Moonfin for ", `appName: '${brand.appName} for `],
 	['index.html', '<title>Moonfin</title>', `<title>${brand.appName}</title>`],
 	['src/services/versionChecker.js', 'https://api.github.com/repos/Moonfin-Client/Smart-TV/releases', `https://api.github.com/repos/${brand.githubRepo}/releases`],
 	['src/pages/Settings/settingsSchema.js', 'github.com/Moonfin-Client/Smart-TV', `github.com/${brand.githubRepo}`],

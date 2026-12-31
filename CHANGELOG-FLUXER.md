@@ -1,5 +1,9 @@
 # Novedades de FluxerPlayer TV
 
+## 1.8.2 — Con su nombre
+
+- En tu lista de aparatos, la app de la tele sale ya como FluxerPlayer.
+
 ## 1.8.1 — Avisos que no molestan
 
 - Los avisos se cierran solos a los 10 segundos, y siempre puedes cerrarlos con el mando. Elige «Más tarde» para verlos en otro momento, o «Descartar».
