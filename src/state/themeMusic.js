@@ -109,6 +109,26 @@ export const playThemeMusic = async (who, item, server) => {
   }
 }
 
+// FLUXER: la música de un universo, por su dirección y siempre en bucle.
+export const playThemeUrl = (who, url) => {
+  owner = who
+  asked = { url }
+  if (!url || !settings.get('fluxerUniverseMusic') || (music.active && music.playing) || shell.timesUp) return releaseThemeMusic(who)
+  if (url === sourceId && el && el.getAttribute('src')) {
+    fadeTo(target())
+    return
+  }
+  silence()
+  sourceId = url
+  const a = element()
+  a.loop = true
+  a.volume = 0
+  a.src = url
+  const started = a.play()
+  if (started && started.catch) started.catch(() => {})
+  fadeTo(target())
+}
+
 // Fades out what `who` started. A song another page started since keeps playing.
 export const releaseThemeMusic = (who) => {
   if (owner !== who) return
@@ -124,5 +144,6 @@ export const stopThemeMusic = () => releaseThemeMusic(owner)
 
 watchAppVisible((hidden) => {
   if (hidden) return silence()
+  if (owner && asked && asked.url) return playThemeUrl(owner, asked.url) // FLUXER
   if (owner && asked) playThemeMusic(owner, asked.item, asked.server)
 })

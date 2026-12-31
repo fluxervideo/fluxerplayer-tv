@@ -1,5 +1,5 @@
 // FluxerPlayer: la página de un universo: su fondo, su logo y lo que lleva visto; debajo, un cuadro por saga.
-import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js'
 import Spinner from '../ui/components/Spinner.jsx'
 import { fitText, fontsReady, textWidth } from '../ui/components/library/measure.js'
 import { fontFor, uiFont } from '../ui/text.js'
@@ -8,6 +8,7 @@ import { hex } from '../ui/color.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
 import { focusNav } from '../app/focus.js'
+import { playThemeUrl, releaseThemeMusic } from '../state/themeMusic.js'
 import { loadUniverse } from './fluxerUniverses.js'
 import { isWatched } from './fluxerUniverseTiles.js'
 import { itemImage } from './fluxerTiles.js'
@@ -29,6 +30,7 @@ const backdropOf = (items) => {
 }
 
 export default function FluxerUniverse(props) {
+  const musicOwner = {}
   const [data, setData] = createSignal(null)
   const [loading, setLoading] = createSignal(true)
   const [index, setIndex] = createSignal(0)
@@ -37,6 +39,7 @@ export default function FluxerUniverse(props) {
   let gone = false
   onCleanup(() => {
     gone = true
+    releaseThemeMusic(musicOwner)
   })
 
   const load = async () => {
@@ -55,6 +58,12 @@ export default function FluxerUniverse(props) {
   })
   // Al volver, lo que haya visto.
   createEffect(on(props.page.active, (active) => active && data() && load(), { defer: true }))
+
+  const music = createMemo(() => (data() ? data().universe.music : ''))
+  createEffect(() => {
+    const url = props.page.active() && music()
+    untrack(() => (url ? playThemeUrl(musicOwner, url) : releaseThemeMusic(musicOwner)))
+  })
 
   const universe = () => data() && data().universe
   const tiles = () => (data() ? data().tiles : [])

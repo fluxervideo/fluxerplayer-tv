@@ -9,6 +9,7 @@ export const parseUniverse = (raw) => (raw && raw.id ? {
 	card: text(raw.card_image) || text(raw.hero_image),
 	hero: text(raw.hero_image) || text(raw.card_image),
 	logo: text(raw.logo_image),
+	music: text(raw.music_url),
 	movies: Number(raw.movies) || 0,
 	series: Number(raw.series) || 0,
 	titles: Array.isArray(raw.items) ? raw.items : [],

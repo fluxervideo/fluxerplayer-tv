@@ -406,6 +406,7 @@ export const defaultSettings = {
 	themeMusicVolume: 30,
 	themeMusicOnHomeRows: false,
 	themeMusicLoop: true,
+	fluxerUniverseMusic: true, // FLUXER
 	showRatingLabels: true,
 	showRatingBadges: false,
 	screensaverAgeFilter: false,
