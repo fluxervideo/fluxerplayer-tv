@@ -3,7 +3,7 @@
 import { createSignal } from 'solid-js'
 import FluxerGridPage from './FluxerGridPage.jsx'
 import FluxerRewardTile from './FluxerRewardTile.jsx'
-import { equipReward, loadRewards, packCount } from './fluxerGaming.js'
+import { equipReward, loadRewards, rewardsSeen, packCount } from './fluxerGaming.js'
 import { SQUARE, askCard, progressText, rewardCard, squareOpts } from './fluxerRewardCards.js'
 import { fluxerShow } from './fluxerCards.js'
 import { fs } from './fluxerStrings.js'
@@ -13,6 +13,7 @@ export default function FluxerAvatars(props) {
   let data = null
   const load = async () => {
     data = await loadRewards()
+    if (data) rewardsSeen() // Ya las ha visto: el Hub deja de contarlas como nuevas.
     if (!data) {
       setNote('')
       return []

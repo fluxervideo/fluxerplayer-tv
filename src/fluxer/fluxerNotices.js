@@ -7,6 +7,8 @@ import {fs} from './fluxerStrings.js';
 const WARN_DAYS = 5;
 const INCIDENT_EVERY = 6 * 60 * 60 * 1000;
 const STORAGE_KEY = 'fluxerNotices';
+// Con «Más tarde», o si se va solo, vuelve a salir hasta tres veces (como en Android).
+const TIMES = 3;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const shortDate = (date) => `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -14,9 +16,9 @@ const shortDate = (date) => `${String(date.getDate()).padStart(2, '0')}/${String
 export const loadSeen = async () => {
 	try {
 		const stored = await getFromStorage(STORAGE_KEY);
-		return {planDay: stored?.planDay || null, maintenances: Array.isArray(stored?.maintenances) ? stored.maintenances : [], incidentAt: stored?.incidentAt || 0};
+		return {planDay: stored?.planDay || null, maintenances: Array.isArray(stored?.maintenances) ? stored.maintenances : [], incidentAt: stored?.incidentAt || 0, times: stored?.times || {}};
 	} catch (e) {
-		return {planDay: null, maintenances: [], incidentAt: 0};
+		return {planDay: null, maintenances: [], incidentAt: 0, times: {}};
 	}
 };
 
@@ -26,12 +28,29 @@ export const saveSeen = async (seen) => {
 	} catch (e) { /* vale para esta sesión */ }
 };
 
-/** Los avisos que tocan con este «me» (y apunta los ya enseñados). */
+/**
+ * Lo que ha pasado con un aviso: 'cancel' (Más tarde o Atrás) y 'timeout' (se ha
+ * ido solo) lo dejan para otra vez; lo demás, o a la tercera, lo da por visto.
+ * Devuelve true si ya no vuelve.
+ */
+export const settleNotice = (seen, notice, answer, now = Date.now()) => {
+	const count = (seen.times[notice.key] || 0) + 1;
+	if ((answer === 'cancel' || answer === 'timeout') && count < TIMES) {
+		seen.times[notice.key] = count;
+		return false;
+	}
+	delete seen.times[notice.key];
+	if (notice.key === 'incident') seen.incidentAt = now;
+	else if (notice.maintenance) seen.maintenances.push(notice.maintenance);
+	else if (notice.day) seen.planDay = notice.day;
+	return true;
+};
+
+/** Los avisos que tocan con este «me». */
 export const noticesFor = (me, seen, now = Date.now()) => {
 	const cards = [];
 	const server = me?.server;
 	if (server?.status === 'incident' && now - seen.incidentAt >= INCIDENT_EVERY) {
-		seen.incidentAt = now;
 		cards.push({key: 'incident', title: fs.serverIncidentTitle, text: fs.serverIncident(server.name || fs.yourServer)});
 	}
 
@@ -49,8 +68,7 @@ export const noticesFor = (me, seen, now = Date.now()) => {
 			if (days <= WARN_DAYS) text = managed ? fs.managedEndsSoon(shortDate(endsAt)) : fs.planEndsSoon(shortDate(endsAt), Math.ceil(days));
 		}
 		if (text) {
-			seen.planDay = today();
-			cards.push({key: 'plan', title: managed ? fs.managedTitle : fs.planTitle, text, action: plan.is_trial ? fs.choosePlan : fs.renew, plansUrl: me?.urls?.plans || null});
+			cards.push({key: `plan-${today()}`, day: today(), title: managed ? fs.managedTitle : fs.planTitle, text, action: plan.is_trial ? fs.choosePlan : fs.renew, plansUrl: me?.urls?.plans || null});
 		}
 	}
 
@@ -61,8 +79,7 @@ export const noticesFor = (me, seen, now = Date.now()) => {
 		if (notice.kind === 'maintenance') {
 			const key = String(notice.id);
 			if (seen.maintenances.includes(key)) continue;
-			seen.maintenances.push(key);
-			cards.push({key: `maintenance-${key}`, title, text: body});
+			cards.push({key: `maintenance-${key}`, maintenance: key, title, text: body});
 			continue;
 		}
 		// Aviso global: solo los de ventana que aún no ha cerrado.

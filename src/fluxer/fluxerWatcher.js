@@ -5,7 +5,8 @@ import {hubAcknowledgeNotice, hubMe} from './fluxerHub.js';
 import {refreshHubHome} from './fluxerHubHome.js';
 import {askSetupOnce} from './fluxerSetup.js';
 import {refreshThemePacks, watchThemeDay} from './fluxerThemePacks.js';
-import {loadSeen, noticesFor, saveSeen} from './fluxerNotices.js';
+import {loadSeen, noticesFor, saveSeen, settleNotice} from './fluxerNotices.js';
+import {fs} from './fluxerStrings.js';
 import {installRewards, tellRewards} from './fluxerGaming.js';
 
 const FIRST = 8000;
@@ -45,9 +46,14 @@ export const startWatcher = ({ready, reload}) => {
 						text: notice.text,
 						action: notice.action,
 						portal: notice.action && notice.plansUrl ? 'plans' : null,
-						onClose: notice.acknowledge ? () => hubAcknowledgeNotice(notice.acknowledge) : null
+						timeout: true,
+						buttons: [{id: 'cancel', label: fs.later}, {id: 'discard', label: fs.discard, primary: !notice.action}]
+							.concat(notice.action && notice.plansUrl ? [{id: 'action', label: notice.action, primary: true}] : []),
+						onAnswer: (id) => {
+							if (settleNotice(seen, notice, id) && notice.acknowledge) hubAcknowledgeNotice(notice.acknowledge);
+							saveSeen(seen);
+						}
 					}));
-					await saveSeen(seen);
 					await tellRewards(me);
 				}
 			}

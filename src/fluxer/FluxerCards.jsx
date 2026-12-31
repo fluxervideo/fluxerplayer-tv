@@ -1,5 +1,5 @@
 // FluxerPlayer: avisos de la cuenta, QR del portal y «Reportar un problema».
-import { Index, Match, Show, Switch, createEffect, createSignal, on } from 'solid-js'
+import { Index, Match, Show, Switch, createEffect, createSignal, on, onCleanup } from 'solid-js'
 import { activeElement } from '@solidtv/solid'
 import Dialog from '../ui/components/Dialog.jsx'
 import Keyboard from '../ui/components/Keyboard.jsx'
@@ -20,6 +20,8 @@ import { SYMPTOMS, reportBody, reportTitle } from './fluxerReport.js'
 import { fs } from './fluxerStrings.js'
 
 const ROW_H = 72
+// Las informativas se van solas.
+const AUTO_CLOSE_MS = 10000
 
 function Report(props) {
   const [cur, setCur] = createSignal(0)
@@ -134,8 +136,16 @@ export default function FluxerCards(props) {
     closeCard()
     if (card && card.onClose) card.onClose()
     if (card && card.onAnswer) card.onAnswer(id)
-    else if (id === 'action' && card) openPortal(card.portal, card.action)
+    if (id === 'action' && card && card.portal) openPortal(card.portal, card.action)
   }
+  // Las que solo informan (un aviso de la cuenta, o las de un solo «OK»). Las que hay que contestar, no.
+  createEffect(
+    on(currentCard, (card) => {
+      if (!card || card.kind !== 'card' || !(card.timeout || !card.buttons)) return
+      const timer = setTimeout(() => currentCard() === card && answer('timeout'), AUTO_CLOSE_MS)
+      onCleanup(() => clearTimeout(timer))
+    }),
+  )
   const of = (kind) => currentCard() && currentCard().kind === kind && currentCard()
   return (
     <view>
