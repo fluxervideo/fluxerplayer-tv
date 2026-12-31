@@ -165,7 +165,6 @@ export const fs = {
 	titleNone: t('Sin título', 'No title'),
 	titleChange: t('Izquierda y derecha para elegir, OK para ponértelo', 'Left and right to choose, OK to wear it'),
 	medal: t('Medalla', 'Medal'),
-	rewardsSee: t('Ver', 'See'),
 	rewardsNewTitle: t('¡Recompensas nuevas!', 'New rewards!'),
 	rewardsNewText: (n) => (n === 1 ? t('Has conseguido una recompensa.', 'You have earned a reward.') : t(`Has conseguido ${n} recompensas.`, `You have earned ${n} rewards.`)),
 	rewardsQuiet: t('Ocultar avisos de logros durante un vídeo', 'Hide achievement pop-ups during a video'),

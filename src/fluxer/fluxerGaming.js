@@ -4,9 +4,9 @@
 import {createEffect, createRoot, on} from 'solid-js';
 import * as settings from '../state/settings.js';
 import {getFromStorage, saveToStorage} from '../services/storage.js';
-import {current, router} from '../app/router.js';
+import {current} from '../app/router.js';
 import {activeOwner, appRequest} from './fluxerHub.js';
-import {fluxerShow} from './fluxerCards.js';
+import {shellApp} from '../state/shell/shellState.js';
 import {fs} from './fluxerStrings.js';
 import {GAMING_KEY, gamingOn} from './fluxerGamingMode.js';
 
@@ -94,13 +94,9 @@ const tell = (count) => {
 		waiting = count;
 		return;
 	}
-	fluxerShow({
-		kind: 'card',
-		title: fs.rewardsNewTitle,
-		text: fs.rewardsNewText(count),
-		buttons: [{id: 'cancel', label: fs.later}, {id: 'open', label: fs.rewardsSee, primary: true}],
-		onAnswer: (id) => id === 'open' && router.to('/fluxer/achievements')
-	});
+	// Pequeño y arriba a la derecha, como en Android: no quita el mando y se va solo.
+	const app = shellApp();
+	if (app) app.showRemoteMessage(fs.rewardsNewText(count), fs.rewardsNewTitle);
 };
 
 /** Con cada «me» del Hub: una vez por cada tanda de recompensas nuevas. */

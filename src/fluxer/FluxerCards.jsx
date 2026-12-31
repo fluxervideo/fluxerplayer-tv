@@ -10,6 +10,8 @@ import { roboto } from '../ui/components/shell/MessageMarkdown.js'
 import { OverNav } from '../ui/layers.jsx'
 import { openNativeInput, usesNativeKeyboard } from '../ui/components/account/nativeInput.js'
 import { theme } from '../ui/theme.js'
+import { isInside } from '../app/PageStack.jsx'
+import { shell, shellApp } from '../state/shell/shellState.js'
 import { toast } from '../state/store.js'
 import { closeCard, currentCard } from './fluxerCards.js'
 import { hubReport } from './fluxerHub.js'
@@ -115,6 +117,16 @@ export default function FluxerCards(props) {
           else props.onClosed()
         }, 0)
       }
+    }),
+  )
+  // Si la página de debajo le quita el mando (el inicio al recargarse), la ventana
+  // lo recupera: sin él no se podría cerrar. Al cerrarla vuelve a donde quería la página.
+  createEffect(
+    on(activeElement, (el) => {
+      const n = node
+      if (!el || !n || !currentCard() || isInside(el, n) || shell.timesUp || (shellApp() && shellApp().overlay)) return
+      back = el
+      setTimeout(() => node === n && currentCard() && n.setFocus(), 0)
     }),
   )
   const answer = (id) => {

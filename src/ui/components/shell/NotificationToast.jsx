@@ -80,7 +80,7 @@ export default function NotificationToast(props) {
         lineHeight={33}
         x={28 + lead()}
         y={box().titleY}
-        maxWidth={box().textW}
+        maxWidth={box().textW + 4}
         maxLines={1}
         color={theme().onSurface}
       >
@@ -92,7 +92,7 @@ export default function NotificationToast(props) {
         lineHeight={33}
         x={28 + lead()}
         y={box().bodyY}
-        maxWidth={box().textW}
+        maxWidth={box().textW + 4}
         maxLines={2}
         color={theme().os(0.75)}
       >

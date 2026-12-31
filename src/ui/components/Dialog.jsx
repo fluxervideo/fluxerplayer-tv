@@ -77,7 +77,7 @@ export default function Dialog(props) {
           x={L().inset}
           y={L().titleY}
           lineHeight={53.29}
-          maxWidth={L().contentW}
+          maxWidth={L().contentW + 4}
           color={t().accentTitles ? t().accent : t().onSurface}
           letterSpacing={displaySpacing()}
         >

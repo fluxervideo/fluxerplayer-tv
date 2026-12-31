@@ -1,4 +1,4 @@
-import { cssShift, displayFont, faceDy, normalLine, normalShift, textWidth, uiFont } from '../text.js'
+import { cssShift, displayFont, displaySpacing, faceDy, hasDisplayFace, normalLine, normalShift, textWidth, uiFont } from '../text.js'
 import { robotoShift, robotoWidth, wrapText } from './shell/MessageMarkdown.js'
 
 // Dialog's two layouts at 1920x1080, where a dp is 1.66957px.
@@ -12,13 +12,16 @@ export const alertLayout = (title, message, buttons, t) => {
   const msgSize = dp(14)
   const btns = buttons.map((b) => ({ ...b, w: textWidth(b.label, msgSize, 'medium') + 2 * dp(12) }))
   const btnsW = btns.reduce((s, b) => s + b.w, 0) + dp(8) * Math.max(0, btns.length - 1)
-  const fit = Math.max(textWidth(title, dp(24)), robotoWidth(message, msgSize), btnsW)
+  // FLUXER: el título se mide con su letra, y si ocupa varias líneas empuja lo de debajo.
+  const titleWidth = (str, size) => textWidth(str, size, hasDisplayFace() ? displayFont('regular') : 'regular') + displaySpacing() * str.length
+  const fit = Math.max(titleWidth(title, dp(24)), robotoWidth(message, msgSize), btnsW)
   const w = Math.min(dp(560), Math.max(dp(280), fit + 2 * pad + 2 * bw))
   // The renderer wraps text that CSS fits exactly, so it gets a couple of pixels of the padding.
   const contentW = w - 2 * pad - 2 * bw
   const lines = message ? wrapText(message, msgSize, 'regular', contentW).length : 0
   const btnFont = uiFont('medium')
-  const titleH = title ? dp(24) * 1.33 + dp(16) : 0
+  const titleLines = title ? wrapText(title, dp(24), 'regular', contentW, titleWidth).length : 0
+  const titleH = title ? titleLines * dp(24) * 1.33 + dp(16) : 0
   const msgY = bw + pad + titleH
   const btnY = msgY + lines * msgSize * 1.43 + dp(24)
   const h = btnY + dp(40) + pad + bw
