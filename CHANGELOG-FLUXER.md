@@ -1,5 +1,13 @@
 # Novedades de FluxerPlayer TV
 
+## 1.8.1 — Avisos que no molestan
+
+- Los avisos se cierran solos a los 10 segundos, y siempre puedes cerrarlos con el mando. Elige «Más tarde» para verlos en otro momento, o «Descartar».
+- Al ganar recompensas sale un aviso pequeño arriba a la derecha, que se va solo.
+- Los avisos generales y de mantenimiento llegan también a la tele.
+- En Samsung, al seguir después de una pausa larga, el vídeo continúa por donde iba.
+- Al ver en grupo, salen los avatares de quienes están contigo.
+
 ## 1.8.0 — Universos, logros y Quiz
 
 - Nuevo en el menú: Universos. Todo lo de una historia junto, películas y series, repartido en sagas: Marvel, DC, Star Wars, Harry Potter, Dragon Ball y muchos más.
