@@ -72,19 +72,15 @@ export const noticesFor = (me, seen, now = Date.now()) => {
 		}
 	}
 
-	for (const notice of Array.isArray(me?.notices) ? me.notices : []) {
-		if (!notice) continue;
+	// Avisos globales y mantenimientos: `app_notices`, como en Android (`notices` va siempre vacío).
+	for (const notice of Array.isArray(me?.app_notices) ? me.app_notices : []) {
+		if (!notice || !notice.key) continue;
+		const key = String(notice.key);
 		const title = notice.title || '';
-		const body = String(notice.body || '').trim() || title;
-		if (notice.kind === 'maintenance') {
-			const key = String(notice.id);
-			if (seen.maintenances.includes(key)) continue;
-			cards.push({key: `maintenance-${key}`, maintenance: key, title, text: body});
-			continue;
-		}
-		// Aviso global: solo los de ventana que aún no ha cerrado.
-		if (notice.modal !== true || notice.acknowledged === true || typeof notice.id !== 'number') continue;
-		cards.push({key: `notice-${notice.id}`, title, text: body, acknowledge: notice.id});
+		const text = String(notice.body || '').trim() || title;
+		// El global visto lo apunta el Hub, para todos sus aparatos; el mantenimiento, esta tele.
+		if (typeof notice.global_id === 'number') cards.push({key, title, text, acknowledge: notice.global_id});
+		else if (!seen.maintenances.includes(key)) cards.push({key, maintenance: key, title, text});
 	}
 	return cards;
 };

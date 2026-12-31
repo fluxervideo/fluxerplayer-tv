@@ -9,7 +9,11 @@ const now = Date.now()
 const me = {
   server: { status: 'incident', name: 'Amber' },
   plan: { status: 'active', ends_at: new Date(now + 2 * 864e5).toISOString() },
-  notices: [{ id: 7, kind: 'maintenance', title: 'M', body: 'b' }, { id: 9, modal: true, title: 'G', body: 'b' }],
+  notices: [],
+  app_notices: [
+    { key: 'maintenance-7', global_id: null, title: 'M', body: 'b' },
+    { key: 'global-9:0', global_id: 9, title: 'G', body: null },
+  ],
 }
 const fresh = () => ({ planDay: null, maintenances: [], incidentAt: 0, times: {} })
 
@@ -29,4 +33,6 @@ assert.equal(noticesFor(me, seen, now).length, 4)
 for (const n of all) assert.equal(settleNotice(seen, n, 'timeout', now), true)
 assert.equal(noticesFor(me, seen, now).length, 1)
 assert.deepEqual(seen.times, {})
+assert.equal(all[3].text, 'G', 'sin texto, el título')
+assert.deepEqual(noticesFor({}, fresh(), now), [])
 console.log('ok')
