@@ -119,6 +119,7 @@ const withItems = async (data) => {
 		sagas: data.sagas.map((saga) => ({
 			id: saga.id,
 			name: capital(saga.name),
+			music: saga.music_url || '',
 			parts: (saga.parts || []).map((part) => {
 				const item = part.status === 'available' ? (part.items || []).map(copyOf).find(Boolean) || null : null;
 				// Dada por buena pero su servidor no la devuelve: no se puede abrir.

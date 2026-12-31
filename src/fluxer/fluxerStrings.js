@@ -503,7 +503,7 @@ export const fs = {
 	topicTitlesFailed: t('No se han podido cargar los títulos.', 'Could not load the titles.'),
 	noTopicTitles: t('No hay títulos ahora mismo.', 'No titles right now.'),
 	universes: t('Universos', 'Universes'),
-	universeMusic: t('Música en los universos', 'Music in universes'),
+	universeMusic: t('Música en universos y sagas', 'Music in universes and sagas'),
 	universeMusicHint: t('Suena al entrar en uno', 'Plays when you open one'),
 	allUniverses: t('Ver todos los universos', 'See all universes'),
 	noUniverses: t('No hay universos ahora mismo.', 'No universes right now.'),

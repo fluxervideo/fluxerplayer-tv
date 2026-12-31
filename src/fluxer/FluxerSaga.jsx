@@ -2,7 +2,7 @@
 // elegida sobre su fondo; a la derecha sus películas en orden. Si la saga tiene
 // portada se entra con ella de fondo, sin ninguna elegida. La de un universo
 // (`universe` y `name`) puede llevar también series.
-import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
+import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js'
 import Spinner from '../ui/components/Spinner.jsx'
 import { fitText, fontsReady, textWidth } from '../ui/components/library/measure.js'
 import { fontFor, uiFont } from '../ui/text.js'
@@ -11,6 +11,7 @@ import { hex } from '../ui/color.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
 import { toast } from '../state/store.js'
+import { playThemeUrl, releaseThemeMusic } from '../state/themeMusic.js'
 import { detailsData } from '../state/libraryRoutes.js'
 import { getServerUrl } from '../services/jellyfinApi.js'
 import { getImageUrl } from '../utils/helpers.js'
@@ -57,16 +58,24 @@ export default function FluxerSaga(props) {
   const [button, setButton] = createSignal(0)
   const [backdrop, setBackdrop] = createSignal('')
   const [focused, setFocused] = createSignal(false)
+  const musicOwner = {}
   let gone = false
   let wait = null
   onCleanup(() => {
     gone = true
     clearTimeout(wait)
+    releaseThemeMusic(musicOwner)
   })
 
   const saga = createMemo(() => {
     const d = data()
     return d && (d.sagas.find((s) => String(s.id) === sagaId()) || d.sagas[0] || null)
+  })
+  // La suya o, dentro de un universo, la de él.
+  const music = createMemo(() => (saga() && saga().music) || props.music || '')
+  createEffect(() => {
+    const url = props.page.active() && music()
+    untrack(() => (url ? playThemeUrl(musicOwner, url) : releaseThemeMusic(musicOwner)))
   })
   const parts = () => (saga() ? saga().parts : [])
   const part = () => parts()[index()] || null

@@ -109,13 +109,23 @@ export const playThemeMusic = async (who, item, server) => {
   }
 }
 
-// FLUXER: la música de un universo, por su dirección y siempre en bucle.
+// FLUXER: la música de un universo o una saga, por su dirección y siempre en bucle.
 export const playThemeUrl = (who, url) => {
   owner = who
   asked = { url }
   if (!url || !settings.get('fluxerUniverseMusic') || (music.active && music.playing) || shell.timesUp) return releaseThemeMusic(who)
   if (url === sourceId && el && el.getAttribute('src')) {
     fadeTo(target())
+    return
+  }
+  // Con otra sonando, primero se va.
+  if (el && el.getAttribute('src') && el.volume > 0) {
+    const my = gen
+    fadeTo(0, () => {
+      if (my !== gen) return
+      silence()
+      if (owner === who && asked && asked.url === url) playThemeUrl(who, url)
+    })
     return
   }
   silence()

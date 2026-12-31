@@ -82,7 +82,7 @@ export default function FluxerUniverse(props) {
   const open = () => {
     if (zone() === 'all') return router.to(`/fluxer/universe/${props.id}/all`)
     const saga = tiles()[index()]
-    if (saga) router.to(`/fluxer/universe-saga/${saga.id}`, { name: saga.name, universe: universe().name })
+    if (saga) router.to(`/fluxer/universe-saga/${saga.id}`, { name: saga.name, universe: universe().name, music: saga.music || universe().music })
   }
   const step = (by) => {
     if (by < 0 && (zone() === 'all' || index() === 0)) focusNav()

@@ -14,7 +14,7 @@ export const parseUniverse = (raw) => (raw && raw.id ? {
 	series: Number(raw.series) || 0,
 	titles: Array.isArray(raw.items) ? raw.items : [],
 	sagas: (Array.isArray(raw.sagas) ? raw.sagas : []).filter((s) => s && s.id).map((s) => ({
-		id: s.id, name: text(s.name), image: text(s.image), keys: Array.isArray(s.keys) ? s.keys.map(String) : []
+		id: s.id, name: text(s.name), image: text(s.image), music: text(s.music_url), keys: Array.isArray(s.keys) ? s.keys.map(String) : []
 	}))
 } : null);
 
