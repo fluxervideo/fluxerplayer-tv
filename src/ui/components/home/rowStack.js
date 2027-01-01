@@ -1,5 +1,6 @@
 // What a page hosting Home's rows (Home, Seerr's Discover) shares: the rows shaped in their looks,
 // the backdrop a focused title shows, and the card previews.
+import { adBox } from '../../../fluxer/fluxerAd.js'
 import { batch, createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js'
 import { homeLook, rowBox } from './look.js'
 import { shapeRow } from './cards.js'
@@ -96,10 +97,11 @@ export const shapeRows = (rows, s, rt, lookOf) =>
     if (kept && kept.look === L) return kept.row
     const tiles = r.isTileRow || r.isGameRow
     const watching = r.isWatchingNowRow
-    const row = tiles ? shapeTileRow(r, L, st) : watching ? shapeWatchingRow(r, L, st) : r.isPlaceholder ? { ...r, cards: [], seeAll: null } : shapeRow(r, L, st)
+    const row = tiles ? shapeTileRow(r, L, st) : watching ? shapeWatchingRow(r, L, st) : r.isPlaceholder || r.fluxerAd ? { ...r, cards: [], seeAll: null } : shapeRow(r, L, st)
     row.box = tiles ? tileRowBox(row, st) : watching ? watchingRowBox(row, L) : rowBox(row, L, st)
+    if (r.fluxerAd) row.box = adBox(r.fluxerAd, rowBox({ ...row, forceClassic: true }, L, st).laneH, 1920 - L.inset - 60, L.spacing) // FLUXER
     row.look = L
-    row.band = showsBand(rt, id)
+    row.band = !r.fluxerAd && showsBand(rt, id)
     shapedRows.set(r, { look: L, row })
     return row
   })
