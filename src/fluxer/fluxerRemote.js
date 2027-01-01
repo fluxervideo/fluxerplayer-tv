@@ -217,7 +217,7 @@ const navigate = (to, item) => {
 /** Los favoritos de la cuenta abierta, con lo justo para listarlos y abrir su ficha. */
 const favoritesList = async () => {
 	try {
-		const res = await jellyfinApi.getFavorites(300);
+		const res = await jellyfinApi.api.getFavorites(300);
 		return ((res && res.Items) || []).map((i) => ({
 			id: String(i.Id || ''),
 			name: String(i.Name || ''),
