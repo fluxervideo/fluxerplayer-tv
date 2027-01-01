@@ -3678,5 +3678,7 @@
     "Still searching {sources}": "Aún buscando en {sources}",
     "Go to Season": "Ir a la Temporada",
     "Hide settings": "Ocultar ajustes",
-    "Show settings": "Mostrar ajustes"
+    "Show settings": "Mostrar ajustes",
+    "Shows on the {screen} preview": "Se ve en la vista previa de {screen}",
+    "Not shown in the preview": "No se ve en la vista previa"
 }

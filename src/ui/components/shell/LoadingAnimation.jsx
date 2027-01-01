@@ -6,10 +6,25 @@ import { MOON_FRAMES, labelImage, moonBackdrop, moonPhases, spinnerArc, spinnerT
 import { MOON_PALETTES, anchoredAt, bounceAt, bounceStart, bounceStep, facesLeft, sizeLayout, speedMultiplier } from './loading/layout.js'
 import { drawn, spriteFrames } from './sprite.js'
 
-const LOGO_FILES = [36, 64, 110, 170]
+// FLUXER: el logo de FluxerPlayer con su luz, y el de cada temporada (scripts/fluxer-loading-logos.dart): cuadros
+// de 200×200 en ocho columnas, con el logo ocupando dos tercios.
+const SEASONS = ['christmas', 'kings', 'valentine', 'carnival', 'easter', 'spring', 'santJoan', 'summer', 'halloween', 'autumn']
+const LOGO_TURN_MS = 1600
+const sheets = {}
+const logoSheet = (name) => {
+  const season = SEASONS.indexOf(name) >= 0
+  const key = season ? name : 'normal'
+  if (!sheets[key]) {
+    const count = season ? 48 : 24
+    const frames = {}
+    for (let i = 0; i < count; i++) frames[i] = { x: (i % 8) * 200, y: Math.floor(i / 8) * 200, w: 200, h: 200 }
+    sheets[key] = { src: `loading/fluxer-${key}.webp`, count, ms: season ? LOGO_TURN_MS * 3 : LOGO_TURN_MS, map: { frames } }
+  }
+  return sheets[key]
+}
 const PULSE = { duration: 2000, easing: 'ease-in-out' }
 
-// The chosen loading animation (the turning Moonfin logo, the gradient spinner, the runner or a
+// The chosen loading animation (the app's logo, the gradient spinner, the runner or a
 // moon going through its phases) with its label under it in pulsing gradient capitals, placed where
 // the settings say or bouncing around the screen, over the whole screen dimmed to 45% black when
 // `dimmed`. The Player shows it dimmed while a stream loads, and not dimmed while one buffers or
@@ -26,7 +41,11 @@ export default function LoadingAnimation(props) {
   const hasImage = image !== 'none' && !!image
   const palette = MOON_PALETTES[image]
   const moon = palette ? { back: moonBackdrop(px, palette), frames: spriteFrames(moonPhases(px, palette)) } : null
-  const logoSrc = `loading/moonfin-logo-${LOGO_FILES.find((n) => n >= px) || 170}.webp`
+  const own = s.fluxerLoadingLogo || {}
+  const ownImage = image === 'moonfinLogo' && own.image ? own.image : ''
+  const sheet = image === 'moonfinLogo' && !ownImage ? logoSheet(own.name) : null
+  const logoFrames = sheet ? spriteFrames(sheet) : null
+  const [logoFrame, setLogoFrame] = createSignal(0)
 
   const [labelArt, setLabelArt] = createSignal(null)
   const [pulse, setPulse] = createSignal(false)
@@ -63,7 +82,7 @@ export default function LoadingAnimation(props) {
     }),
   )
 
-  // Every frame: the logo turning about its upright axis (8s a turn at full speed), the spinner's
+  // Every frame: the logo's own frames, the spinner's
   // arc (1.2s), the moon's phase (6s) and the bouncing position. Hidden, it checks back slowly.
   const animate = () => {
     const started = Date.now()
@@ -80,8 +99,14 @@ export default function LoadingAnimation(props) {
       const now = Date.now()
       const t = now - started
       if (image === 'moonfinLogo') {
-        const period = Math.round(8000 / speed)
-        logoNode.lng.scaleX = Math.cos((2 * Math.PI * (t % period)) / period)
+        if (sheet) {
+          const period = Math.round(sheet.ms / speed)
+          const f = Math.floor(((t % period) / period) * sheet.count)
+          if (f !== logoFrame()) setLogoFrame(f)
+        } else {
+          const period = Math.round(LOGO_TURN_MS / speed)
+          logoNode.lng.alpha = 0.75 - 0.15 * Math.cos((2 * Math.PI * (t % period)) / period)
+        }
       } else if (image === 'spinner') {
         const period = Math.round(1200 / speed)
         arcNode.lng.rotation = (2 * Math.PI * (t % period)) / period
@@ -124,8 +149,11 @@ export default function LoadingAnimation(props) {
       <view ref={boxNode} x={box().x} y={box().y} width={box().w} height={box().h}>
         <view x={box().imgX} width={px} height={px}>
           <view ref={logoNode} width={px} height={px}>
-            <Show when={image === 'moonfinLogo'}>
-              <view width={px} height={px} src={logoSrc} />
+            <Show when={sheet}>
+              <view x={-px / 4} y={-px / 4} width={px * 1.5} height={px * 1.5} texture={logoFrames[logoFrame()]} />
+            </Show>
+            <Show when={ownImage}>
+              <view width={px} height={px} src={ownImage} textureOptions={{ resizeMode: { type: 'contain' } }} />
             </Show>
           </view>
           <view>

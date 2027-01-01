@@ -8,6 +8,7 @@ import {current} from '../app/router.js';
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {shellApp} from '../state/shell/shellState.js';
 import {fs} from './fluxerStrings.js';
+import {playSound} from './fluxerSounds.js';
 import {GAMING_KEY, gamingOn} from './fluxerGamingMode.js';
 
 export {GAMING_KEY, gamingOn};
@@ -96,7 +97,9 @@ const tell = (count) => {
 	}
 	// Pequeño y arriba a la derecha, como en Android: no quita el mando y se va solo.
 	const app = shellApp();
-	if (app) app.showRemoteMessage(fs.rewardsNewText(count), fs.rewardsNewTitle);
+	if (!app) return;
+	app.showRemoteMessage(fs.rewardsNewText(count), fs.rewardsNewTitle);
+	playSound('achievement');
 };
 
 /** Con cada «me» del Hub: una vez por cada tanda de recompensas nuevas. */

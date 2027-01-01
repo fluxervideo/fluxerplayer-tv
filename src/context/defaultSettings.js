@@ -182,6 +182,7 @@ export const defaultSettings = {
 	fluxerSaverCategory: '', // FLUXER
 	fluxerSaverVideo: '', // FLUXER
 	fluxerSakuraSize: 'normal', // FLUXER
+	fluxerDecorations: true, // FLUXER
 	fluxerSagaStyle: 'sagalist', // FLUXER
 	featuredContentType: 'both',
 	featuredItemCount: 10,
@@ -411,6 +412,7 @@ export const defaultSettings = {
 	themeMusicOnHomeRows: false,
 	themeMusicLoop: true,
 	fluxerUniverseMusic: true, // FLUXER
+	fluxerSounds: '', // FLUXER: sin elegir, según la tele
 	showRatingLabels: true,
 	showRatingBadges: false,
 	screensaverAgeFilter: false,

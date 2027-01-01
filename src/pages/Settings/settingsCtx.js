@@ -313,7 +313,7 @@ const makeActions = (page, data) => {
       push({ view: 'subcategory', categoryId, subcategoryId, label: resolve(sub.label, page.ctx), returnFocusTo })
     },
     openQrLink: (label, url, returnFocusTo) => push({ view: 'qrLink', label, url, returnFocusTo }),
-    openThemes: () => push({ view: 'themes', returnFocusTo: 'setting-themeSelection', focusSid: 'theme-card-' + activeThemeId(s()) }),
+    openThemes: () => push({ view: 'themes', returnFocusTo: 'setting-themeSelection' }),
     openThemeStore: () => push({ view: 'themeStore', returnFocusTo: 'setting-themeStore' }),
     openHomeRows: () => push({ view: 'homeRows', label: $L('Rows'), returnFocusTo: 'setting-homeRows' }),
     openDetailButtons: () => push({ view: 'buttonLayout', kind: 'detail', returnFocusTo: 'setting-detailButtons' }),

@@ -1,3 +1,4 @@
+import { FluxerThemeLogo } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 import { For, Match, Switch } from 'solid-js'
 import { keyed } from '../library/pageKit.js'
 import { hex } from '../../color.js'
@@ -33,7 +34,7 @@ export default function SettingsBlock(props) {
     <view x={m().x || 0} y={m().y} width={COLUMN_W} height={m().h}>
       <Switch>
         <Match when={area() === 'aboutHeader'}>
-          <view x={(COLUMN_W - 532.8) / 2} y={40.07} width={532.8} height={120.2} src="images/settings/logo-and-text.webp" />
+          <FluxerThemeLogo x={(COLUMN_W - 532.8) / 2} y={40.07} w={532.8} h={120.2} src="images/settings/logo-and-text.webp" />
           <text
             fontFamily={rowUiFont()}
             fontSize={23.37}

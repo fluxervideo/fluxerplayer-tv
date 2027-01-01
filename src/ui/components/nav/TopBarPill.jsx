@@ -1,3 +1,4 @@
+import { FluxerMenuIcon } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 import { For, Show, createMemo } from 'solid-js'
 import { uiFont, faceDy, themeSpacing } from '../../text.js'
 import { theme, glowShadow } from '../../theme.js'
@@ -59,16 +60,8 @@ export default function TopBarPill(props) {
         alpha={props.focused ? 1 : 0}
         transition={tx({ width: fx(), alpha: fx() })}
       />
-      <view
-        x={iconX()}
-        y={17}
-        width={36}
-        height={36}
-        src={props.item.icon || undefined}
-        alpha={props.item.icon ? 1 : 0}
-        color={ink()}
-        transition={tx({ x: fx(), color: fx() })}
-      />
+      {/* FLUXER: los del tema */}
+      <FluxerMenuIcon x={iconX()} y={17} size={36} src={props.item.icon} color={ink()} move={tx({ x: fx() })} tint={tx({ color: fx() })} />
       <view>
         <Show when={props.item.badge}>
           <view x={iconX() + 46 - badgeW()} y={11} width={badgeW()} height={22} borderRadius={11} color="#e03b36ff">

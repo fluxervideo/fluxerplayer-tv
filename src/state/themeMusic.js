@@ -106,7 +106,7 @@ export const playThemeMusic = async (who, item, server) => {
 export const playThemeUrl = (who, url) => {
   owner = who
   asked = { url }
-  if (!url || !settings.get('fluxerUniverseMusic') || (music.active && music.playing) || shell.timesUp) return releaseThemeMusic(who)
+  if (!url || !settings.get('fluxerUniverseMusic') || settings.get('fluxerSounds') === 'none' || (music.active && music.playing) || shell.timesUp) return releaseThemeMusic(who)
   if (url === sourceId && el && el.getAttribute('src')) {
     fadeTo(target())
     return

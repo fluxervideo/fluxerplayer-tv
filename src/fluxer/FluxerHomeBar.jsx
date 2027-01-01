@@ -10,7 +10,7 @@ import { tx } from '../ui/fx.js'
 import { focusNav } from '../app/focus.js'
 import { textWidth } from '../ui/components/library/measure.js'
 import { navUser } from '../ui/components/nav/navKit.js'
-import { FluxerAvatarDecoration } from './FluxerDecoration.jsx'
+import { FluxerAvatarDecoration, FluxerMenuIcon } from './FluxerDecoration.jsx'
 import { homeExtras, homeLinks, homeTab, openProfileMenu, pickTab } from './fluxerHome.js'
 import { fs } from './fluxerStrings.js'
 
@@ -114,7 +114,7 @@ export default function FluxerHomeBar(props) {
                   </Show>
                 </view>
               }>
-                <view x={13} y={13} width={38} height={38} src={e.icon} color={theme().onBackground} />
+                <FluxerMenuIcon x={13} y={13} size={38} src={e.icon} color={theme().onBackground} />
               </Show>
             </view>
           )

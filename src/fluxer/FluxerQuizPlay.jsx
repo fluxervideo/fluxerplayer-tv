@@ -3,7 +3,7 @@
 // y OK la manda. El tiempo lo cuenta el Hub desde que da la pregunta. En medio,
 // la imagen (que puede irse descubriendo por cuadros) o las fotos; el sonido
 // suena mientras se contesta.
-import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from 'solid-js'
 import Spinner from '../ui/components/Spinner.jsx'
 import { fontsReady } from '../ui/components/library/measure.js'
 import { fontFor, uiFont } from '../ui/text.js'
@@ -16,6 +16,7 @@ import { troubleText } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
 import { pixelStep, pixelSteps } from './fluxerPixelate.js'
 import * as settings from '../state/settings.js'
+import { playSound, prepareSounds, quizMusic } from './fluxerSounds.js'
 import { RELEASE_KEY } from './FluxerQuiz.jsx'
 
 const RIGHT = '#22c55eff'
@@ -33,6 +34,10 @@ const SPOTS = [
 const CHOICE = { up: 0, left: 1, right: 2, down: 3 }
 const DUEL = { left: 0, right: 1 }
 const READ_AT_LEAST = 500
+// Los últimos segundos, con tictac; si la pregunta es muy corta, no.
+const TICKS = 5
+const LONG_ENOUGH = 8
+const QUIZ_SOUNDS = ['music', 'pick', 'right', 'wrong', 'streak', 'tick', 'time', 'end'].map((n) => `quiz_${n}`)
 // La imagen de en medio y sus cuadros, que se van quitando con el tiempo.
 const MEDIA = { x: 720, y: 438, w: 480, h: 270 }
 const TILE_COLS = 6
@@ -54,7 +59,7 @@ const tileOrder = (seed) => {
 }
 
 let sound = null
-const stopSound = () => {
+const stopClip = () => {
   if (!sound) return
   try {
     sound.pause()
@@ -62,8 +67,8 @@ const stopSound = () => {
     sound.load()
   } catch (e) { /* ya parado */ }
 }
-const playSound = (url) => {
-  stopSound()
+const playClip = (url) => {
+  stopClip()
   if (!url || typeof document === 'undefined') return
   if (!sound) {
     sound = document.createElement('audio')
@@ -126,8 +131,37 @@ export default function FluxerQuizPlay(props) {
     clearInterval(timer)
     cancelRelease()
     if (releasePicks && typeof window !== 'undefined') window.removeEventListener('keyup', onKeyUp, true)
-    stopSound()
+    stopClip()
   })
+
+  // Los sonidos de la partida. Si la pregunta lleva el suyo, ni música ni tictac.
+  prepareSounds(QUIZ_SOUNDS)
+  let second = null
+  const quietQuestion = () => !!(question() && question().sound) || !!(question() && question().audioUrl)
+  createEffect(
+    on(phase, (now) => {
+      if (now === 'asking') {
+        second = null
+        if (!quietQuestion()) quizMusic(true)
+        return
+      }
+      quizMusic(false)
+      if (now === 'checking' && picked() != null) playSound('quiz_pick')
+      else if (now === 'answered' && result() && !result().lost) {
+        const streak = game().streak || 0
+        if (result().correct) playSound(streak > 0 && streak % 3 === 0 ? 'quiz_streak' : 'quiz_right')
+        else playSound(picked() == null ? 'quiz_time' : 'quiz_wrong')
+      } else if (now === 'finished') playSound('quiz_end')
+    }, { defer: true }),
+  )
+  onCleanup(() => quizMusic(false))
+  const tickSound = (q) => {
+    if (phase() !== 'asking' || quietQuestion() || q.seconds < LONG_ENOUGH) return
+    const now = Math.ceil(timeLeft() / 1000)
+    if (now === second || now > TICKS || now < 1) return
+    second = now
+    playSound('quiz_tick')
+  }
 
   const timeLeft = () => Math.max(0, deadline - Date.now())
   const tick = () => {
@@ -135,6 +169,7 @@ export default function FluxerQuizPlay(props) {
     if (!q || gone) return
     const limit = q.seconds * 1000
     setLeft(limit ? Math.min(1, timeLeft() / limit) : 0)
+    tickSound(q)
     if (phase() === 'asking' && timeLeft() === 0) {
       if (releaseTimer) answer(marked(), releasedAfter)
       else answer(null)
@@ -179,7 +214,7 @@ export default function FluxerQuizPlay(props) {
         setPixels(steps)
       }
       setQuestion(r.question)
-      playSound(r.question.audioUrl)
+      playClip(r.question.audioUrl)
       deadline = Date.now() + r.question.leftMs
       tick()
       timer = setInterval(tick, 100)
@@ -194,7 +229,7 @@ export default function FluxerQuizPlay(props) {
     const q = question()
     cancelRelease()
     clearInterval(timer)
-    stopSound()
+    stopClip()
     setPicked(choice)
     setPhase('checking')
     try {

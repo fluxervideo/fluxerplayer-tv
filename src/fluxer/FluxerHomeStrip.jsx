@@ -17,6 +17,7 @@ import FluxerCatalan from './FluxerCatalan.jsx'
 import { FluxerAvatarDecoration } from './FluxerDecoration.jsx'
 import { homeExtras, openGear } from './fluxerHome.js'
 import { sagaHold } from './fluxerHold.js'
+import { FluxerFocusPiece } from './FluxerDecoration.jsx'
 import { ratingOf } from './fluxerBars.js'
 import { fs } from './fluxerStrings.js'
 
@@ -242,6 +243,8 @@ export default function FluxerHomeStrip(props) {
     press()
     return true
   }
+  // El título se queda a la vista mientras pasan las suyas, hasta que lo empuja el siguiente.
+  const headX = (head, next) => Math.max(head.x, Math.min(scroll(), next ? next.x - textWidth(head.title || '', 28, 'bold') - 24 : Infinity))
   return (
     <view
       ref={(n) => {
@@ -275,8 +278,8 @@ export default function FluxerHomeStrip(props) {
       <view x={L().inset - L().lead} y={0} width={1920 - L().inset + L().lead} height={props.box.h} clipping>
         <view x={L().lead - scroll()} width={laneW() + 1920} height={props.box.h} transition={GLIDE}>
           <For each={props.row.heads}>
-            {(head) => (
-              <text x={head.x} y={4 + cssShift(28)} fontFamily={fontFor(head.title || '', 'bold')} fontSize={28} lineHeight={33} color={L().title}>
+            {(head, i) => (
+              <text x={headX(head, props.row.heads[i() + 1])} transition={GLIDE} y={4 + cssShift(28)} fontFamily={fontFor(head.title || '', 'bold')} fontSize={28} lineHeight={33} color={L().title}>
                 {head.title || ' '}
               </text>
             )}
@@ -287,6 +290,7 @@ export default function FluxerHomeStrip(props) {
               return (
                 <view x={c.x} y={props.box.cardsY} width={c.w} height={c.h} pivot={0.5} scale={on() ? 1 + Math.min(c.tile ? 0.03 : 0.05, 18 / c.w) : 1} zIndex={on() ? 2 : 1} transition={GROW} pointerRing={14} onPointerClick={pick(cards().indexOf(c))}>
                   {c.tile ? <Tile card={c} /> : <Wide card={c} />}
+                  <FluxerFocusPiece w={c.w} focused={on() && !c.tile} />
                   <view x={-4} y={-4} width={c.w + 8} height={c.h + 8} borderRadius={c.tile ? Math.max(10, Math.min(20, c.h * 0.13)) + 4 : 18} color="#00000000" border={{ width: 4, color: on() ? hex(L().focus) : 0 }} />
                 </view>
               )

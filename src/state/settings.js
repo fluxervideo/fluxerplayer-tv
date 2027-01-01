@@ -9,7 +9,7 @@ import { withoutRetiredRows } from '../utils/homeLayout.js'
 import { migrateBlurs } from '../utils/blurScale.js'
 import { withRowTypesPatch } from '../utils/homeRowTypes.js'
 import { getStore } from './store.js'
-import { chosenOf, effectiveSettings, takeThemeChanges } from '../fluxer/fluxerSettings.js'
+import { chosenOf, effectiveSettings, ownSettings, takeThemeChanges } from '../fluxer/fluxerSettings.js'
 import { takeHomeChanges } from '../fluxer/fluxerHubHome.js'
 
 // FLUXER: `chosen` es lo que guarda el usuario y `settings` lo que vale (fluxerSettings.js).
@@ -27,8 +27,13 @@ export const startOwner = (owner, keys) => {
   if (chosen.fluxerOwner) keys.forEach((key) => delete next[key])
   chosen = next
   persist()
+  ownerListeners.forEach((fn) => fn())
   refreshLayers()
 }
+// Lo del usuario, sin lo que pone el tema.
+export const own = () => ownSettings(chosen)
+const ownerListeners = []
+export const onOwner = (fn) => ownerListeners.push(fn)
 let saveTimer = null
 const listeners = []
 

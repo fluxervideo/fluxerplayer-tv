@@ -1,3 +1,4 @@
+import { CARD_PIECE_UP, cardPiecesOn } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 import $L from '../../../services/i18n.js'
 import { For, Show, batch, createComputed, createEffect, createMemo, createSelector, createSignal, on, onCleanup, untrack } from 'solid-js'
 import ModernCard from './ModernCard.jsx'
@@ -196,6 +197,7 @@ export default function MediaRow(props) {
   // The lane and its layers span every card, since an unsized view takes its parent's size and,
   // scrolled past that, counts as off screen with everything in it.
   const spanW = () => L().pad * 2 + laneW() + 1920
+  const up = () => (props.pieces && cardPiecesOn() ? CARD_PIECE_UP : 0) // FLUXER
   const spanH = () => props.box.laneH + grow()
 
   // Reported only when it changes.
@@ -419,8 +421,9 @@ export default function MediaRow(props) {
           {props.row.subtitle}
         </text>
       </Show>
-      <view x={L().inset - room()} y={props.box.scrollerY} width={1920 - L().inset + room()} height={props.box.laneH + grow()} clipping>
-        <view x={room()} width={spanW()} height={laneY() + spanH()}>
+      {/* FLUXER: con adornos en las carátulas, el recorte sube lo que asoman. */}
+      <view x={L().inset - room()} y={props.box.scrollerY - up()} width={1920 - L().inset + room()} height={props.box.laneH + grow() + up()} clipping>
+        <view x={room()} y={up()} width={spanW()} height={laneY() + spanH()}>
           <view
             y={laneY()}
             x={-scroll()}
@@ -441,6 +444,7 @@ export default function MediaRow(props) {
                         focused={on()}
                         open={on() && open()}
                         look={L()}
+                        pieces={props.pieces}
                         carousel={carousel()}
                         dw={detailsW()}
                         rh={ratingsH()}
@@ -466,6 +470,7 @@ export default function MediaRow(props) {
                         x={x()}
                         focused={on()}
                         look={L()}
+                        pieces={props.pieces}
                         vid={card().key === playing()}
                         onPointerClick={() => pick(card().idx)}
                       />

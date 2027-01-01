@@ -1,5 +1,6 @@
 // FluxerPlayer: fuera de Inicio no hay menú, sino arriba a la izquierda la casita (en la primera pantalla) o la flecha
 // y la casita (más adentro). Se llega con Arriba y, con música, debajo queda el reproductor pequeño.
+import { FluxerMenuIcon } from './FluxerDecoration.jsx'
 import { For, createMemo, createSignal } from 'solid-js'
 import { theme } from '../ui/theme.js'
 import { hex } from '../ui/color.js'
@@ -62,7 +63,7 @@ export default function FluxerCorner(props) {
             border={{ width: 3, color: hex(on() && at() === i() ? theme().focus : theme().os(0.22)) }}
             onPointerClick={() => (b.run(), true)}
           >
-            <view x={14} y={14} width={32} height={32} src={b.icon} color={on() && at() === i() ? theme().onButtonActive : theme().onBackground} />
+            <FluxerMenuIcon x={14} y={14} size={32} src={b.icon} color={on() && at() === i() ? theme().onButtonActive : theme().onBackground} />
           </view>
         )}
       </For>

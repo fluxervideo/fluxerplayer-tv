@@ -1,4 +1,5 @@
 import {KIND, SETTINGS_SCHEMA, resolve, spotlightIdOf} from './settingsSchema.js';
+import {settingOfOption} from '../../fluxer/fluxerThemeOptions.js'; // FLUXER
 import {ratingKey} from '../../utils/ratingSources.js';
 import {SUBTITLE_SHARED_STYLE_KEYS, SUBTITLE_STYLE_KEYS, hdrKeyFor} from '../../utils/subtitleConstants.js';
 
@@ -167,6 +168,8 @@ let rowsBySpotlightId = null;
 const SCREEN_LINKS = [
 	[/^homerows?-/, 'setting-homeRows'],
 	[/^seasonal-|^setting-seasonalRow(Enabled|AllYear)$/, 'setting-seasonalRow'],
+	// FLUXER: la pantalla de Tema se ve sobre Inicio.
+	[/^fl-theme-|^fl-ts-/, 'setting-focusBorderColor'],
 	[/^detail-section-(logo|poster|cast|studios|chapters|extras|moreLikeThis)$/, 'setting-detailSections']
 ];
 // Rows of the editors that more than one link opens. Each stands for the link it was opened from.
@@ -240,7 +243,8 @@ export const describeRow = (spotlightId, settings, schema = null, opener = null)
 	if (!spotlightId) return null;
 	if (!rowsBySpotlightId) rowsBySpotlightId = indexRows();
 	const link = rowsBySpotlightId[spotlightId] ? null : SCREEN_LINKS.find(([pattern]) => pattern.test(spotlightId));
-	const row = rowsBySpotlightId[link ? link[1] : OPENER_ROWS.test(spotlightId) ? opener : spotlightId];
+	const themed = /^fl-t[ov]-([A-Za-z0-9]+)/.exec(spotlightId); // FLUXER: una opción del tema, por el ajuste que cambia
+	const row = rowsBySpotlightId[themed ? `setting-${settingOfOption(themed[1])}` : link ? link[1] : OPENER_ROWS.test(spotlightId) ? opener : spotlightId];
 	if (!row) return null;
 	const ctx = {...schema, settings};
 	// A row on Rows or its own page is named for the Home row, under the screen's own name.

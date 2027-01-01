@@ -325,11 +325,21 @@ export default function Settings(props) {
   createEffect(on(looking, showNext, { defer: true }))
   onCleanup(stopNext)
   const describe = (sid, all) => describeRow(sid, all, ctx(), (base() || {}).returnFocusTo)
+  const nameOf = (sid) => {
+    for (const r of layout().rows) {
+      if (r.sid === sid) return r.title
+      const card = [].concat(r.cards || [], r.themes || [], r.items || []).find((c) => c && c.sid === sid)
+      if (card) return card.name || card.title
+    }
+    return ''
+  }
   const described = createMemo(() => {
     const { sid, s: all, trying: tr } = seen() || {}
     if (!sid) return null
     const row = describe(sid, all)
     if (!row) return null
+    // FLUXER: lo del tema se llama como lo que se está mirando, no como el ajuste que toca.
+    if (/^fl-(t[ov]|theme|ts)-/.test(sid)) return { ...row, title: untrack(() => nameOf(sid)) || row.title, path: '', options: [], saved: -1, skipped: false, blocked: null, quiet: true }
     // Judged with the value a picker is trying, as the preview draws it.
     const judged = tr && tr.key === row.key ? { ...all, [row.key]: tr.value } : all
     const blocked = row.key ? rowOptionsBlockedReason(row.key, judged, ctx().hasMultipleServers) : null

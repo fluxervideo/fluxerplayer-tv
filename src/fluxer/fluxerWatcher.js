@@ -42,6 +42,7 @@ export const startWatcher = ({ready, reload}) => {
 					const seen = await loadSeen();
 					noticesFor(me, seen).forEach((notice) => fluxerShow({
 						kind: 'card',
+						sound: 'notice',
 						title: notice.title,
 						text: notice.text,
 						action: notice.action,

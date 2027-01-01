@@ -319,6 +319,7 @@ export default function HomeRows(props) {
                 leftNav={props.look.left}
                 preview={props.preview}
                 still={props.still}
+                pieces
                 dim={dim()}
                 lit={!!props.lit && at().i === 0}
                 startIndex={rowCur[row().key] || 0}

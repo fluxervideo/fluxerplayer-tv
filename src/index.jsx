@@ -9,6 +9,7 @@ import { loadStrings } from './services/i18n.js'
 import { initStorage, getFromStorage } from './services/storage.js'
 import { loadSettings } from './state/settings.js'
 import { loadSavedThemes } from './ui/theme.js'
+import { installMenuSounds } from './fluxer/fluxerSounds.js' // FLUXER
 import { paceArrowKeys, registerKeys } from './utils/keys.js'
 import { isTizen, isWebOS, isXbox } from './platform.js'
 import { installGamepadKeys } from './platform/xbox/keys.js'
@@ -100,6 +101,7 @@ const boot = async () => {
   if (isTizen()) enforceTizenViewport()
   // A held arrow's repeats wait for the last move to draw, so focus stops when the key is let go.
   paceArrowKeys()
+  installMenuSounds() // FLUXER
   // Roboto's advances are measured before the first text lays out (ui/text.js), loading meanwhile.
   const measured = measureFonts(FONTS)
   try {

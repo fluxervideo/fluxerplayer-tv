@@ -137,7 +137,7 @@ export default function LivePreview(props) {
     if (row.path) line('path', row.path, dp(12), dp(18), 1, theme().os(0.6))
     line('title', row.title || '', dp(19), dp(25), 1, theme().onSurface)
     if (row.description) line('desc', row.description, dp(13.5), dp(19), 2, theme().os(0.6))
-    if (row.key) {
+    if (row.key && !row.quiet) {
       const shows = row.scene && !row.skipped
       const text = row.blocked || (shows ? $L('Shows on the {screen} preview').replace('{screen}', SCENE_LABELS[row.scene]()) : $L('Not shown in the preview'))
       const color = row.blocked ? BLOCKED : shows ? props.accent : theme().os(0.55)

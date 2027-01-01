@@ -57,46 +57,24 @@ export const chosenOf = (stored) => {
 };
 
 // El tema Fluxer puesto (fluxerThemePacks.js): lo que pone va por encima de lo
-// del usuario sin tocarlo, y lo que cambie a mano con él puesto, encima.
-let theme = {values: {}, changes: {}, onChange: null, onLeave: null};
+// del usuario sin tocarlo.
+let theme = {values: {}, take: null};
 
-export const setThemeLayer = (values, changes, {onChange = null, onLeave = null} = {}) => {
-	theme = {values: values || {}, changes: changes || {}, onChange, onLeave};
+export const setThemeLayer = (values, take = null) => {
+	theme = {values: values || {}, take};
 };
 
-/**
- * Lo que cambia el usuario con un tema Fluxer puesto. Lo que pone el tema se
- * queda como cambio del tema; elegir otro tema de los normales lo quita.
- * Devuelve lo que va a lo suyo.
- */
-export const takeThemeChanges = (patch) => {
-	if (!Object.keys(theme.values).length) return patch;
-	if (patch.customThemeId !== undefined && patch.customThemeId !== theme.values.customThemeId) {
-		const leave = theme.onLeave;
-		theme = {values: {}, changes: {}, onChange: null, onLeave: null};
-		if (leave) leave();
-		return patch;
-	}
-	const own = {};
-	const kept = {};
-	Object.keys(patch).forEach((key) => {
-		if (Object.prototype.hasOwnProperty.call(theme.values, key)) kept[key] = patch[key];
-		else own[key] = patch[key];
-	});
-	if (Object.keys(kept).length) {
-		theme.changes = {...theme.changes, ...kept};
-		if (theme.onChange) theme.onChange(theme.changes);
-	}
-	return own;
-};
+/** Lo que cambia el usuario con un tema Fluxer puesto: lo de aspecto se guarda como cambio del tema. Devuelve lo que va a lo suyo. */
+export const takeThemeChanges = (patch) => (theme.take ? theme.take(patch, theme.values) : patch);
 
 // Con el modo Gaming el menú va siempre a la izquierda; lo elegido vuelve al quitarlo.
 let gaming = false;
 
+/** Lo del usuario, sin el tema. */
+export const ownSettings = (chosen) => ({...defaultSettings, ...FLUXER_DEFAULTS, ...hub.defaults, ...chosenOf(chosen)});
+
 export const effectiveSettings = (chosen) => {
-	const s = {
-		...defaultSettings, ...FLUXER_DEFAULTS, ...hub.defaults, ...chosenOf(chosen), ...theme.values, ...theme.changes, ...FLUXER_LOCKED, ...hub.locked
-	};
+	const s = {...ownSettings(chosen), ...theme.values, ...FLUXER_LOCKED, ...hub.locked};
 	gaming = gamingOn(s);
 	if (gaming) s.navbarPosition = 'left';
 	return s;

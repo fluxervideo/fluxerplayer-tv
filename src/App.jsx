@@ -54,7 +54,9 @@ import { signOut as fluxerSignOut } from './fluxer/fluxerLogin.js'
 import { takeAdultUnlock } from './fluxer/fluxerKids.js'
 import { startWatcher } from './fluxer/fluxerWatcher.js'
 import { reloadLibraries } from './state/session.js'
+import { fs } from './fluxer/fluxerStrings.js'
 import FluxerCards from './fluxer/FluxerCards.jsx'
+import { playSound } from './fluxer/fluxerSounds.js'
 import { onHubRejected, activeOwner } from './fluxer/fluxerHub.js'
 import * as remoteControl from './services/remoteControl.js'
 import { api } from './services/jellyfinApi.js'
@@ -279,6 +281,7 @@ const Shell = (props) => {
     // The notification banners: one each for Seerr's stream, a message sent from another client,
     // the unlocked badges in turn and the chats in turn, all at the top right.
     showRemoteMessage(text, header) {
+      if (header !== fs.rewardsNewTitle) playSound('notice') // FLUXER
       setNote('remoteNote', { key: Date.now(), title: (header && header.trim()) || $L('Remote message'), body: text })
     },
     // The player closed because an admin ended its Silo session, so the screen it returns to says why.

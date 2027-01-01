@@ -29,7 +29,7 @@ import { PIN_ACCEPTED, dropSignInPin, refreshSignInPin, signInPinChanges, signIn
 import { buttonsBlock, inputBlock, spinnerBlock, cancelSave } from '../../../ui/components/settings/blocks.js'
 import { BORDER_REST as REST, dp, lineCount, over, textWidth } from '../../../ui/components/settings/look.js'
 import { activeThemeId, deleteStoreTheme, lc, previewTheme, saveStoreTheme } from '../../../ui/theme.js'
-import { applyThemeLayout, declineThemeLayout, hasLayoutSnapshot, layoutSnapshotsLoaded, loadLayoutSnapshots, restoreThemeLayout, themeLayoutChanges } from '../../../state/themeLayout.js'
+import { applyThemeLayout, declineThemeLayout, themeLayoutChanges } from '../../../state/themeLayout.js'
 import { MEDIA_BAR_SWITCH, SWITCH, themeHasTree, themeTreeChanges } from '../../../state/themeTrees.js'
 import { SETTINGS_SCHEMA, resolve } from '../settingsSchema.js'
 import { COLUMN_W } from '../../../ui/components/settings/layoutRows.js'
@@ -37,7 +37,8 @@ import { navEntry } from '../schemaEntries.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
 import { canUpdateItself, relaunchToUpdate } from '../../../fluxer/fluxerUpdate.js'
 import { shell } from '../../../state/shell/shellState.js'
-import { rememberMyTheme, savedThemeScreen, themeEntries } from '../../../fluxer/fluxerThemes.js'
+import { themeLook } from '../../../fluxer/fluxerThemePacks.js'
+import { themeScreens } from '../../../fluxer/fluxerThemes.js'
 
 export const SCREENS = {}
 export const CUSTOM = {}
@@ -1170,9 +1171,10 @@ const settingLabel = (key, ctx) => {
 const pickTheme = (page, id) => {
   const spec = getAvailableThemes()[id]
   if (!spec) return
+  // FLUXER: una combinación de colores más del tema puesto; la distribución no se toca.
+  if (themeLook()) return selectThemeById(id)
   // Taken before the pick, so a theme whose trees differ is asked about even with the switch on.
   const inUse = resolveThemeById(activeThemeId(settings.all()))
-  rememberMyTheme(id) // FLUXER
   selectThemeById(id)
   const changes = themeLayoutChanges(spec.layout, settings.all()) || {}
   const layoutKeys = Object.keys(changes)
@@ -1242,7 +1244,7 @@ const themeCards = (list) => {
     const footY = h - 1 - 16 - foot
     const previewSid = c.preview ? c.sid + '-preview' : null
     const card = { ...c, k: c.sid, y, h, footY, actionY: footY + stripeH + gap, stripe: c.stripe || null, stripeLit: c.stripeLit || null, previewSid, previewLabel, previewX, previewW }
-    stops.push({ sid: c.sid, x: 0, y, w: previewSid ? previewX - 8 : COLUMN_W, h, press: c.press })
+    stops.push({ sid: c.sid, x: 0, y, w: previewSid ? previewX - 8 : COLUMN_W, h, press: c.press, onFocus: c.onFocus })
     if (previewSid) stops.push({ sid: previewSid, x: previewX, y: y + 17, w: previewW, h: 33, press: c.preview })
     y += h + 4
     return card
@@ -1256,44 +1258,21 @@ const stripeShader = (four, under) => {
   const solid = (argb) => parseInt(over(lc(argb || '#FF000000'), under).slice(1, 7) + 'ff', 16) >>> 0
   return { type: 'linearGradient', angle: ((90 + 180) * Math.PI) / 180, colors: four.map(solid), stops: [0, 1 / 3, 2 / 3, 1] }
 }
-// Matches the Store swatch, so a theme looks the same before and after saving.
-const themeStops = (theme) => [theme.colors.background, theme.colors.surface, theme.colors.accent, theme.borders.focusBorder.color]
 // A Theme Store entry's swatch from index-v2.json, which a valid color in each slot needs.
 const swatchStops = (swatch) => {
   const four = swatch ? [swatch.background, swatch.surface, swatch.accent, swatch.focus] : []
   return four.length && four.every((c) => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) ? four : null
 }
 
-SCREENS.fluxerSavedTheme = savedThemeScreen // FLUXER
-
-SCREENS.themes = {
-  clean: true,
-  title: () => $L('Theme'),
-  entries: (page) => {
-    if (!layoutSnapshotsLoaded()) loadLayoutSnapshots().then(() => page.refresh())
-    // The theme's see-through colors show the card under them, or the focus fill once it has focus.
+// FLUXER: los temas Fluxer, con las mismas tarjetas que la tienda.
+Object.assign(
+  SCREENS,
+  themeScreens((page, list) => {
     const card = over(page.p.tileFill, page.p.view)
     const lit = over(page.p.tileFocusFill, page.p.view)
-    const restore = hasLayoutSnapshot()
-      ? [navEntry('theme-layout-restore', $L('Restore my previous layout'), '', 'restore', { trail: 'none', press: (pg) => restoreThemeLayout().then(() => pg.refresh()) })]
-      : []
-    return themeEntries(page).concat(
-      restore,
-      themeCards(
-        Object.values(getAvailableThemes()).map((theme) => ({
-          sid: 'theme-card-' + theme.id,
-          name: theme.displayName,
-          desc: theme.description || '',
-          selected: theme.id === page.ctx.activeThemeId,
-          stripe: stripeShader(themeStops(theme), card),
-          stripeLit: stripeShader(themeStops(theme), lit),
-          press: (pg) => pickTheme(pg, theme.id),
-          preview: theme.id === page.ctx.activeThemeId ? null : (pg) => previewThenAsk(pg, theme, 'theme-card-' + theme.id, () => pickTheme(pg, theme.id)),
-        }))
-      )
-    )
-  },
-}
+    return [{ ...themeCards(list.map((c) => ({ ...c, stripe: stripeShader(c.stripe, card), stripeLit: stripeShader(c.stripe, lit) }))), k: 'themes-' + list[0].sid }]
+  })
+)
 
 // The catalog is read the first time the store opens, since most viewers never look. Store
 // cards act like install and uninstall: saving applies the theme, and a saved one is removed.

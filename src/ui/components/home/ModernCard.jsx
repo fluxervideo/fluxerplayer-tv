@@ -1,3 +1,4 @@
+import { FluxerCardPiece, FluxerFocusPiece } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js'
 import IncompleteBadge from './IncompleteBadge.jsx'
 import LabelSet from './LabelSet.jsx'
@@ -353,6 +354,11 @@ export default function ModernCard(props) {
       <view>
         <For each={labels()}>{(ls) => <LabelSet x={ls.right ? props.w - c().w : 0} transition={tx(slide())} w={c().w} h={c().h} nodes={ls.nodes} />}</For>
       </view>
+      {/* FLUXER: los adornos del tema. */}
+      <Show when={props.pieces}>
+        <FluxerCardPiece id={c().key} index={c().idx} w={props.w} h={c().h} />
+      </Show>
+      <FluxerFocusPiece w={props.w} focused={props.focused} />
     </view>
   )
 }

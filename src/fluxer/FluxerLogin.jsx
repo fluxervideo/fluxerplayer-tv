@@ -1,6 +1,7 @@
 // FluxerPlayer: la entrada. «¿Quién va a ver?» con los usuarios del aparato, o
 // un código y un QR que el cliente acepta desde el móvil. Con `relink` (usuario)
 // pide volver a entrar; con `mode` addUser va directa al código.
+import { FluxerThemeLogo } from './FluxerDecoration.jsx'
 import { Show, createSignal, onCleanup, onMount } from 'solid-js'
 import { hasFocus } from '@solidtv/solid'
 import Dialog from '../ui/components/Dialog.jsx'
@@ -265,7 +266,7 @@ export default function FluxerLogin(props) {
       }}
     >
       <view ref={own} width={1} height={1} />
-      <view x={96.84} y={63.4} width={296} height={66.78} src="resources/logo-and-text.webp" />
+      <FluxerThemeLogo x={96.84} y={63.4} w={296} h={66.78} src="resources/logo-and-text.webp" />
 
       <view alpha={view() === 'loading' || view() === 'connecting' ? 1 : 0}>
         <Ring x={937} y={496} size={46} tint={theme().accent} />

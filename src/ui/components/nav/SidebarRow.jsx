@@ -1,3 +1,4 @@
+import { FluxerMenuIcon } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 import { For, Show, createMemo } from 'solid-js'
 import { uiFont, faceDy, themeSpacing } from '../../text.js'
 import { theme, glowShadow } from '../../theme.js'
@@ -56,16 +57,8 @@ export default function SidebarRow(props) {
         alpha={props.focused ? 1 : 0}
         transition={tx({ width: grow(), alpha: fx() })}
       />
-      <view
-        x={15}
-        y={15}
-        width={38}
-        height={38}
-        src={props.row.icon || undefined}
-        alpha={props.row.icon ? 1 : 0}
-        color={ink()}
-        transition={tx({ color: fx() })}
-      />
+      {/* FLUXER: los del tema */}
+      <FluxerMenuIcon x={15} y={15} size={38} src={props.row.icon} color={ink()} tint={tx({ color: fx() })} />
       <view>
         <Show when={props.row.badge}>
           <view x={63 - badgeW() + 10} y={9} width={badgeW()} height={22} borderRadius={11} color="#e03b36ff">

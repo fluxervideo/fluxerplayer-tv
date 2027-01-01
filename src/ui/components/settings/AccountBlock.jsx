@@ -401,7 +401,7 @@ export default function AccountBlock(props) {
                 <text fontFamily={rowFont(tc().name || '', 'bold')} fontSize={18} lineHeight={33} x={21} y={18.53} color={on() ? p().strong : p().onSurface}>
                   {tc().name || ' '}
                 </text>
-                <text fontFamily={rowFont('✓', 'bold')} fontSize={18} lineHeight={33} x={COLUMN_W - 21} mountX={1} y={18.53} color={p().accent} alpha={tc().selected || tc().tick ? 1 : 0}>
+                <text fontFamily={rowFont('✓', 'bold')} fontSize={18} lineHeight={33} x={COLUMN_W - 21} mountX={1} y={18.53} color={on() ? p().strong : p().accent} alpha={tc().selected || tc().tick ? 1 : 0}>
                   {'✓'}
                 </text>
                 <text fontFamily={rowFont(tc().desc || '')} fontSize={14} lineHeight={33} x={21} y={63.19} maxWidth={(COLUMN_W - 42)} color={on() ? p().soft : p().caption}>

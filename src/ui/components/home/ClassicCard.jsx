@@ -1,3 +1,4 @@
+import { FluxerCardPiece, FluxerFocusPiece } from '../../../fluxer/FluxerDecoration.jsx' // FLUXER
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js'
 import LoopMarquee from './LoopMarquee.jsx'
 import IncompleteBadge from './IncompleteBadge.jsx'
@@ -355,6 +356,11 @@ export default function ClassicCard(props) {
       <view>
         <For each={labels()}>{(ls) => <LabelSet w={c().w} h={c().h} nodes={ls.nodes} />}</For>
       </view>
+      {/* FLUXER: los adornos del tema. */}
+      <Show when={!c().circle && props.pieces}>
+        <FluxerCardPiece id={c().key} index={c().idx} w={c().w} h={c().h} />
+      </Show>
+      <FluxerFocusPiece w={c().w} focused={props.focused && !c().circle} />
     </view>
   )
 }

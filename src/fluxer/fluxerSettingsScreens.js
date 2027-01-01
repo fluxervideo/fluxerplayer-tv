@@ -15,7 +15,7 @@ import {openPortal, showQr} from './fluxerPortal.js';
 import {measureDownload, measureLatency} from './fluxerSpeedTest.js';
 import {fs} from './fluxerStrings.js';
 import {unlockAdult} from './fluxerKids.js';
-import {birthday, saveBirthday} from './fluxerThemePacks.js';
+import {birthdayEntry} from './fluxerBirthday.js';
 import {GAMING_KEY, QUIET_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
 import {quizHome, quizOffered, saveQuizName} from './fluxerQuiz.js';
 import {runSetup} from './fluxerSetup.js';
@@ -117,25 +117,7 @@ CUSTOM.fluxerAccount = (page) => {
 		);
 	}
 	// Para el tema dinámico y el regalo de ese día.
-	const born = birthday();
-	const bornText = born ? born.split('-').reverse().join('/') : '';
-	out.push(
-		section('birthday', fs.birthdaySection),
-		text('birthday-help', fs.birthdayHelp),
-		nav('birthday', fs.birthday, bornText || fs.birthdayNone, 'calendar_today_outlined', (pg) => pg.openKeyboard({
-			value: bornText, purpose: 'text', maxLength: 10,
-			done: async (value) => {
-				const typed = String(value || '').trim();
-				const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(typed);
-				const date = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
-				const valid = date && date.getDate() === Number(m[1]) && date.getMonth() === Number(m[2]) - 1 && date < new Date() && Number(m[3]) > 1900;
-				if (typed && !valid) return pg.showToast(fs.birthdayWrong);
-				const iso = valid ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
-				if (!(await saveBirthday(iso))) return pg.showToast(fs.hubUnavailable);
-				pg.refresh();
-			}
-		}))
-	);
+	out.push(section('birthday', fs.birthdaySection), text('birthday-help', fs.birthdayHelp), birthdayEntry('fl-birthday'));
 	// Modo Gaming: logros y avatares en el menú, que va siempre a la izquierda.
 	if (gamingOffered()) {
 		const gaming = gamingEnabled();

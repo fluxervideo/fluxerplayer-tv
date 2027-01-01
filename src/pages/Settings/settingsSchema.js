@@ -1,4 +1,5 @@
 import {fs} from '../../fluxer/fluxerStrings.js';
+import {soundsMode} from '../../fluxer/fluxerSounds.js'; // FLUXER
 import {fluxerSchema} from '../../fluxer/fluxerFeatures.js';
 import {saverCategoryId, saverCategoryOptions, saverOptions, saverStyle, saverVideoId, saverVideoOptions} from '../../fluxer/fluxerSaver.js';
 import $L from '../../services/i18n.js';
@@ -511,32 +512,16 @@ const MOONFIN_SCHEMA = [
 						kind: KIND.NAV,
 						id: 'themeSelection',
 						icon: 'palette_outlined',
-						label: () => $L('App Theme'),
-						desc: (ctx) => ctx.availableThemes.find((t) => t.id === ctx.activeThemeId)?.displayName || $L('Default'),
+						label: () => fs.themeTitle, // FLUXER: el aspecto, entero, en un solo sitio (fluxer/fluxerThemes.js)
+						desc: () => fs.themeSubtitle,
 						action: (ctx) => ctx.actions.openThemes()
 					},
-					{kind: KIND.OPTION, key: 'focusBorderColor', label: () => $L('Focus Border Color'), options: getAccentColorOptions, fallback: () => $L('Theme Default'), icon: 'border_color'},
-					{
-						kind: KIND.NAV,
-						id: 'themeStore',
-						icon: 'storefront_outlined',
-						label: () => $L('Theme Store'),
-						desc: () => $L('Browse and save community themes'),
-						action: (ctx) => ctx.actions.openThemeStore()
-					},
 					{kind: KIND.SECTION, id: 'display', label: () => $L('Display')},
-					{kind: KIND.TOGGLE, key: 'cardFocusZoom', label: () => $L('Focus Expansion Animation'), desc: () => $L('Scale focused or hovered cards and tiles'), icon: 'zoom_in'},
 					{kind: KIND.TOGGLE, key: 'fluxerPosterBand', label: () => fs.posterBand, desc: () => fs.posterBandHelp, icon: 'article'}, // FLUXER
 					{kind: KIND.OPTION, key: 'uiScale', label: () => $L('UI Scaling'), options: getUiScaleOptions, fallback: () => $L('Default'), icon: 'zoom_out_map'},
-					{kind: KIND.OPTION, key: 'oledMode', label: () => $L('OLED Mode'), desc: () => $L('Deepen blacks and enrich artwork. Best on OLED displays.'), options: getOledModeOptions, fallback: () => $L('Off'), icon: 'contrast'},
-					{kind: KIND.OPTION, key: 'backdropBlurHome', label: () => $L('Browsing Background Blur'), options: getBlurOptions, value: (ctx) => blurStep(ctx.settings.backdropBlurHome), fallback: () => $L('Medium'), icon: 'blur_circular'},
 					{kind: KIND.OPTION, key: 'watchedIndicatorBehavior', label: () => $L('Watched Indicators'), options: getWatchedIndicatorOptions, fallback: () => $L('Always'), icon: 'check_circle'},
 					// Only when the server gives this viewer labels, since it would switch nothing otherwise.
 					{kind: KIND.TOGGLE, key: 'showPosterLabels', label: () => $L('Poster Labels'), desc: () => $L('Show the labels on posters, such as 4K or HDR'), icon: 'label_outline', when: (ctx) => ctx.posterLabelsAvailable},
-					{kind: KIND.SECTION, id: 'extras', label: () => $L('Extras')},
-					{kind: KIND.NAV, id: 'seasonalEffects', label: () => $L('Seasonal Effects'), desc: () => $L('Visual effects and seasonal decorations'), icon: 'auto_awesome', action: (ctx) => ctx.actions.openScreen('appearance', 'seasonalEffects', 'setting-seasonalEffects')},
-					{kind: KIND.NAV, id: 'loadingAnimation', label: () => $L('Loading Animation'), desc: () => $L('Customize the loading animations used throughout Moonfin'), icon: 'motion_photos_on_outlined', action: (ctx) => ctx.actions.openScreen('appearance', 'loadingAnimation', 'setting-loadingAnimation')},
-					{kind: KIND.NAV, id: 'screensaver', label: () => $L('Screensaver'), desc: () => $L('Enable the built-in screensaver'), icon: 'wallpaper', action: (ctx) => ctx.actions.openScreen('appearance', 'screensaver', 'setting-screensaver'), when: (ctx) => !ctx.isRoku}
 				]
 			},
 			{
@@ -912,6 +897,7 @@ const MOONFIN_SCHEMA = [
 					{kind: KIND.SLIDER, key: 'themeMusicVolume', label: () => $L('Theme Music Volume'), min: 0, max: 100, step: 5, format: percent, icon: 'volume_down'},
 					{kind: KIND.TOGGLE, key: 'themeMusicOnHomeRows', label: () => $L('Theme Music on Home Rows'), desc: () => $L('Play when browsing home screen'), icon: 'queue_music'},
 					{kind: KIND.TOGGLE, key: 'themeMusicLoop', label: () => $L('Loop Theme Music'), desc: () => $L('Repeat the track instead of playing it once'), icon: 'repeat'},
+					{kind: KIND.OPTION, key: 'fluxerSounds', label: () => fs.sounds, desc: () => fs.soundsHint, value: (ctx) => soundsMode(ctx.settings), options: () => [{value: 'all', label: fs.soundsAll}, {value: 'quiz', label: fs.soundsQuiz}, {value: 'none', label: fs.soundsNone}], icon: 'music_note'}, // FLUXER
 					{kind: KIND.TOGGLE, key: 'fluxerUniverseMusic', label: () => fs.universeMusic, desc: () => fs.universeMusicHint, icon: 'queue_music'} // FLUXER
 				]
 			},
@@ -927,6 +913,20 @@ const MOONFIN_SCHEMA = [
 					{kind: KIND.TOGGLE, key: 'hideDetailsMediaDescriptionSeason', label: () => $L('Season Pages'), desc: () => $L('Hide descriptions on season detail pages'), icon: 'video_library_outlined'},
 					{kind: KIND.TOGGLE, key: 'hideDetailsMediaDescriptionEpisode', label: () => $L('Episode Pages'), desc: () => $L('Hide descriptions on episode detail pages, season episode lists, and player drawer'), icon: 'play_circle_outline'},
 					{kind: KIND.TOGGLE, key: 'hideDetailsMediaDescriptionBoxSet', label: () => $L('Collection Pages'), desc: () => $L('Hide descriptions on collection and box set pages'), icon: 'collections_bookmark_outlined'}
+				]
+			},
+			{
+				// FLUXER: lo que se cambia en Tema, para el buscador y la vista previa.
+				id: 'themeOptions',
+				icon: 'palette_outlined',
+				menu: false,
+				label: () => fs.themeTitle,
+				description: () => fs.themeSubtitle,
+				rows: [
+					{kind: KIND.OPTION, key: 'focusBorderColor', label: () => $L('Focus Border Color'), options: getAccentColorOptions, fallback: () => $L('Theme Default'), icon: 'border_color'},
+					{kind: KIND.TOGGLE, key: 'cardFocusZoom', label: () => $L('Focus Expansion Animation'), desc: () => $L('Scale focused or hovered cards and tiles'), icon: 'zoom_in'},
+					{kind: KIND.OPTION, key: 'oledMode', label: () => $L('OLED Mode'), desc: () => $L('Deepen blacks and enrich artwork. Best on OLED displays.'), options: getOledModeOptions, fallback: () => $L('Off'), icon: 'contrast'},
+					{kind: KIND.OPTION, key: 'backdropBlurHome', label: () => $L('Browsing Background Blur'), options: getBlurOptions, value: (ctx) => blurStep(ctx.settings.backdropBlurHome), fallback: () => $L('Medium'), icon: 'blur_circular'}
 				]
 			},
 			{
