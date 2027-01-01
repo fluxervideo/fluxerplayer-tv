@@ -482,7 +482,8 @@ export default function Settings(props) {
 
   const onListFocus = (sid, stop) => {
     lastSid = sid
-    if (stop && stop.onFocus) stop.onFocus(page)
+    const peek = stop && (stop.onFocus || (stop.row && stop.row.onFocus)) // FLUXER: también en las filas
+    if (peek) peek(page)
     // A custom row like Check for Updates has no description, so the inspector clears instead of keeping the last row.
     setRowSid(sid)
     const row = describe(sid, s())
