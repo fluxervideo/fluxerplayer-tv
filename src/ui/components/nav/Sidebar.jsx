@@ -1,3 +1,4 @@
+import { currentCard } from '../../../fluxer/fluxerCards.js'
 import { For, Show, createMemo, createSignal } from 'solid-js'
 import { uiFont, fontFor, faceDy, themeSpacing } from '../../text.js'
 import { theme, rgba, glowShadow, SIDEBAR_W, SIDEBAR_OPEN_W } from '../../theme.js'
@@ -58,7 +59,8 @@ export default function Sidebar(props) {
   const friendsTick = friendsTicker()
   const [cur, setCur] = createSignal(1)
   const [held, setOpen] = createSignal(false)
-  const open = () => held() || !!props.opened
+  // FLUXER: también con el menú de Ajustes al lado.
+  const open = () => held() || !!props.opened || !!(currentCard() && currentCard().side)
   // FLUXER: la clave del grupo abierto (bibliotecas o un submenú del modo Gaming).
   const [openKey, setOpenKey] = createSignal(null)
   const [scroll, setScroll] = createSignal(0)

@@ -1,4 +1,4 @@
-import { createComputed, createMemo, createSignal, on } from 'solid-js'
+import { For, createComputed, createMemo, createSignal, on } from 'solid-js'
 import { cssShift, fontFor } from '../../text.js'
 import { hex } from '../../color.js'
 import { shadowColor } from '../../theme.js'
@@ -20,7 +20,7 @@ const ROW_H = 59
 const DEFAULT_TOKENS = { focus: '#00a4dcff', surfaceA: () => '#1e1e28f7', os: () => '#ffffff1a', onBackground: '#ffffffff' }
 
 const layoutItemMenu = (m) => {
-  const out = { titles: [], rows: [], lines: [], buttons: [] }
+  const out = { titles: [], rows: [], lines: [], buttons: [], dividers: [] }
   let y = 1 + 12 + 17
   wrapLines(m.title || '', 23, 'bold', W - 58)
     .slice(0, 2)
@@ -48,6 +48,11 @@ const layoutItemMenu = (m) => {
     out.h = y + 61 + 23 + 1
   } else {
     ;(m.actions || []).forEach((a, i) => {
+      // FLUXER: una línea encima de lo que va aparte.
+      if (a.apart) {
+        out.dividers.push({ k: `d${i}`, y: y + 7 })
+        y += 15
+      }
       out.rows.push({
         k: `r${i}-${a.id}`, id: a.id, i, y, icon: `icons/d/${a.icon}.webp`, label: a.label, font: fontFor(a.label),
         labelY: y + 13 + cssShift(23),
@@ -150,6 +155,7 @@ export default function ItemMenu(props) {
           border={{ width: 1, color: hex(t().focus) }}
         />
         <Texts list={titles()} />
+        <For each={laid().dividers}>{(d) => <view x={30} y={d.y} width={W - 60} height={1} color={t().os(0.16)} />}</For>
         <Icons list={icons()} />
         <Texts list={labels()} />
         <Texts list={lines()} />

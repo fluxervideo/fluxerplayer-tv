@@ -9,17 +9,22 @@ import Mosaic from './nav/Mosaic.jsx'
 import TopBar from './nav/TopBar.jsx'
 import Tabline from './nav/Tabline.jsx'
 import Atlas from './nav/Atlas.jsx'
+import FluxerCorner from '../../fluxer/FluxerCorner.jsx' // FLUXER
+import { current } from '../../app/router.js' // FLUXER
 import { syncFriends } from './nav/friends.js'
 
-const STYLES = { sidebar: Sidebar, reel: Reel, mosaic: Mosaic, topbar: TopBar, tabline: Tabline, atlas: Atlas }
+const STYLES = { sidebar: Sidebar, reel: Reel, mosaic: Mosaic, topbar: TopBar, tabline: Tabline, atlas: Atlas, corner: FluxerCorner }
 
 // `show` is App's chrome rule, and `hidden` fades the nav while a full-screen trailer plays. App
 // focuses it through the handle, which hands focus to the style on screen.
 export default function NavBar(props) {
   const store = getStore()
   let style
+  const atHome = createMemo(() => !current() || current().path === '/home')
   const kind = createMemo(() => {
     const s = settings.all()
+    // FLUXER: el menú lateral, solo en Inicio.
+    if (s.navbarPosition === 'left' && !atHome()) return 'corner'
     if (s.navbarPosition === 'left') return s.sidebarStyle === 'reel' || s.sidebarStyle === 'mosaic' ? s.sidebarStyle : 'sidebar'
     return s.topNavbarStyle === 'tabline' || s.topNavbarStyle === 'atlas' ? s.topNavbarStyle : 'topbar'
   })
@@ -29,6 +34,7 @@ export default function NavBar(props) {
   const handle = {
     available: () => !!props.show && !!style,
     focus: () => style && style.setFocus(),
+    side: () => kind() !== 'corner', // FLUXER
     takesEntry: () => kind() === 'topbar',
   }
   setNavHandle(handle)

@@ -1,6 +1,6 @@
 import $L from '../../../services/i18n.js'
 import { Show, createEffect, createMemo, on } from 'solid-js'
-import { navOnLeft } from '../../theme.js'
+import { homeNavOnLeft } from '../../theme.js'
 import { rowTypesOf } from '../../../utils/homeRowTypes.js'
 import HomeRows from '../home/HomeRows.jsx'
 import DetailSection from '../home/DetailSection.jsx'
@@ -50,7 +50,7 @@ export default function PreviewRows(props) {
   })
   const info = () => !props.band && !!shaped().length && shaped()[0].band
   const band = createMemo(() => {
-    const left = navOnLeft(props.s)
+    const left = homeNavOnLeft(props.s)
     const at = props.band || (info() ? infoBand(left) : { y: left ? 42 : 130, padTop: 0, pin: 0 })
     return { ...at, h: props.depth - at.y }
   })
@@ -66,7 +66,7 @@ export default function PreviewRows(props) {
     <TriedContext.Provider value={{ all: () => props.s, ratings: SAMPLE_RATINGS }}>
       <view width={1920} height={props.depth}>
         <Show when={info()}>
-          <DetailSection visible left={navOnLeft(props.s)} item={shaped()[0].items[0]} />
+          <DetailSection visible left={homeNavOnLeft(props.s)} item={shaped()[0].items[0]} />
         </Show>
         <Show when={shaped().length}>
           <HomeRows rows={shaped()} look={shaped()[0].look} band={band()} firstMargin={props.firstMargin} lit={!!props.lit} still />

@@ -90,7 +90,7 @@ export default function FluxerSaga(props) {
   // Pasando rápido no se carga el fondo de cada una.
   const showBackdrop = (now) => {
     clearTimeout(wait)
-    const url = backdropOf(part()) || backdrop() || parts().map(backdropOf).find(Boolean) || ''
+    const url = backdropOf(part())
     if (now) setBackdrop(url)
     else wait = setTimeout(() => setBackdrop(url), 220)
   }
@@ -298,6 +298,7 @@ export default function FluxerSaga(props) {
     )
   }
 
+  const empty = () => !!saga() && !onCover() && !backdrop()
   const bg = (a) => theme().background.slice(0, 7) + a
   return (
     <view
@@ -364,8 +365,10 @@ export default function FluxerSaga(props) {
         {(url) => <view width={PANEL_X} height={1080} src={url} textureOptions={COVER} />}
       </Show>
       </view>
-      <view width={PANEL_X} height={540} colorTop={bg('d9')} colorBottom={bg(onCover() ? '30' : '80')} />
-      <view y={540} width={PANEL_X} height={540} colorTop={bg(onCover() ? '30' : '80')} colorBottom={bg(onCover() ? 'b0' : 'f5')} />
+      {/* Sin fondo propio (aún sin estrenar, por ejemplo), negro. */}
+      <view width={PANEL_X} height={1080} color="#000000ff" alpha={empty() ? 1 : 0} />
+      <view width={PANEL_X} height={540} alpha={empty() ? 0 : 1} colorTop={bg('d9')} colorBottom={bg(onCover() ? '30' : '80')} />
+      <view y={540} width={PANEL_X} height={540} alpha={empty() ? 0 : 1} colorTop={bg(onCover() ? '30' : '80')} colorBottom={bg(onCover() ? 'b0' : 'f5')} />
       <view x={PANEL_X - 200} width={200} height={1080} colorLeft={bg('00')} colorRight={bg('ff')} />
       <view x={PANEL_X} width={PANEL_W} height={1080} color={theme().background} />
       <view x={PANEL_X} width={PANEL_W} height={1080} color={theme().os(0.05)} />

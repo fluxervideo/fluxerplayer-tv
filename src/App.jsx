@@ -94,7 +94,7 @@ const paintPage = (css) => {
 // The screens before Home, which draw no nav bar and never get the screensaver.
 const GATE_ROUTES = ['/', '/login', '/pin', '/setup']
 const NO_NAV =
-  /^\/(library|genre|genres|favorites|livetv|recordings|games|music|books|photos|album|artist|player|trailer|read|nowplaying|seerr\/browse)(\/|$)/
+  /^\/(library|genre|genres|favorites|livetv|recordings|games|music|books|photos|album|artist|player|trailer|read|nowplaying|seerr\/browse|fluxer\/arrange)(\/|$)/
 // Kids Mode refuses these however they're reached, from a home row or a search result too.
 // FLUXER: también Plataformas y Temáticas (el control remoto las abre sin menú).
 const KIDS_BLOCKED = /^\/(livetv|recordings|seerr|calendar|fluxer\/platforms|fluxer\/topics)/

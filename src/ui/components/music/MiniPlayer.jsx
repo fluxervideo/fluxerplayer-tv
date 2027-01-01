@@ -28,7 +28,7 @@ export default function MiniPlayer(props) {
   const [active, setActive] = createSignal(false)
   const isOn = createSelector(() => (active() ? cur() : null))
   let root
-  const shown = () => audio.active && settings.get('navbarPosition') !== 'left'
+  const shown = () => audio.active && (props.corner || settings.get('navbarPosition') !== 'left')
   const ink = () => props.ink || theme().onSurface
   const line = () => (audio.artist ? `${audio.title} - ${audio.artist}` : audio.title)
   // The marquee gets a pixel more than this, since the renderer's own measure can come out a fraction wider.

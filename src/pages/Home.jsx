@@ -12,10 +12,17 @@ import { barEnabled, featuredKey, loadFeaturedItems } from '../ui/components/hom
 import { FluxerHomeDecoration } from '../fluxer/FluxerDecoration.jsx' // FLUXER
 import { FAVORITE_SECTIONS, onFavoritesChanged } from '../fluxer/fluxerFavoritesChanges.js' // FLUXER
 import { rowDetailStyle } from '../fluxer/fluxerDetailStyle.js'
+import { newHomeOn, rowsBeforeHero } from '../fluxer/fluxerHubHome.js'
+import { homeTab, refreshHomeExtras, rowInTab } from '../fluxer/fluxerHome.js'
+import { shapeHome } from '../fluxer/fluxerHomeShape.js'
+import { heroRow } from '../fluxer/FluxerHeroRow.jsx'
+import FluxerHomeBar, { HOME_BAR_H } from '../fluxer/FluxerHomeBar.jsx'
+import { SHOWCASE_H } from '../fluxer/FluxerShowcase.jsx'
+import { tx } from '../ui/fx.js'
 import { barShare } from '../ui/components/home/barTree.js'
 import { drawnBarStyle, mediaBarTree } from '../state/themeTrees.js'
 import { homeLook, placeholderCard } from '../ui/components/home/look.js'
-import { allRowsBand, rowTypesOf } from '../utils/homeRowTypes.js'
+import { allRowsBand, rowTypeId, rowTypesOf } from '../utils/homeRowTypes.js'
 import { onScreen } from '../ui/components/home/onScreen.js'
 import { backdropFor, barBand, barPeek, barRowsMargin, createBackdropFocus, createRowLooks, createRowPreview, infoBand, sameBand, shapeRows } from '../ui/components/home/rowStack.js'
 import { setNavFeatured } from '../ui/components/nav/navEntries.js'
@@ -45,6 +52,9 @@ import { afterDraw } from '../ui/afterDraw.js'
 import { whenBackdrop } from '../ui/whenBackdrop.js'
 
 const KidsHome = lazy(() => import('./Kids/KidsHome.jsx'))
+
+// FLUXER: lo que suben y bajan los destacados, la barra y las filas del Inicio nuevo, a la vez.
+const GLIDE = tx({ y: { duration: 260, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' }, alpha: { duration: 250 } })
 
 // Home has two modes: the media bar filling the screen, and the rows. Down from the bar shows the
 // rows, Up from the first row shows the bar again, and the swap is instant. The rows sit in a band
@@ -97,7 +107,12 @@ function FullHome(props) {
   const store = getStore()
   const page = props.page
   const [rows, setRows] = createSignal([])
-  const [mode, setMode] = createSignal(barEnabled() ? 'bar' : 'rows')
+  // FLUXER: el Inicio nuevo, con las filas del Hub: los destacados, la barra y las filas, seguidos.
+  const newHome = createMemo(() => (settings.all(), newHomeOn()))
+  // Los destacados van arriba salvo que se hayan puesto más abajo.
+  const barOnTop = () => barEnabled() && !(newHomeOn() && rowsBeforeHero().length)
+  const [mode, setMode] = createSignal(barOnTop() ? 'bar' : 'rows')
+  const [zone, setZone] = createSignal('hero')
   const [featured, setFeatured] = createSignal([])
   const [barStyle, setBarStyle] = createSignal(drawnBarStyle(settings.all()))
   // The theme's own bar layout, built on the Moonfin bar and drawn in its share of the screen
@@ -111,6 +126,7 @@ function FullHome(props) {
   const [partyAlert, setPartyAlert] = createSignal(null)
   let root
   let bar
+  let pill // FLUXER
   let list
   let detail
   let slots = []
@@ -138,10 +154,36 @@ function FullHome(props) {
   // The rows' node as a signal too, so the band follows the row they're on.
   const [rowsList, setRowsList] = createSignal(null)
   const partyRow = createMemo(() => (partyRooms().length && partiesEnabled() ? partyRowOf(partyRooms(), look(), store.serverType === 'jellyfin') : null))
-  const shaped = whenDrawn(() => (partyRow() ? [partyRow()] : []).concat(shapeRows(rows(), s(), rowTypes(), rowLooks())))
+  const shaped = whenDrawn(() => {
+    const party = partyRow() ? [partyRow()] : []
+    if (!newHome()) return party.concat(shapeRows(rows(), s(), rowTypes(), rowLooks()))
+    // FLUXER
+    const before = barEnabled() && featured().length ? rowsBeforeHero() : []
+    const out = []
+    let pending = []
+    let heroAt = before.length ? -1 : -2
+    const flush = () => {
+      out.push(...shapeHome(pending, s(), look(), (list) => shapeRows(list, s(), rowTypes(), rowLooks())))
+      pending = []
+    }
+    const putHero = () => {
+      flush()
+      heroAt = out.length
+      out.push(heroRow({ items: featured(), style: barStyle(), tree: barTree(), onBarInfo, onBarPlay, look: look() }))
+    }
+    rows().forEach((r) => {
+      if (heroAt === -1 && before.indexOf(r._section || String(r.id).replace(/^ph-/, '')) < 0) putHero()
+      const row = rowInTab(r, homeTab())
+      if (row) pending.push(row)
+    })
+    if (heroAt === -1) putHero()
+    flush()
+    return party.concat(out)
+  })
+  const showcase = () => newHome() && barStyle() === 'showcase' && barOnTop()
   // The first row's title and the top half of its cards along the bottom of the bar.
   const rowPeek = createMemo(() => {
-    if (mode() !== 'bar' || !barEnabled() || !featured().length) return 0
+    if (mode() !== 'bar' || !barEnabled() || !featured().length || showcase()) return 0
     // FLUXER: con Kayrousel la primera fila asoma siempre.
     const slider = barStyle() === 'kayrousel'
     const peek = barPeek(shaped()[0], slider ? { ...s(), mediaBarRowPeek: true } : s(), rowTypes(), barStyle())
@@ -162,6 +204,11 @@ function FullHome(props) {
     () => {
       const L = look()
       const left = L.left
+      // FLUXER: bajo la barra, o bajo los destacados con la barra detrás.
+      if (newHome() && (mode() === 'rows' || showcase())) {
+        const y = mode() === 'rows' ? HOME_BAR_H : SHOWCASE_H + HOME_BAR_H
+        return { y, h: 1080 - HOME_BAR_H, padTop: 0, pin: 14 }
+      }
       if (mode() === 'rows') {
         // Under Classic's info area the rows start below it, and with the top bar keep its 130px clearance.
         if (bandRow()) return infoBand(left)
@@ -173,7 +220,7 @@ function FullHome(props) {
     undefined,
     { equals: sameBand },
   )
-  const firstMargin = () => (mode() === 'bar' ? barRowsMargin(barStyle(), rowPeek()) : 40)
+  const firstMargin = () => (newHome() ? 14 : mode() === 'bar' ? barRowsMargin(barStyle(), rowPeek()) : 40)
   // The card previews stop whenever the rows leave the screen (the bar, another page).
   const rowPreview = createRowPreview(() => active() && mode() === 'rows')
   const { previewKey, cardHole } = rowPreview
@@ -185,15 +232,16 @@ function FullHome(props) {
   // A bar over the whole screen, with none of the rows in sight. They build once one has loaded.
   const barOnly = () => mode() === 'bar' && band().y >= 1080
   const showRows = () => !loading() && shaped().length > 0 && (!barOnly() || anyLoaded())
-  const empty = () => mode() === 'rows' && !loading() && !rows().length
+  const empty = () => !loading() && (newHome() ? !shaped().length : mode() === 'rows' && !rows().length)
   const skeleton = createMemo(() => {
     if (!loading()) return null
     const L = look()
     const card = placeholderCard(L, s(), 'portrait')
-    return skeletonBoxes({ style: L.style, top: L.left ? 0 : 130, inset: L.inset, cardW: card.w, cardH: card.h, spacing: L.spacing, carousel: L.style === 'carousel' })
+    return skeletonBoxes({ style: L.style, top: newHome() ? (showcase() ? SHOWCASE_H + 60 : 60) : L.left ? 0 : 130, inset: L.inset, cardW: card.w, cardH: card.h, spacing: L.spacing, carousel: L.style === 'carousel' })
   })
   // No backdrop while the bar is up, except behind the Aya frame, which floats in the page.
   const backdrop = () => {
+    if (newHome() && barStyle() !== 'aya') return '' // FLUXER: el Inicio nuevo va sobre el fondo liso
     if (mode() === 'bar' && barStyle() !== 'aya') return ''
     return backdropFor(backItem())
   }
@@ -212,6 +260,7 @@ function FullHome(props) {
   }
 
   const focusZone = () => {
+    if (newHome() && pill && zone() === 'pill') return pill.setFocus() // FLUXER
     if (mode() === 'bar' && bar) bar.setFocus()
     else if (list) list.setFocus()
   }
@@ -369,7 +418,8 @@ function FullHome(props) {
   // Every section holds its place from the start with its title over placeholder cards, the ones
   // held back too, except a section known to come back empty, and gives way to the rows it has.
   const publish = () => {
-    const before = list && rows()[list.cur()]
+    const shownRows = () => (newHome() ? shaped() : rows()) // FLUXER: no son las mismas
+    const before = list && shownRows()[list.cur()]
     const out = []
     // Two rows under one key would make the rows list hand each its props in turn without end, so
     // a repeat (the same server saved twice) is left out.
@@ -388,10 +438,10 @@ function FullHome(props) {
     setRows(out)
     // Focus follows its row as others land above it, but stays on the first row until the viewer moves.
     if (list && before && touched) {
-      const at = out.findIndex((r) => r.key === before.key)
+      const at = shownRows().findIndex((r) => r.key === before.key)
       if (at >= 0 && at !== list.cur()) list.focusRow(at)
     } else if (list && !touched && list.focused()) {
-      const first = out.findIndex((r) => !r.isPlaceholder)
+      const first = shownRows().findIndex((r) => !r.isPlaceholder)
       if (first >= 0 && first < list.cur()) list.focusRow(first)
     }
   }
@@ -507,7 +557,8 @@ function FullHome(props) {
     const run = ++loadRun
     starting = true
     setLoading(true)
-    setMode(barEnabled() ? 'bar' : 'rows')
+    setMode(barOnTop() ? 'bar' : 'rows')
+    setZone('hero')
     // Signing in as someone else throws the rows away. An ordinary load keeps them.
     const who = `${getApiKey()}:${getUserId()}`
     if (cache.memoryCache.owner !== who) {
@@ -648,6 +699,11 @@ function FullHome(props) {
 
   // The sections held back load once focus comes within a few rows of where they sit.
   const loadNear = (cur = 0) => {
+    // FLUXER: la misma fila, contada en las cargadas.
+    if (newHome() && shaped()[cur]) {
+      const key = shaped()[cur].key
+      cur = Math.max(0, rows().findIndex((r) => r.key === key))
+    }
     const due = []
     let at = 0
     slots.forEach((slot) => {
@@ -682,6 +738,17 @@ function FullHome(props) {
       })
   }
 
+  // FLUXER: en Películas y Series hay que mirar en todas las filas.
+  createEffect(
+    on(
+      homeTab,
+      (tab) => {
+        const due = tab === 'all' ? [] : slots.filter((slot) => !slot.started)
+        if (due.length) loadSlots(due, gen)
+      },
+      { defer: true },
+    ),
+  )
   // Watch Parties, polled while Home shows. A party that started while Home was up shows for eight
   // seconds, a newer one taking its place.
   let alertTimer = null
@@ -707,6 +774,7 @@ function FullHome(props) {
       party.setActive(now)
       if (!now || was === undefined) return
       store.navSection = 'home'
+      refreshHomeExtras() // FLUXER
       // Blocking a rating doesn't change any setting, so the bar's own key is compared too.
       if (stale || featuredKey() !== barKey) applySettings(true)
       // The catch-up reads go out once Home has drawn again.
@@ -804,11 +872,13 @@ function FullHome(props) {
   onMount(() => {
     store.navSection = 'home'
     load()
+    afterHomeReady().then(() => refreshHomeExtras()) // FLUXER
   })
 
   const backdropFocus = createBackdropFocus(setBackItem)
   const onRowFocus = (card, rowKey, index, rowIndex) => {
     setMode('rows')
+    setZone('hero')
     loadNear(rowIndex)
     backdropFocus(card.raw, bandRow(), detail)
   }
@@ -848,6 +918,31 @@ function FullHome(props) {
       router.to(path, detailStyle ? { ...data, detailStyle } : data)
     }
   }
+  // FLUXER: de los destacados a la barra, y de la barra a las filas; y al revés.
+  const toPill = () => {
+    if (!pill) return false
+    batch(() => {
+      if (featured().length && barOnTop()) setMode('bar')
+      setZone('pill')
+    })
+    if (detail) detail.clear()
+    pill.setFocus()
+    return true
+  }
+  const pillUp = () => {
+    if (featured().length && barOnTop() && bar) {
+      batch(() => (setMode('bar'), setZone('hero')))
+      bar.setFocus()
+    } else focusNav()
+    return true
+  }
+  const pillDown = () => {
+    if (starting || !list || !shaped().some((r) => !r.isPlaceholder)) return true
+    touched = true
+    batch(() => (setMode('rows'), setZone('hero')))
+    list.focusRow(0)
+    return true
+  }
   const onBarInfo = (it) => {
     if (isExternalItem(it)) return openSeerr(it)
     const [path, data] = routeForItem(it)
@@ -882,7 +977,12 @@ function FullHome(props) {
       // The bar or the rows, whichever the Magic Remote's cursor focuses (app/pointer.js).
       onPointerFocus={(n) => {
         for (let p = n; p; p = p.parent) {
+          if (pill && p === pill) {
+            setZone('pill')
+            return false
+          }
           if (bar && p === bar) {
+            setZone('hero')
             if (mode() !== 'bar') setMode('bar')
             focusZone()
             return true
@@ -897,6 +997,7 @@ function FullHome(props) {
       // Up from the first row goes back to the bar, and Up from the bar, or from the rows with no bar,
       // goes to the nav.
       onUp={() => {
+        if (newHome()) return mode() === 'rows' ? toPill() : (focusNav(), true) // FLUXER
         if (mode() === 'rows' && featured().length && barEnabled()) {
           setMode('bar')
           // Picking from the bar comes back to the bar, and the info area lets go of the title.
@@ -908,6 +1009,7 @@ function FullHome(props) {
       onDown={() => {
         // Until the launch's first rows are in, a row that came from storage could take focus ahead of
         // the one above it.
+        if (newHome() && mode() === 'bar') return toPill() // FLUXER
         if (mode() !== 'bar' || starting || !anyLoaded()) return true
         touched = true
         setMode('rows')
@@ -922,6 +1024,9 @@ function FullHome(props) {
       // Back below the top row returns the list to it rather than leaving, so the exit prompt only
       // shows from the top of the screen. Anything else goes on to App, which asks to exit.
       onBack={() => {
+        // FLUXER: de la barra o de las filas, arriba del todo.
+        if (newHome() && featured().length && barOnTop() && (mode() === 'rows' || zone() === 'pill')) return pillUp()
+        if (newHome() && mode() === 'rows' && zone() === 'pill') return false
         if (mode() === 'rows' && list && list.cur() > 0) {
           list.focusRow(0)
           return true
@@ -938,7 +1043,7 @@ function FullHome(props) {
       />
 
       <view>
-        <Show when={barComponent(barEnabled() ? barStyle() : 'off', barTree())} keyed>
+        <Show when={barComponent(barOnTop() ? barStyle() : 'off', barTree())} keyed>
           {(Bar) => (
             <Dynamic
               component={Bar}
@@ -948,7 +1053,10 @@ function FullHome(props) {
               tree={barTree()}
               // Just above 0 while Home loads, so the bar's art loads behind the skeleton and none of
               // its buttons show over it.
-              alpha={mode() === 'bar' ? (loading() ? 0.001 : 1) : 0}
+              // FLUXER: el escaparate sube con la página en vez de quitarse.
+              y={showcase() && mode() !== 'bar' ? -SHOWCASE_H : 0}
+              glide={GLIDE}
+              alpha={mode() === 'bar' || showcase() ? (loading() ? 0.001 : 1) : 0}
               onBarSlide={onBarSlide}
               onBarInfo={onBarInfo}
               onBarPlay={onBarPlay}
@@ -970,6 +1078,7 @@ function FullHome(props) {
             rows={shaped()}
             look={look()}
             band={band()}
+            glide={newHome() ? GLIDE : undefined}
             firstMargin={firstMargin()}
             preview={previewKey()}
             alpha={rowsAlpha()}
@@ -983,6 +1092,12 @@ function FullHome(props) {
               loadNear(cur)
             }}
           />
+        </Show>
+      </view>
+      <view>
+        {/* FLUXER: la barra del Inicio nuevo, que baja con los destacados y se queda arriba. */}
+        <Show when={newHome()}>
+          <FluxerHomeBar ref={(n) => (pill = n)} y={showcase() && mode() === 'bar' ? SHOWCASE_H : 0} solid={mode() === 'rows'} glide={GLIDE} onUp={pillUp} onDown={pillDown} />
         </Show>
       </view>
       <view>

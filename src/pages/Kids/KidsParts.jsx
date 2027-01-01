@@ -1,6 +1,6 @@
 import { hex } from '../../ui/color.js'
 import { fontFor, textWidth } from '../../ui/text.js'
-import { navOnLeft, sideNavRoom } from '../../ui/theme.js'
+import { homeNavOnLeft, homeSideNavRoom } from '../../ui/theme.js'
 import { getServerUrl } from '../../services/jellyfinApi.js'
 import { getImageUrl } from '../../utils/helpers.js'
 import { KIDS_COLORS as K } from '../../utils/kidsMode.js'
@@ -12,9 +12,9 @@ export const COVER = { resizeMode: { type: 'cover' } }
 const WHITE = hex('#ffffffff')
 
 // Left of the classic sidebar's rail or Reel and Mosaic's control, and under a top bar.
-export const kidsEdges = () => {
-  const room = sideNavRoom()
-  return { left: room === 'rail' ? 176 : room === 'control' ? 120 : 84, top: navOnLeft() ? 48 : 130, right: 84 }
+export const kidsEdges = (home) => {
+  const room = home ? homeSideNavRoom() : null
+  return { left: room === 'rail' ? 176 : room === 'control' ? 120 : 84, top: home && homeNavOnLeft() ? 48 : 130, right: 84 }
 }
 
 export const posterUrl = (item, maxHeight) => {

@@ -342,9 +342,13 @@ export const SIDEBAR_OPEN_W = 280
 //   'control' for Reel and Mosaic (a small control at the top left until they open), null for a
 //   top bar. Each page picks its own padding for these.
 const pick = (s, key) => (s ? s[key] : settings.get(key))
-export const navOnLeft = (s) => pick(s, 'navbarPosition') === 'left'
-export const sideNavRoom = (s) => {
-  if (!navOnLeft(s)) return null
+// FLUXER: el menú lateral solo va en Inicio (homeNavOnLeft y homeSideNavRoom). Las demás pantallas se colocan como
+// con el menú arriba, donde llevan la flecha y la casita (fluxer/FluxerCorner.jsx).
+export const navOnLeft = () => false
+export const sideNavRoom = () => null
+export const homeNavOnLeft = (s) => pick(s, 'navbarPosition') === 'left'
+export const homeSideNavRoom = (s) => {
+  if (!homeNavOnLeft(s)) return null
   const style = pick(s, 'sidebarStyle')
   return style === 'reel' || style === 'mosaic' ? 'control' : 'rail'
 }

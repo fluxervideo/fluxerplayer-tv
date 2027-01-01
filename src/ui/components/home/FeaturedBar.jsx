@@ -4,7 +4,7 @@ import RatingsRow from './RatingsRow.jsx'
 import CarouselArrow from './CarouselArrow.jsx'
 import { MoonfinBox, MoonfinMeta, SHIFT } from './MoonfinPieces.jsx'
 import { displayFont, displaySpacing, fontFor, hasDisplayFace, themeSpacing } from '../../text.js'
-import { theme, navOnLeft } from '../../theme.js'
+import { theme, homeNavOnLeft } from '../../theme.js'
 import { perfTier, tier } from '../../tier.js'
 import { useTried } from '../previews/tried.js'
 import Scenery from '../previews/Scenery.jsx'
@@ -55,7 +55,7 @@ export default function FeaturedBar(props) {
     const t = theme()
     const glow = t.textGlow[0]
     return {
-      left: navOnLeft(s),
+      left: homeNavOnLeft(s),
       hideDesc: s.hideHomeMediaDescription === true,
       spacing: themeSpacing(),
       titleFont: hasDisplayFace() ? displayFont('bold') : null,

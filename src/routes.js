@@ -39,6 +39,8 @@ const FluxerUniverses = lazy(() => import('./fluxer/FluxerUniverses.jsx')) // FL
 const FluxerUniverse = lazy(() => import('./fluxer/FluxerUniverse.jsx')) // FLUXER
 const FluxerUniverseAll = lazy(() => import('./fluxer/FluxerUniverseAll.jsx')) // FLUXER
 const FluxerPlatforms = lazy(() => import('./fluxer/FluxerPlatforms.jsx')) // FLUXER
+const FluxerLibraries = lazy(() => import('./fluxer/FluxerLibraries.jsx')) // FLUXER
+const FluxerArrange = lazy(() => import('./fluxer/FluxerArrange.jsx')) // FLUXER
 const FluxerTopics = lazy(() => import('./fluxer/FluxerTopics.jsx')) // FLUXER
 const FluxerSaga = lazy(() => import('./fluxer/FluxerSaga.jsx')) // FLUXER
 const FluxerRewards = lazy(() => import('./fluxer/FluxerRewards.jsx')) // FLUXER
@@ -80,6 +82,8 @@ defineRoutes([
   { path: '/seerr/item/:mediatype/:id', component: Details, keepAlive: true },
   { path: '/seerr/browse/:kind/:mediatype/:itemid', component: SeerrBrowse, keepAlive: true },
   { path: '/fluxer/platforms', component: FluxerPlatforms, keepAlive: true }, // FLUXER
+  { path: '/fluxer/libraries', component: FluxerLibraries, keepAlive: true }, // FLUXER
+  { path: '/fluxer/arrange', component: FluxerArrange }, // FLUXER
   { path: '/fluxer/topics', component: FluxerTopics, keepAlive: true }, // FLUXER
   { path: '/fluxer/sagas', component: FluxerSagas, keepAlive: true }, // FLUXER
   { path: '/fluxer/universes', component: FluxerUniverses, keepAlive: true }, // FLUXER

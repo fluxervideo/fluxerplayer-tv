@@ -5,7 +5,7 @@
 import { For, createMemo, createSignal } from 'solid-js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { openItemMenu } from '../ui/components/modals/ItemMenuHost.jsx'
 import { playKey } from './fluxerPlayKey.js'
 import { sagaHold } from './fluxerHold.js'
@@ -68,7 +68,7 @@ export default function FluxerRowsView(props) {
   }
   const horizontal = (by) => {
     const { r, c } = at()
-    if (by < 0 && c === 0) focusNav()
+    if (by < 0 && c === 0) focusSideNav()
     else if (cell() && c + by < cell().count) goTo(r, c + by)
     return true
   }

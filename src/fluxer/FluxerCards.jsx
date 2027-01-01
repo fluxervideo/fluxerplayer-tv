@@ -20,6 +20,7 @@ import { SPEED_SYMPTOMS, SYMPTOMS, reportBody, reportTitle } from './fluxerRepor
 import ItemMenu from '../ui/components/modals/ItemMenu.jsx'
 import { detailTokens } from '../pages/Details/modern/tokens.js'
 import FluxerReportTest from './FluxerReportTest.jsx'
+import FluxerGear from './FluxerGear.jsx'
 import FluxerSagaWatched from './FluxerSagaWatched.jsx'
 import { fs } from './fluxerStrings.js'
 
@@ -206,6 +207,12 @@ export default function FluxerCards(props) {
             </Match>
             <Match when={of('sagaWatched')} keyed>
               {(card) => <FluxerSagaWatched ref={take} title={card.title} load={card.load} onDone={() => answer('cancel')} />}
+            </Match>
+            <Match when={of('gear')} keyed>
+              {(card) => <FluxerGear ref={take} settings={card.settings} arrange={card.arrange} held={card.held} side={card.side} onDone={() => answer('cancel')} />}
+            </Match>
+            <Match when={of('homeMenu')} keyed>
+              {(card) => <FluxerGear ref={take} title={card.title} items={card.items} onPick={answer} onDone={() => answer('cancel')} />}
             </Match>
             <Match when={of('report')} keyed>
               {(card) => <Report ref={take} item={card.item} before={card.before} onDone={() => answer('cancel')} />}

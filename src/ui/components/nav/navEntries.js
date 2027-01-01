@@ -6,6 +6,8 @@ import { seerrState } from '../../../state/seerr.js'
 import { shell, shellApp } from '../../../state/shell/shellState.js'
 import { routeForLibrary } from '../../../state/libraryRoutes.js'
 import { focusActivePage } from '../../../state/pages.js'
+import { newHomeOn } from '../../../fluxer/fluxerHubHome.js'
+import { openGear } from '../../../fluxer/fluxerHome.js'
 import { goHome } from '../library/goHome.js'
 import { browseRefresh } from '../../../state/browseCache.js'
 import { isKidsMode } from '../../../utils/kidsMode.js'
@@ -197,6 +199,8 @@ export const openEntry = (nav, entry) => {
     nav.$router.to('/settings', { initial: 'friends' })
     return
   }
+  // FLUXER: en el Inicio nuevo, el mismo menú que la rueda de la barra.
+  if (entry.key === 'settings' && newHomeOn() && nav.$router.currentRoute && nav.$router.currentRoute.path === '/home') return openGear(true, false, true, true)
   // Home from Home refreshes the media bar and goes nowhere, and the other pages reopen only when
   // they aren't already showing.
   if (entry.route && nav.$router.currentRoute && nav.$router.currentRoute.path === entry.route) {

@@ -6,7 +6,7 @@ import { fontsReady } from '../ui/components/library/measure.js'
 import { fontFor, uiFont } from '../ui/text.js'
 import { theme } from '../ui/theme.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { quizRanking } from './fluxerQuiz.js'
 import { useTrouble } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
@@ -51,7 +51,7 @@ export default function FluxerQuizRanking() {
   const listed = () => Boolean(data() && (data().me || rows().some((r) => r.me)))
   const move = (by) => {
     const to = period() + by
-    if (to < 0) return focusNav()
+    if (to < 0) return focusSideNav() || true
     if (to >= PERIODS.length) return true
     setPeriod(to)
     load()

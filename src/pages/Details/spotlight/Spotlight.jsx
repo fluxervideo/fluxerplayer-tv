@@ -166,7 +166,7 @@ export default function Spotlight(props) {
     setShade(shadeColor)
     setScrim(scrimUrl)
 
-    const left = s.navbarPosition === 'left'
+    const left = false
     const x0 = left ? 120 : PAD
     const y0 = left ? PAD : 135
 

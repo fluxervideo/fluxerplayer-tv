@@ -1,5 +1,5 @@
 // What Home's rows look like for the current settings, theme and platform, in pixels and colors.
-import { navOnLeft, theme, rgba } from '../../theme.js'
+import { homeNavOnLeft, theme, rgba } from '../../theme.js'
 import { getPlatform } from '../../../platform.js'
 import { getPerfTier } from '../../../utils/perfTier.js'
 import { homeRowSpacing } from './modernCardLayout.js'
@@ -15,7 +15,7 @@ export const homeLook = (s) => {
   const platform = getPlatform()
   const tier = getPerfTier()
   // Home has only the sidebar's offset and the top bar's, and Reel and Mosaic take the sidebar's.
-  const left = navOnLeft(s)
+  const left = homeNavOnLeft(s)
   const style = s.homeRowsStyle === 'v1' ? 'classic' : s.homeRowsStyle === 'carousel' ? 'carousel' : 'modern'
   // A modern card's open speeds. The lower tiers open it at once.
   const openMs = tier === 'high' ? { extraSlow: 450, slow: 300, medium: 180, fast: 90 }[s.modernCardTransitionSpeed] || 0 : 0

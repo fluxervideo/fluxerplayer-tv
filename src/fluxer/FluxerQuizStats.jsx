@@ -6,7 +6,7 @@ import { fontsReady } from '../ui/components/library/measure.js'
 import { fontFor, uiFont } from '../ui/text.js'
 import { theme } from '../ui/theme.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { quizStats } from './fluxerQuiz.js'
 import FluxerQuizChart, { CHART_H } from './FluxerQuizChart.jsx'
 import { nextDay } from './fluxerQuizChart.js'
@@ -71,7 +71,7 @@ export default function FluxerQuizStats() {
       }}
       onLeft={() => {
         const to = days() ? nextDay(days(), picked(), -1) : picked()
-        if (to === picked()) return focusNav()
+        if (to === picked()) return focusSideNav() || true
         setPicked(to)
         return true
       }}

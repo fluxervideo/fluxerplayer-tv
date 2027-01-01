@@ -7,7 +7,7 @@ import { fontFor, uiFont } from '../ui/text.js'
 import { theme } from '../ui/theme.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { canPlayFree, quizHome, quizRanking, startDaily, startFree } from './fluxerQuiz.js'
 import { askCard } from './fluxerRewardCards.js'
 import { startMixed } from './fluxerLibraryQuiz.js'
@@ -146,7 +146,7 @@ export default function FluxerQuiz(props) {
       }}
       onLeft={() => {
         const row = current()
-        if (!row || !cycle(row, -1)) focusNav()
+        if (!row || !cycle(row, -1)) focusSideNav()
         return true
       }}
       onRight={() => {

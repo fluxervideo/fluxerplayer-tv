@@ -61,7 +61,7 @@ export default function FluxerGridPage(props) {
         grid.setFocus()
         return true
       }}
-      onLeft={toNav}
+      onLeft={() => true}
       onUp={toNav}
       onBack={() => {
         router.back()

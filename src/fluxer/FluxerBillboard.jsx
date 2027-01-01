@@ -2,7 +2,7 @@
 // datos del título elegido y los carteles. Props como las demás barras (ui/components/home/bars.js).
 import { For, Show, createEffect, on } from 'solid-js'
 import * as settings from '../state/settings.js'
-import { navOnLeft, theme } from '../ui/theme.js'
+import { homeNavOnLeft, theme } from '../ui/theme.js'
 import { hex } from '../ui/color.js'
 import { fontFor, uiFont } from '../ui/text.js'
 import { textWidth } from '../ui/components/library/measure.js'
@@ -22,7 +22,7 @@ const FADE = { alpha: { duration: 400 } }
 
 export default function FluxerBillboard(props) {
   const b = fluxerBar(props)
-  const left = () => (navOnLeft(settings.all()) ? 90 : 0)
+  const left = () => (homeNavOnLeft(settings.all()) ? 90 : 0)
   const panelW = () => left() + 810
   const height = () => 1080 - (props.rowPeek || 0)
   const bandY = () => height() - (props.rowPeek ? 24 : 72) - BAND_H

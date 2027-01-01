@@ -8,7 +8,7 @@ import { fontFor, uiFont } from '../ui/text.js'
 import { theme } from '../ui/theme.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { equipReward, loadRewards } from './fluxerGaming.js'
 import { quizOffered } from './fluxerQuiz.js'
 import { progressPart, progressText } from './fluxerRewardCards.js'
@@ -98,7 +98,7 @@ export default function FluxerRewardsHome(props) {
   }
   const side = (by) => {
     const row = current()
-    if (!row || row.id !== 'title') return by < 0 ? focusNav() : true
+    if (!row || row.id !== 'title') return (by < 0 && focusSideNav()) || true
     setTitleAt((titleAt() + by + titles().length) % titles().length)
     return true
   }

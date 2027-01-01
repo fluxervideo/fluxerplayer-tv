@@ -136,7 +136,7 @@ export default function FluxerUniverses(props) {
         view.setFocus()
         return true
       }}
-      onLeft={toNav}
+      onLeft={() => true}
       onUp={toNav}
       onBack={() => {
         router.back()

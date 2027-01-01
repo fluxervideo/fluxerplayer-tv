@@ -12,6 +12,8 @@ export const PROFILE = 'tv';
 const KEY = 'fluxer_home';
 const PREFIX = 'fluxer:';
 const FIRST_WAIT = 5000;
+// La versión del inicio que se pide: con sus filas propias (recomendado, botones, géneros…).
+const HOME = 2;
 
 let data = null;
 let owner = null;
@@ -26,6 +28,16 @@ export const connectHubHome = (connected) => {
 export const hubHome = () => data;
 export const hubRowsActive = () => Boolean(data && Array.isArray(data.rows));
 
+/** El inicio nuevo: con las filas del Hub. */
+export const newHomeOn = hubRowsActive;
+
+/** Las formas de los destacados; la primera, la normal. */
+export const HERO_MODES = ['showcase', 'kayrousel', 'fluxer', 'moonfin', 'makd', 'bookshelf', 'gallery', 'banner', 'aya'];
+export const heroModeOf = (style) => (style && HERO_MODES.includes(style.hero) ? style.hero : 'showcase');
+
+/** Las filas que no llevan títulos. */
+export const PANEL_KINDS = ['profile', 'play', 'shortcuts', 'genres', 'topics'];
+
 // ── Traducción de las filas ────────────────────────────────────────────────
 
 const flat = (text) => String(text || '').replace(/[_-]/g, '').toLowerCase();
@@ -37,12 +49,12 @@ export const moonfinRow = (type) => {
 	return DEFAULT_HOME_ROWS.find((row) => row.id === MOONFIN_ROWS[wanted] || flat(homeRowIdToServer(row.id)) === wanted);
 };
 
-const rowIdOf = (row) => {
+export const rowIdOf = (row) => {
 	if (row.kind === 'moonfin') return moonfinRow(row.moonfin_type)?.id || null;
-	return ['list', 'platforms', 'sagas', 'ad'].includes(row.kind) ? PREFIX + row.key : null;
+	return ['list', 'platforms', 'sagas', 'ad', 'recommended', ...PANEL_KINDS].includes(row.kind) ? PREFIX + row.key : null;
 };
 
-const isMediaBar = (row) => row.kind === 'moonfin' && flat(row.moonfin_type) === 'mediabar';
+export const isMediaBar = (row) => row.kind === 'moonfin' && flat(row.moonfin_type) === 'mediabar';
 
 /** El inicio del Hub como lo entiende la app: {homeRows, homeRowTypes, mediaBar}. */
 export const translateHome = (home) => {
@@ -68,13 +80,18 @@ export const translateHome = (home) => {
 	(home.catalog || []).forEach((row) => add(row, false));
 	const all = home.all_style || {};
 	const homeRowTypes = readRowTypes({all: {...all, type: all.type || 'carousel'}, rows});
-	return {homeRows, homeRowTypes, mediaBar: (home.rows || []).some(isMediaBar)};
+	const bar = (home.rows || []).findIndex(isMediaBar);
+	return {
+		homeRows, homeRowTypes, mediaBar: bar >= 0, heroMode: bar < 0 ? 'off' : heroModeOf(home.rows[bar].style),
+		// Cuántas filas van antes de los destacados.
+		heroAt: bar < 0 ? 0 : home.rows.slice(0, bar).filter(rowIdOf).length
+	};
 };
 
 const styleOf = (entry) => {
 	if (!entry) return null;
 	const style = {};
-	['type', 'details', 'imageType'].forEach((key) => {
+	['type', 'details', 'imageType', 'hero'].forEach((key) => {
 		if (entry[key] !== undefined && entry[key] !== '') style[key] = entry[key];
 	});
 	return Object.keys(style).length ? style : null;
@@ -112,10 +129,10 @@ const apply = () => {
 		const defaults = hubSettingsToLocal(data.settings);
 		const locked = hubSettingsToLocal(data.locked);
 		if (hubRowsActive()) {
-			const {homeRows, homeRowTypes, mediaBar} = translateHome(data);
+			const {homeRows, homeRowTypes, heroMode} = translateHome(data);
 			locked.homeRows = homeRows;
 			if (homeRowTypes) Object.assign(locked, {homeRowTypes}, legacyFields(homeRowTypes));
-			if (!mediaBar) locked.featuredBarStyle = 'off';
+			locked.featuredBarStyle = heroMode;
 		}
 		setHubLayers(defaults, locked);
 	}
@@ -132,7 +149,7 @@ const store = async (next) => {
 export const refreshHubHome = async () => {
 	const who = activeOwner();
 	const started = latestSave;
-	const next = await appRequest(`player-home?profile=${PROFILE}`, {owner: who});
+	const next = await appRequest(`player-home?profile=${PROFILE}&home=${HOME}`, {owner: who});
 	if (next && who === activeOwner() && who === owner && started === latestSave) await store(next);
 };
 
@@ -159,7 +176,7 @@ const save = async () => {
 	const body = pending;
 	const mine = ++latestSave;
 	const who = owner;
-	const next = await appRequest('player-home', {method: 'PUT', body, owner: who}).catch(() => null);
+	const next = await appRequest(`player-home?home=${HOME}`, {method: 'PUT', body, owner: who}).catch(() => null);
 	if (who !== owner || mine !== latestSave || saveTimer) return;
 	pending = null;
 	// Si no se ha podido guardar, se vuelve a lo que hay en el Hub.
@@ -185,18 +202,51 @@ export const takeHomeChanges = (current, patch) => {
 	pending = body;
 	const locked = hubSettingsToLocal(data.locked);
 	Object.assign(locked, {homeRows: kept, homeRowTypes}, legacyFields(homeRowTypes));
-	if (!before.mediaBar) locked.featuredBarStyle = 'off';
+	locked.featuredBarStyle = before.heroMode;
 	setHubLayers(hubSettingsToLocal(data.settings), locked);
 	clearTimeout(saveTimer);
 	saveTimer = setTimeout(save, 1200);
 	return rest;
 };
 
+/** Guarda el orden de «Ordenar Inicio»: las filas que se ven, [{key, style}]. */
+export const saveHubOrder = async (rows, style) => {
+	clearTimeout(saveTimer);
+	saveTimer = null;
+	pending = null;
+	const mine = ++latestSave;
+	const who = owner;
+	const body = {profile: PROFILE, rows: rows.map((row) => ({key: row.key, style: styleOf(row.style)})), all_style: style || (data && data.all_style) || null};
+	const next = await appRequest(`player-home?home=${HOME}`, {method: 'PUT', body, owner: who}).catch(() => null);
+	if (!next || who !== owner || mine !== latestSave) return false;
+	await store(next);
+	return true;
+};
+
+/** Cambia la forma de los destacados (el asistente y el control remoto). */
+export const saveHeroMode = (mode) => {
+	if (!hubRowsActive() || !HERO_MODES.includes(mode)) return Promise.resolve(false);
+	const rows = (data.rows || []).map((row) => (isMediaBar(row) ? {...row, style: {...(row.style || {}), hero: mode}} : row));
+	if (!rows.some(isMediaBar)) {
+		const bar = (data.catalog || []).find(isMediaBar);
+		if (!bar) return Promise.resolve(false);
+		rows.unshift({...bar, style: {...(bar.style || {}), hero: mode}});
+	}
+	return saveHubOrder(rows);
+};
+
+/** Cuántas filas van antes de los destacados, y cuáles. */
+export const rowsBeforeHero = () => {
+	const rows = (data && data.rows) || [];
+	const bar = rows.findIndex(isMediaBar);
+	return bar < 0 ? [] : rows.slice(0, bar).map(rowIdOf).filter(Boolean);
+};
+
 /** Vuelve una fila, o el inicio entero, a lo de por defecto. */
 export const restoreHubHome = async (row) => {
 	const body = {profile: PROFILE};
 	if (row) body.row = row;
-	const next = await appRequest('player-home/restore', {method: 'POST', body});
+	const next = await appRequest(`player-home/restore?home=${HOME}`, {method: 'POST', body});
 	if (next) await store(next);
 	return Boolean(next);
 };

@@ -1,5 +1,6 @@
 // What a card's long press menu offers, with the glyphs as icon names from public/icons/d.
 import { fluxerCanReport } from '../../../fluxer/fluxerReport.js'
+import { newHomeOn } from '../../../fluxer/fluxerHubHome.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
 import $L from '../../../services/i18n.js'
 
@@ -83,5 +84,10 @@ export const itemMenuActions = (item, {
   if (fluxerCanReport(item)) out.push({ id: 'fluxerReport', icon: 'reportIssue', label: fs.reportProblem })
   if (type === 'Episode' && item.SeasonId && onScreen !== `/details/${item.SeasonId}`) out.push({ id: 'goToSeason', icon: 'videoLibraryOutlined', label: $L('Go to Season') })
   if (type === 'Episode' && hasSeries && onScreen !== `/details/${item.SeriesId}`) out.push({ id: 'goToSeries', icon: 'series', label: $L('Go to Series') })
+  // FLUXER: en el Inicio, también lo suyo.
+  if (onScreen === '/home' && newHomeOn()) {
+    out.push({ id: 'fluxerArrange', icon: '../settings/swap_vert', label: fs.arrangeHome, apart: true })
+    out.push({ id: 'fluxerCardSize', icon: '../settings/photo_size_select_large', label: fs.cardSize })
+  }
   return out
 }

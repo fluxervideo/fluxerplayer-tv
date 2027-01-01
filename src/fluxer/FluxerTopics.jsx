@@ -11,7 +11,7 @@ import { theme } from '../ui/theme.js'
 import { hex } from '../ui/color.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { routeForItem } from '../state/libraryRoutes.js'
 import { hubTitles } from './fluxerRows.js'
 import { loadTopics, topicTitles } from './fluxerTopics.js'
@@ -135,6 +135,9 @@ export default function FluxerTopics(props) {
     setLoading(true)
     const list = await loadTopics()
     if (request < 0) return
+    // Desde un botón del Inicio se entra ya en la suya.
+    const at = props.topic ? (list || []).findIndex((t) => t.id === props.topic) : -1
+    if (at > 0) setTopicAt(at)
     setTopics(list)
     setLoading(false)
     load()
@@ -181,11 +184,11 @@ export default function FluxerTopics(props) {
   }
   const step = (by) => {
     if (zone() === 'grid' || !topic()) {
-      if (by < 0) focusNav()
+      if (by < 0) focusSideNav()
       return true
     }
     const at = zone() === 'topics' ? topicAt() : zone() === 'years' ? yearAt() : subAt()
-    if (by < 0 && at === 0) focusNav()
+    if (by < 0 && at === 0) focusSideNav()
     else if (zone() === 'topics') chooseTopic(at + by)
     else if (zone() === 'years') chooseYear(at + by)
     else chooseSub(at + by)

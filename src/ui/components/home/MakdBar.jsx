@@ -11,7 +11,7 @@ import { makdTint, resolveOverlayColor } from '../../../theme/overlayColors.js'
 import { useTried } from '../previews/tried.js'
 import Scenery, { Scrim, useRunOut } from '../previews/Scenery.jsx'
 import { ease } from '../../fx.js'
-import { theme, navOnLeft } from '../../theme.js'
+import { theme, homeNavOnLeft } from '../../theme.js'
 import { hex } from '../../color.js'
 import { perfTier } from '../../tier.js'
 import { isRoku } from '../../../platform.js'
@@ -191,7 +191,7 @@ export default function MakdBar(props) {
     const tint = makdTint(resolveOverlayColor(s.mediaBarOverlayColor))
     return {
       s,
-      left: navOnLeft(s),
+      left: homeNavOnLeft(s),
       hideDesc: s.hideHomeMediaDescription === true,
       mdb: isMdblistEnabled(s, 'mediaBar'),
       stars: isRatingSourceEnabled(ratingSettingsFor(s, 'mediaBar'), 'stars'),
@@ -524,7 +524,7 @@ export default function MakdBar(props) {
         }
         const at = order().indexOf(focusId())
         if (at > 0) setBtn(order()[at - 1])
-        else if (navOnLeft()) focusNav()
+        else if (homeNavOnLeft()) focusNav()
         else go(-1, true)
         return true
       }}

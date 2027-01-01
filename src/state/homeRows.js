@@ -46,6 +46,7 @@ import { FULL_ROW_READ, ROW_MAX_ITEMS, ROW_PAGE_SIZE, moreAfter, nextHeadLength,
 import { fetchWatchingNow } from '../services/mdblistApi.js'
 import { shuffled } from '../utils/shuffled.js'
 import { fluxerLibraries } from '../fluxer/fluxerFeatures.js'
+import { PANEL_KINDS } from '../fluxer/fluxerHubHome.js'
 import { hubRowItems, joinByDate, readLibrary, readCompanions, withoutRepeats } from '../fluxer/fluxerRows.js'
 import { tvAd } from '../fluxer/fluxerAd.js'
 import { moreSagas } from '../fluxer/fluxerSagas.js'
@@ -744,7 +745,7 @@ export const homeSections = (s) => {
     } else if (cfg.id.indexOf('sinceyouwatched') === 0) {
       if (parseInt(cfg.id.replace('sinceyouwatched', ''), 10) >= 1) sections.push(cfg)
     } else if (cfg.fluxer && cfg.id.indexOf('fluxer:') === 0) {
-      if (['list', 'platforms', 'sagas'].indexOf(cfg.fluxer.kind) >= 0 || (cfg.fluxer.kind === 'ad' && s.fluxerBanners !== false && tvAd(cfg.fluxer.config))) sections.push(cfg)
+      if (['list', 'platforms', 'sagas', 'recommended'].concat(PANEL_KINDS).indexOf(cfg.fluxer.kind) >= 0 || (cfg.fluxer.kind === 'ad' && s.fluxerBanners !== false && tvAd(cfg.fluxer.config))) sections.push(cfg)
     } else if (isPickedRow(cfg)) {
       if (isPickedRowShown(cfg, s, serverUrl, getServerType(), others) && (!cfg.serverUrl || isActiveServerRow(cfg.serverUrl, serverUrl, others))) sections.push(cfg)
     } else if (isSeerrSliderRow(cfg)) {
@@ -811,6 +812,7 @@ export const planHomeRows = (libraries, tried = null) => {
 const loadSectionRows = async (section, ctx) => {
   if (section.id.indexOf('fluxer:') === 0) {
     if (section.fluxer.kind === 'ad') return [row(section.id, '', [{ Id: section.id, Type: 'FluxerAd' }], 'landscape', { fluxerAd: tvAd(section.fluxer.config) })]
+    if (PANEL_KINDS.indexOf(section.fluxer.kind) >= 0) return [row(section.id, section.name, await hubRowItems(section), 'landscape', { fluxerPanel: section.fluxer.kind })]
     return [row(section.id, section.name, await hubRowItems(section), section.fluxer.kind === 'platforms' ? 'landscape' : 'poster', { fluxerKind: section.fluxer.kind, seeAllSagas: section.fluxer.kind === 'sagas' && moreSagas() })]
   }
   const fav = FAVORITES[section.id]

@@ -1,7 +1,7 @@
 // FluxerPlayer: lo que comparten las barras de inicio propias («Cartelera» y «Kayrousel»).
 import { createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js'
 import * as settings from '../state/settings.js'
-import { navOnLeft } from '../ui/theme.js'
+import { homeNavOnLeft } from '../ui/theme.js'
 import { perfTier } from '../ui/tier.js'
 import { focusNav } from '../app/focus.js'
 import { createBarContext } from '../ui/components/home/barContext.js'
@@ -92,7 +92,7 @@ export const fluxerBar = (props, { still = () => false } = {}) => {
       else stopCarousel(bar)
     },
     toLeft: () => {
-      if (cur() === 0 && navOnLeft(settings.all())) focusNav()
+      if (cur() === 0 && homeNavOnLeft(settings.all())) focusNav()
       else move(-1)
     },
     open: (play) => {

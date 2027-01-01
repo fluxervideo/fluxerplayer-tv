@@ -9,6 +9,8 @@ import WatchingNowRow from './WatchingNowRow.jsx'
 import { bandWindow } from './rowLayout.js'
 import { onScreen } from './onScreen.js'
 import FluxerAdRow from '../../../fluxer/FluxerAdRow.jsx'
+import FluxerHomeStrip from '../../../fluxer/FluxerHomeStrip.jsx'
+import FluxerHeroRow from '../../../fluxer/FluxerHeroRow.jsx'
 import { createPool } from '../../pool.js'
 import { onlyChanges } from '../../onlyChanges.js'
 import { afterDraw } from '../../afterDraw.js'
@@ -45,6 +47,8 @@ const sortOf = (r, look) => {
 const kindOf = (r) => {
   if (r.isPlaceholder) return PlaceholderRow
   if (r.fluxerAd) return FluxerAdRow // FLUXER
+  if (r.fluxerStrip) return FluxerHomeStrip
+  if (r.fluxerHero) return FluxerHeroRow
   if (r.isButtonRow) return LibraryButtonRow
   if (r.isWatchPartyRow) return WatchPartyRow
   if (r.isTileRow || r.isGameRow) return TileRow
@@ -120,6 +124,10 @@ export default function HomeRows(props) {
     },
     { keep: 2, spare: 1, held: (key) => key === focusedKey, gone: (key) => !placeOf()[key] },
   )
+  // FLUXER: la vista previa de «Ordenar Inicio» enseña la fila que se está tocando.
+  createEffect(() => {
+    if (props.still && props.at !== undefined) setCur(Math.max(0, Math.min(props.at, rows().length - 1)))
+  })
   const nodeOf = (key) => nodes[pool.idOf(key)]
   const breathing = createMemo(() => rows().some((r) => r.isPlaceholder) && props.look.tier !== 'low')
 
@@ -261,7 +269,7 @@ export default function HomeRows(props) {
       width={1920}
       height={props.band.h}
       alpha={props.alpha === undefined ? 1 : props.alpha}
-      transition={{ alpha: { duration: 250 } }}
+      transition={props.glide || { alpha: { duration: 250 } }}
       clipping
       seasonalZone="rows"
       forwardFocus={() => {

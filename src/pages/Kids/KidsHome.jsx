@@ -3,7 +3,7 @@ import { For, Show, createEffect, createMemo, createSignal, on, onMount } from '
 import Spinner from '../../ui/components/Spinner.jsx'
 import { fontFor, textWidth } from '../../ui/text.js'
 import { hex } from '../../ui/color.js'
-import { navOnLeft } from '../../ui/theme.js'
+import { homeNavOnLeft } from '../../ui/theme.js'
 import { focusNav } from '../../app/focus.js'
 import { pointerFocus } from '../../app/pointer.js'
 import { router } from '../../app/router.js'
@@ -82,7 +82,7 @@ export default function KidsHome(props) {
     store.settingsVersion
     const d = data()
     if (!d) return null
-    const e = kidsEdges()
+    const e = kidsEdges(true)
     const w = 1920 - e.left - e.right
     let x = 1920 - e.right
     const pills = PILLS.filter((p) => !p.games || d.games)
@@ -182,7 +182,7 @@ export default function KidsHome(props) {
       onFocusChanged={setFocused}
       onLeft={() => {
         if (cur() > 0) go(zone(), cur() - 1)
-        else if (navOnLeft()) focusNav()
+        else if (homeNavOnLeft()) focusNav()
         return true
       }}
       onRight={() => {
@@ -191,7 +191,7 @@ export default function KidsHome(props) {
       }}
       onUp={() => {
         const z = zone()
-        if (z === 'pills') !navOnLeft() && focusNav()
+        if (z === 'pills') !homeNavOnLeft() && focusNav()
         else if (z === 'mid') go('pills', 0)
         else go(rowOf('mid').length ? 'mid' : 'pills', rowOf('mid').length ? nearest('mid') : 0)
         return true

@@ -6,6 +6,7 @@ import BannerBar from './BannerBar.jsx'
 import BookshelfBar from './BookshelfBar.jsx'
 import FluxerBillboard from '../../../fluxer/FluxerBillboard.jsx'
 import FluxerKayrousel from '../../../fluxer/FluxerKayrousel.jsx'
+import FluxerShowcase from '../../../fluxer/FluxerShowcase.jsx'
 import TreeBar from './TreeBar.jsx'
 
 // The bar for each featuredBarStyle, for Home to mount with <Dynamic>. A bar gets `items`, `rowPeek`,
@@ -13,7 +14,7 @@ import TreeBar from './TreeBar.jsx'
 // plays trailers puts its trailer host on the ref'd node as `trailer`. 'off' has no bar, and anything
 // unknown gets the default Moonfin bar. The active theme's own layout, which Home also hands its `tree`,
 // draws on TreeBar, or on the bar its look names when that bar draws trees itself.
-const BARS = { moonfin: FeaturedBar, makd: MakdBar, aya: AyaBar, gallery: GalleryBar, banner: BannerBar, bookshelf: BookshelfBar, fluxer: FluxerBillboard, kayrousel: FluxerKayrousel }
+const BARS = { moonfin: FeaturedBar, makd: MakdBar, aya: AyaBar, gallery: GalleryBar, banner: BannerBar, bookshelf: BookshelfBar, fluxer: FluxerBillboard, kayrousel: FluxerKayrousel, showcase: FluxerShowcase }
 const TREE_BARS = { makd: MakdBar, aya: AyaBar, banner: BannerBar }
 
 export const barComponent = (style, tree) => {

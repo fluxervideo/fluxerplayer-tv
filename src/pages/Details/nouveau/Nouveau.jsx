@@ -314,7 +314,7 @@ export default function Nouveau(props) {
     const isPerson = ty === 'Person'
     const isSeason = ty === 'Season'
     const isSeries = ty === 'Series'
-    const geo = pageGeometry(sideNavRoom(s), s.navbarPosition)
+    const geo = pageGeometry(sideNavRoom(s), 'top')
     m.geo = geo
     setTokens(tok)
     setLeft(geo.left)
@@ -732,7 +732,7 @@ export default function Nouveau(props) {
     skeletonBoxes: () => {
       const s = all()
       const tok = detailTokens()
-      return skeletonBoxes(pageGeometry(sideNavRoom(s), s.navbarPosition).left, tok.isGlass ? '#ffffff29' : tok.os(0.14)).map((b) =>
+      return skeletonBoxes(pageGeometry(sideNavRoom(s), 'top').left, tok.isGlass ? '#ffffff29' : tok.os(0.14)).map((b) =>
         typeof b.color === 'object' ? { ...b, top: b.color.top, bottom: b.color.bottom } : b,
       )
     },

@@ -2,7 +2,7 @@
 // llenar la pantalla. Props como las demás barras (ui/components/home/bars.js).
 import { For, Index, Show, createMemo, createSignal } from 'solid-js'
 import * as settings from '../state/settings.js'
-import { navOnLeft, theme } from '../ui/theme.js'
+import { homeNavOnLeft, theme } from '../ui/theme.js'
 import { hex } from '../ui/color.js'
 import { fontFor, uiFont } from '../ui/text.js'
 import { tx } from '../ui/fx.js'
@@ -31,7 +31,7 @@ export default function FluxerKayrousel(props) {
     setSpot(to)
     b.restart()
   }
-  const side = () => (navOnLeft(settings.all()) ? 110 : 60)
+  const side = () => (homeNavOnLeft(settings.all()) ? 110 : 60)
   const height = () => 1080 - (props.rowPeek || 0)
   const stripY = () => height() - POSTER_H - GAP
   const rowY = () => stripY() - 50

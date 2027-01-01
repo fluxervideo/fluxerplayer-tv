@@ -16,6 +16,7 @@ import { OverNav } from '../../layers.jsx'
 import { openNativeInput, usesNativeKeyboard } from '../account/nativeInput.js'
 import { pollForSubtitleAppearance, remoteSubtitleNotAppearedMessage, subtitleDownloadLanguages, toSubtitleLanguage } from './remoteSubtitleUtils.js'
 import { fluxerShow } from '../../../fluxer/fluxerCards.js'
+import { openArrange, openGear } from '../../../fluxer/fluxerHome.js'
 import { itemMenuActions, mayManageCollections, MEDIA_TYPES } from './itemMenuActions.js'
 import { api, getServerType, getServerUrl, getUserId } from '../../../services/jellyfinApi.js'
 import * as seerrApi from '../../../services/seerrApi.js'
@@ -256,6 +257,8 @@ export default function DetailModals(props) {
       } else if (id === 'addToCollection') h.openAddTo('collection', item)
       else if (id === 'addToPlaylist') h.openAddTo('playlist', item)
       else if (id === 'fluxerReport') setTimeout(() => fluxerShow({ kind: 'report', item }), 0) // FLUXER
+      else if (id === 'fluxerArrange') openArrange() // FLUXER
+      else if (id === 'fluxerCardSize') setTimeout(() => openGear(false, true), 0) // FLUXER
       else if (id === 'removeFromCollection') {
         if (ctx.collection) confirmCollectionRemoval(item, ctx.collection)
         else openRemoveFrom('collection', item, m.collections)

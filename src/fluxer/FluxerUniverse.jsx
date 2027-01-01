@@ -7,7 +7,7 @@ import { theme } from '../ui/theme.js'
 import { hex } from '../ui/color.js'
 import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { playThemeUrl, releaseThemeMusic } from '../state/themeMusic.js'
 import FluxerUniverseDuels from './FluxerUniverseDuels.jsx'
 import { loadUniverse } from './fluxerUniverses.js'
@@ -100,7 +100,7 @@ export default function FluxerUniverse(props) {
   })
   createEffect(on(sagaMarks, () => data() && load(), { defer: true }))
   const step = (by) => {
-    if (by < 0 && (zone() === 'all' || index() === 0)) focusNav()
+    if (by < 0 && (zone() === 'all' || index() === 0)) focusSideNav()
     else if (zone() === 'tiles') setIndex(Math.max(0, Math.min(tiles().length - 1, index() + by)))
     return true
   }

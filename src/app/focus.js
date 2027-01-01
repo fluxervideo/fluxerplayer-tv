@@ -14,6 +14,9 @@ export const focusNav = () => {
   return true
 }
 
+// FLUXER: desde el borde izquierdo de una página; con la flecha y la casita arriba, no lleva a nada.
+export const focusSideNav = () => !!nav && nav.side() && focusNav()
+
 // Focus on one of the nav's entries by key, for a nav style that can (the top bar). False otherwise, so
 // the caller can fall back. The style picks the key up as it takes focus, and a key nobody took soon
 // after is dropped so a later visit enters as usual.

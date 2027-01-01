@@ -11,6 +11,9 @@ import {HEALTH_TIMEOUT_MS, markDown} from './fluxerServerHealth.js';
 import {appRequest} from './fluxerHub.js';
 import {hubHome} from './fluxerHubHome.js';
 import {HOME_SAGAS, sagaItems} from './fluxerSagas.js';
+import {groupGenres} from './fluxerGenres.js';
+import {loadTopics} from './fluxerTopics.js';
+import {getGenresFromAllServers} from '../services/connectionPool.js';
 
 const CHUNK = 100;
 const COMPANION_TIMEOUT = HEALTH_TIMEOUT_MS;
@@ -122,13 +125,43 @@ export const platformItems = async () => {
 /** El nombre de la fila «Plataformas» del inicio. */
 export const platformsTitle = () => ((hubHome() || {}).rows || []).find((row) => row.kind === 'platforms')?.name || '';
 
+// De cuántos de los últimos vistos se parte, cuántos parecidos se piden de cada uno y cuántos salen.
+const SEEDS = 5;
+const SIMILAR = 12;
+const RECOMMENDED = 20;
+
+/** «Recomendado para ti»: lo parecido a lo último que ha visto, mezclado y sin lo ya visto. */
+export const recommendedItems = async () => {
+	const seen = itemsOf(await api.getItems({
+		IncludeItemTypes: 'Movie,Episode', Filters: 'IsPlayed', SortBy: 'DatePlayed', SortOrder: 'Descending', Recursive: true, Limit: 40, EnableTotalRecordCount: false
+	}));
+	const seeds = [...new Set(seen.map((item) => (item.Type === 'Episode' ? item.SeriesId : item.Id)).filter(Boolean))].slice(0, SEEDS);
+	const lists = await Promise.all(seeds.map((id) => api.getSimilar(id, SIMILAR).then(itemsOf).catch(() => [])));
+	const out = [];
+	const used = new Set(seeds);
+	for (let at = 0; at < SIMILAR && out.length < RECOMMENDED; at++) {
+		lists.forEach((list) => {
+			const item = list[at];
+			if (!item || out.length >= RECOMMENDED || used.has(item.Id) || (item.UserData && item.UserData.Played)) return;
+			used.add(item.Id);
+			out.push(item);
+		});
+	}
+	// Lo parecido llega sin los datos de la tarjeta.
+	return out.length ? itemsInOrder({api, own: true}, out.map((item) => item.Id)) : [];
+};
+
 /** Lo que va en una fila del Hub. */
 export const hubRowItems = async (section) => {
 	const {kind, config} = section.fluxer;
 	if (kind === 'list') return config && config.list ? listItems(config.list) : [];
 	if (kind === 'platforms') return platformItems();
 	if (kind === 'sagas') return sagaItems(HOME_SAGAS);
-	return [];
+	if (kind === 'recommended') return recommendedItems();
+	if (kind === 'genres') return groupGenres(await getGenresFromAllServers());
+	if (kind === 'topics') return (await loadTopics() || []).map((topic) => ({Id: `topic-${topic.id}`, Name: topic.name, topic}));
+	// Los botones no llevan nada dentro: los pone la fila (fluxerHomeTiles.js).
+	return [{Id: section.id, Type: 'FluxerPanel'}];
 };
 
 /**

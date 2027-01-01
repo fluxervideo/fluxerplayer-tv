@@ -30,7 +30,7 @@ import { getStore } from '../state/store.js'
 import * as settings from '../state/settings.js'
 import { routeForItem } from '../state/libraryRoutes.js'
 import { router } from '../app/router.js'
-import { focusNav } from '../app/focus.js'
+import { focusNav, focusSideNav } from '../app/focus.js'
 import { api, getServerUrl } from '../services/jellyfinApi.js'
 import * as connectionPool from '../services/connectionPool.js'
 import { withoutBlockedItems } from '../services/parentalControls.js'
@@ -611,7 +611,7 @@ export default function FluxerFavorites(props) {
         focusZone()
         return true
       }}
-      onLeft={toNav}
+      onLeft={() => true}
       onUp={() => {
         if (st.panel) return true
         if (my.zone !== 'body') return true
@@ -800,7 +800,7 @@ export default function FluxerFavorites(props) {
         controls={st.controls}
         onChromeEdge={(dir) => {
           if (dir === 'down') toBody()
-          else if (dir === 'left') focusNav()
+          else if (dir === 'left') focusSideNav()
           return true
         }}
         onChromeFocus={(id, c) => {
