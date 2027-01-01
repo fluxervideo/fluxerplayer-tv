@@ -1,5 +1,19 @@
 # Novedades de FluxerPlayer TV
 
+## 1.10.0 — Inicio nuevo, temas y sonidos
+
+- Inicio nuevo: escaparate de destacados, botones grandes y lo que estás viendo siempre a mano.
+- Ordénalo a tu gusto: mueve, oculta o cambia el estilo de cada fila en «Ordenar Inicio».
+- Cambia el tamaño de las tarjetas desde la rueda o manteniendo pulsado OK.
+- Temas personalizables en Ajustes › Apariencia › Tema: colores, letra, efectos, adornos, salvapantallas y más. Lo que te guste lo puedes dejar fijo.
+- El tema dinámico va cambiando solo con las fiestas del año.
+- Sonidos suaves al moverte por los menús, y campanitas en Navidad. También en Fluxer Quiz. Se quitan en Ajustes.
+- Logo nuevo mientras carga, con un dibujo para cada época del año.
+- El menú lateral sale solo en Inicio. En lo demás tienes la casita y la flecha para volver.
+- Elige si las actualizaciones se instalan solas o cuando tú digas.
+- Mantén pulsado OK en la fila de sagas para marcarlas como vistas.
+- Arreglado: los favoritos ya salen al manejar la tele desde la web.
+
 ## 1.9.0 — The Asylum, sagas y ayuda con los cortes
 
 - Universos estrena The Asylum: cada parodia al lado de la película que copia. Elige una mitad y empieza.

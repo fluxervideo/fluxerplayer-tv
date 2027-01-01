@@ -1,5 +1,17 @@
 // node src/ui/components/modals/itemMenuActions.check.mjs
 import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+
+// FLUXER: fuera del Inicio nuevo y sin servidores propios.
+const js = (code) => ({ url: 'data:text/javascript,' + code, shortCircuit: true })
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (/fluxerHubHome\.js$/.test(spec)) return js('export const newHomeOn = () => false')
+    if (/fluxerReport\.js$/.test(spec)) return js('export const fluxerCanReport = () => false')
+    if (/fluxerStrings\.js$/.test(spec)) return js('export const fs = {}')
+    return next(spec, ctx)
+  },
+})
 
 const { itemMenuActions, mayManageCollections } = await import('./itemMenuActions.js')
 

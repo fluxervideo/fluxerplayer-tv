@@ -339,7 +339,7 @@ export default function Settings(props) {
     const row = describe(sid, all)
     if (!row) return null
     // FLUXER: lo del tema se llama como lo que se está mirando, no como el ajuste que toca.
-    if (/^fl-(t[ov]|theme|ts)-/.test(sid)) return { ...row, title: untrack(() => nameOf(sid)) || row.title, path: '', options: [], saved: -1, skipped: false, blocked: null, quiet: true }
+    if (/^fl-(t[ov]|theme|ts)-/.test(sid) || (row.key === 'focusBorderColor' && sid !== 'setting-focusBorderColor')) return { ...row, title: untrack(() => nameOf(sid) || screen().title) || row.title, path: '', options: [], saved: -1, skipped: false, blocked: null, quiet: true }
     // Judged with the value a picker is trying, as the preview draws it.
     const judged = tr && tr.key === row.key ? { ...all, [row.key]: tr.value } : all
     const blocked = row.key ? rowOptionsBlockedReason(row.key, judged, ctx().hasMultipleServers) : null

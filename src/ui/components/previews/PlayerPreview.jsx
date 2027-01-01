@@ -1,3 +1,4 @@
+import * as saved from '../../../state/settings.js' // FLUXER
 import $L from '../../../services/i18n.js'
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js'
 import { getRenderer } from '@solidtv/solid'
@@ -196,7 +197,7 @@ export default function PlayerPreview(props) {
     return { cover: null, tiles }
   })
   // The loading animation at the TV's size, mounted again when a tried loading setting changes it.
-  const loadingKey = () => (loading() ? LOADING_KEYS.map((key) => String(props.s[key])).join('|') : '')
+  const loadingKey = () => (loading() ? LOADING_KEYS.map((key) => String(props.s[key])).concat(JSON.stringify(saved.get('fluxerLoadingLogo') || '')).join('|') : '')
   // The play button holds the remote while the controls are up.
   createEffect(on(osdFocus, (f) => osd && f === 'button' && osd.focusRow('bottom')))
   onCleanup(() => {

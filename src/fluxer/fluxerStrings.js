@@ -263,6 +263,11 @@ export const fs = {
 	kidsAdultTitle: t('PIN de adulto', 'Adult PIN'),
 	kidsAdultHelp: t('Para cerrar sesión o cambiar de cuenta, escribe el PIN de adulto.', 'To sign out or switch accounts, enter the adult PIN.'),
 	kidsContinue: t('Continuar', 'Continue'),
+	autoInstall: t('Instalar actualizaciones automáticamente', 'Install updates automatically'),
+	autoInstallHelp: t(
+		'Se instalan al volver a abrir la app. Si lo apagas, solo al pulsar el botón de actualizar.',
+		'They install the next time you open the app. If off, only when you press the update button.'
+	),
 	betaUpdates: t('Recibir versiones beta', 'Get beta versions'),
 	dynamicThemeHint: (today) => t(`Cada día pone el tema que toca: Navidad en sus fechas, otros en las suyas y el normal el resto del año. Hoy: ${today}.`, `Puts on the right theme each day: Christmas on its dates, others on theirs and the usual one the rest of the year. Today: ${today}.`),
 	themeTitle: t('Tema', 'Theme'),

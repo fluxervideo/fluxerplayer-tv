@@ -35,7 +35,7 @@ import { SETTINGS_SCHEMA, resolve } from '../settingsSchema.js'
 import { COLUMN_W } from '../../../ui/components/settings/layoutRows.js'
 import { navEntry } from '../schemaEntries.js'
 import { fs } from '../../../fluxer/fluxerStrings.js'
-import { canUpdateItself, relaunchToUpdate } from '../../../fluxer/fluxerUpdate.js'
+import { autoInstall, canUpdateItself, relaunchToUpdate } from '../../../fluxer/fluxerUpdate.js'
 import { shell } from '../../../state/shell/shellState.js'
 import { themeLook } from '../../../fluxer/fluxerThemePacks.js'
 import { themeScreens } from '../../../fluxer/fluxerThemes.js'
@@ -647,7 +647,7 @@ CUSTOM.checkForUpdates = (page) => {
         pg.refresh()
         const result = await checkForUpdatesDetailed().catch(() => ({ status: 'error' }))
         if (result.status === 'update') {
-          u.message = canUpdateItself() ? fs.updateDownloading(result.latestVersion) : $L('Version {version} is available').replace('{version}', result.latestVersion) // FLUXER
+          u.message = canUpdateItself() && autoInstall() ? fs.updateDownloading(result.latestVersion) : $L('Version {version} is available').replace('{version}', result.latestVersion) // FLUXER
           window.dispatchEvent(new CustomEvent('moonfin:show-update'))
         } else if (result.status === 'current') u.message = $L('You are on the latest version')
         else u.message = $L('Could not reach the update server')

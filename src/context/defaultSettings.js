@@ -176,6 +176,7 @@ export const defaultSettings = {
 	blurScale: 25,
 	serverLogging: false,
 	diagnosticLoggingEnabled: false,
+	fluxerAutoInstall: true, // FLUXER
 	fluxerBetaUpdates: false, // FLUXER
 	fluxerPosterBand: true, // FLUXER
 	fluxerSaver: 'moonfin', // FLUXER

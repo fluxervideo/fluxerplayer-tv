@@ -1,4 +1,7 @@
 import {fs} from '../../fluxer/fluxerStrings.js';
+import {heroName} from '../../fluxer/fluxerArrange.js'; // FLUXER
+import {openArrange} from '../../fluxer/fluxerHome.js'; // FLUXER
+import {HERO_MODES, hubRowsActive, saveHeroMode} from '../../fluxer/fluxerHubHome.js'; // FLUXER
 import {soundsMode} from '../../fluxer/fluxerSounds.js'; // FLUXER
 import {fluxerSchema} from '../../fluxer/fluxerFeatures.js';
 import {saverCategoryId, saverCategoryOptions, saverOptions, saverStyle, saverVideoId, saverVideoOptions} from '../../fluxer/fluxerSaver.js';
@@ -562,7 +565,7 @@ const MOONFIN_SCHEMA = [
 				description: () => $L('Rows, media bar, looks, and external sources'),
 				rows: [
 					{kind: KIND.SECTION, id: 'contents', label: () => $L('Contents')},
-					{kind: KIND.NAV, id: 'homeRows', label: () => $L('Rows'), desc: () => $L('Turn rows on or off, change their order and pick how each one looks'), icon: 'list', keywords: () => [$L('Row Type'), $L('Carousel'), $L('Modern'), $L('Classic'), $L('Image Type'), $L('Details')], action: (ctx) => ctx.actions.openHomeRows()},
+					{kind: KIND.NAV, id: 'homeRows', label: () => $L('Rows'), desc: () => $L('Turn rows on or off, change their order and pick how each one looks'), icon: 'list', keywords: () => [$L('Row Type'), $L('Carousel'), $L('Modern'), $L('Classic'), $L('Image Type'), $L('Details')], action: (ctx) => (hubRowsActive() ? openArrange() : ctx.actions.openHomeRows())},
 					{kind: KIND.NAV, id: 'rowOptions', label: () => $L('Row Options'), desc: () => $L('Sorting and content for each row'), icon: 'tune', action: (ctx) => ctx.actions.openScreen('appearance', 'rowOptions', 'setting-rowOptions')},
 					{kind: KIND.NAV, id: 'mediaBar', label: () => $L('Media Bar'), desc: () => $L('Featured content, appearance'), icon: 'featured_play_list', action: (ctx) => ctx.actions.openScreen('appearance', 'mediaBar', 'setting-mediaBar')},
 					{kind: KIND.SECTION, id: 'looks', label: () => $L('Looks')},
@@ -685,6 +688,7 @@ const MOONFIN_SCHEMA = [
 				rows: [
 					{kind: KIND.SECTION, id: 'mediaBarGeneral', label: () => $L('General')},
 					{kind: KIND.OPTION, key: 'featuredBarStyle', label: () => $L('Media Bar Style'), desc: () => $L('Choose between various media bar styles, or turn the media bar off'), options: getFeaturedBarStyleOptions, fallback: () => fs.mediaBarFluxer, icon: 'featured_play_list', padded: true},
+					{kind: KIND.OPTION, key: 'fluxerHeroMode', label: () => $L('Media Bar Style'), desc: () => $L('Choose between various media bar styles, or turn the media bar off'), value: (ctx) => ctx.settings.featuredBarStyle, options: () => HERO_MODES.map((mode) => ({value: mode, label: heroName(mode)})), onSelect: (ctx, mode) => saveHeroMode(mode), fallback: () => fs.arrangeHidden, icon: 'featured_play_list', padded: true, when: () => hubRowsActive()}, // FLUXER
 					themeLayoutRow(MEDIA_BAR_SWITCH, 'mediaBar'),
 					{kind: KIND.TOGGLE, key: 'mediaBarRowPeek', label: () => $L('Peek Home Rows'), desc: () => $L('Show the top half of the first row along the bottom of the media bar'), icon: 'vertical_align_bottom', when: (ctx) => ['banner', 'off'].indexOf(drawnBarStyle(ctx.settings)) < 0},
 					{kind: KIND.OPTION, key: 'featuredContentType', label: () => $L('Content Type'), options: getContentTypeOptions, fallback: () => $L('Movies & TV Shows'), icon: 'category', padded: true},
@@ -1517,6 +1521,7 @@ const MOONFIN_SCHEMA = [
 						value: (ctx) => (ctx.capabilities?.tizenVersionDisplay ? 'Tizen' : ctx.capabilities?.webosVersionDisplay ? 'webOS' : ctx.capabilities?.vegaVersionDisplay ? 'Fire TV' : ctx.capabilities?.xboxVersionDisplay ? 'Xbox' : ctx.capabilities?.rokuVersionDisplay ? 'Roku' : $L('Unknown'))
 					},
 					{kind: KIND.TOGGLE, key: 'updateNotificationsEnabled', label: () => $L('Update Notifications'), desc: () => $L('Show app update notifications when a new release is available'), icon: 'system_update_alt'},
+					{kind: KIND.TOGGLE, key: 'fluxerAutoInstall', label: () => fs.autoInstall, desc: () => fs.autoInstallHelp, icon: 'system_update_alt', when: () => typeof window !== 'undefined' && !!window.__moonfinOta}, // FLUXER
 					{kind: KIND.TOGGLE, key: 'fluxerBetaUpdates', label: () => fs.betaUpdates, desc: () => fs.betaUpdatesHelp, icon: 'new_releases_outlined'}, // FLUXER
 					{kind: KIND.CUSTOM, id: 'checkForUpdates', render: 'checkForUpdates'},
 					{kind: KIND.NAV, id: 'sourceCode', label: () => $L('Source Code'), desc: () => 'github.com/Moonfin-Client/Smart-TV', icon: 'code', action: (ctx) => ctx.actions.openQrLink($L('Source Code'), 'https://github.com/Moonfin-Client/Smart-TV', 'setting-sourceCode')},

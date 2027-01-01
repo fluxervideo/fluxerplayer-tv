@@ -1,4 +1,5 @@
 import { currentCard } from '../../../fluxer/fluxerCards.js'
+import { newHomeOn } from '../../../fluxer/fluxerHubHome.js' // FLUXER
 import { For, Show, createMemo, createSignal } from 'solid-js'
 import { uiFont, fontFor, faceDy, themeSpacing } from '../../text.js'
 import { theme, rgba, glowShadow, SIDEBAR_W, SIDEBAR_OPEN_W } from '../../theme.js'
@@ -175,7 +176,8 @@ export default function Sidebar(props) {
   const maxScroll = () => Math.max(0, contentH() + NAV_PAD * 2 - navClipH())
   const railW = () => (open() ? SIDEBAR_OPEN_W : SIDEBAR_W)
   const itemW = () => railW() - NAV_PAD * 2
-  const fill = () => (props.preview ? previewPalette(props.preview).navbarRail : t().navOverlay)
+  // FLUXER: abierto sobre el Inicio nuevo, del color del tema: detrás hay botones y carátulas de colores.
+  const fill = () => (props.preview ? previewPalette(props.preview).navbarRail : newHomeOn() ? t().surface.slice(0, 7) + 'f5' : t().navOverlay)
   const runOut = useRunOut()
   const wash = createMemo(() => runOut({ w: railW() * SOLID, h: 1080 }))
   const fx = highMs(150)
@@ -186,6 +188,7 @@ export default function Sidebar(props) {
   const clock = navClock(() => vis().showClock, () => props.preview)
   // FLUXER: el fondo de la cabecera y del pie (el del menú, el doble de opaco) y el alto del pie.
   const band = () => {
+    if (newHomeOn() && !props.preview) return fill()
     const c = t().navOverlay
     return c.slice(0, 7) + hex2(Math.min(255, parseInt(c.slice(7, 9) || 'ff', 16) * 2))
   }

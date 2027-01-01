@@ -16,7 +16,7 @@ const LIST_Y = 360
 const ROW_W = 900
 const ROW_H = 72
 const STEP = 82
-const SHOWN = 8
+const SHOWN = 7
 
 export default function FluxerSetup() {
   const steps = setupSteps()

@@ -82,7 +82,7 @@ export const createDraft = () => {
 
 const STYLES = ['classic', 'modern', 'carousel'];
 const IMAGES = () => [['', fs.arrangeAsUsual], ['poster', fs.arrangePoster], ['thumb', fs.arrangeThumb], ['banner', fs.arrangeBanner]];
-const heroName = (mode) => (mode === 'showcase' ? fs.heroShowcase : (getFeaturedBarStyleOptions().find((o) => o.value === mode) || {}).label || mode);
+export const heroName = (mode) => (mode === 'showcase' ? fs.heroShowcase : (getFeaturedBarStyleOptions().find((o) => o.value === mode) || {}).label || mode);
 
 const put = (style, key, value) => {
 	const next = {...style};

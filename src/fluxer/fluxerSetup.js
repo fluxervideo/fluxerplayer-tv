@@ -8,6 +8,8 @@ import {getFromStorage, saveToStorage} from '../services/storage.js';
 import {getFeaturedBarStyleOptions, getSeasonalThemeOptions} from '../pages/Settings/settingsOptions.js';
 import {GAMING_KEY, gamingEnabled, gamingOffered} from './fluxerGaming.js';
 import {DYNAMIC, birthday, chooseThemePack, themeChoice} from './fluxerThemePacks.js';
+import {heroName} from './fluxerArrange.js';
+import {HERO_MODES, hubRowsActive, saveHeroMode} from './fluxerHubHome.js';
 import {isKidsAccount} from './fluxerKids.js';
 import {saverCategoryId, saverCategoryOptions, saverStyle} from './fluxerSaver.js';
 import {canUpdateItself} from './fluxerUpdate.js';
@@ -55,7 +57,13 @@ export const setupSteps = () => {
 		});
 	}
 	steps.push(
-		{title: fs.setupHighlights, hint: fs.setupHighlightsHint, options: () => settingOptions('featuredBarStyle', getFeaturedBarStyleOptions())},
+		{
+			title: fs.setupHighlights, hint: fs.setupHighlightsHint,
+			// Con las filas de la cuenta, el estilo va con la fila de destacados.
+			options: () => (hubRowsActive()
+				? HERO_MODES.map((mode) => ({label: heroName(mode), selected: settings.get('featuredBarStyle') === mode, pick: () => saveHeroMode(mode)}))
+				: settingOptions('featuredBarStyle', getFeaturedBarStyleOptions()))
+		},
 		{title: fs.setupEffects, hint: fs.setupEffectsHint, options: () => settingOptions('seasonalTheme', getSeasonalThemeOptions())},
 		{
 			title: fs.setupScreensaver, hint: fs.setupScreensaverHint,

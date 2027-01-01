@@ -2,9 +2,11 @@
 import {createSignal} from 'solid-js';
 import {api} from '../services/jellyfinApi.js';
 import {getApiForItem} from '../services/connectionPool.js';
-import {router} from '../app/router.js';
+import {current, router} from '../app/router.js';
 import {routeForItem} from '../state/libraryRoutes.js';
 import {fluxerShow} from './fluxerCards.js';
+import {openArrange, openGear} from './fluxerHome.js';
+import {newHomeOn} from './fluxerHubHome.js';
 import {userServers} from './fluxerRows.js';
 import {loadSagaById} from './fluxerSagas.js';
 import {percentOf, titleKey} from './fluxerSagaProgress.js';
@@ -73,14 +75,20 @@ export const markWatched = async (items, onStep) => {
 
 /** El menú de una saga: `open` y `load` (lo que puede abrir de ella; null si no se ha podido leer). */
 export const showSagaMenu = ({name, open, load, held = true}) => {
+	const onHome = newHomeOn() && (current() || {}).path === '/home';
 	fluxerShow({
 		kind: 'menu', held,
 		menu: {title: name, actions: [
 			{id: 'open', icon: 'menu_info', label: fs.sagaOpen},
 			{id: 'watched', icon: 'menu_visibility', label: fs.sagaMarkWatched}
-		]},
+		].concat(onHome ? [
+			{id: 'arrange', icon: '../settings/swap_vert', label: fs.arrangeHome, apart: true},
+			{id: 'size', icon: '../settings/photo_size_select_large', label: fs.cardSize}
+		] : [])},
 		onAnswer: (id) => {
 			if (id === 'open') open();
+			else if (id === 'arrange') openArrange();
+			else if (id === 'size') openGear(false, true);
 			else if (id === 'watched') fluxerShow({kind: 'sagaWatched', title: name, load});
 		}
 	});

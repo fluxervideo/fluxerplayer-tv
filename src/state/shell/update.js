@@ -5,7 +5,7 @@ import { checkForUpdates, dismissVersion, formatReleaseNotes, isVersionDismissed
 import * as settings from '../settings.js'
 import { getStore } from '../store.js'
 import { shell, shellApp } from './shellState.js'
-import { canUpdateItself, updateInBackground } from '../../fluxer/fluxerUpdate.js' // FLUXER
+import { autoInstallChanged, canUpdateItself, pendingUpdate, updateInBackground } from '../../fluxer/fluxerUpdate.js' // FLUXER
 import { startEvents } from '../../fluxer/fluxerEvents.js' // FLUXER
 import { startPlaybackLog } from '../../fluxer/fluxerPlaybackLog.js' // FLUXER
 
@@ -36,6 +36,7 @@ const checkInBackground = async (first) => {
   }
 }
 settings.onChange((keys) => {
+  if (keys.indexOf('fluxerAutoInstall') >= 0) autoInstallChanged()
   // Los ajustes tardan un poco en guardarse.
   if (keys.indexOf('fluxerBetaUpdates') >= 0 && canUpdateItself()) setTimeout(() => checkInBackground(false), 1000)
 })
@@ -66,6 +67,7 @@ export const dismissUpdate = async () => {
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('fluxer:offer-update', () => offer(pendingUpdate())) // FLUXER: el botón, sin descargar aún
   window.addEventListener('moonfin:show-update', () => {
     checkForUpdates(true, { includeDismissed: true }).then(async (next) => {
       if (next && !(await updateInBackground(next))) offer(next) // FLUXER

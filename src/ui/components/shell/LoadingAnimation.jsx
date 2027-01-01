@@ -41,7 +41,7 @@ export default function LoadingAnimation(props) {
   const hasImage = image !== 'none' && !!image
   const palette = MOON_PALETTES[image]
   const moon = palette ? { back: moonBackdrop(px, palette), frames: spriteFrames(moonPhases(px, palette)) } : null
-  const own = s.fluxerLoadingLogo || {}
+  const own = settings.get('fluxerLoadingLogo') || {}
   const ownImage = image === 'moonfinLogo' && own.image ? own.image : ''
   const sheet = image === 'moonfinLogo' && !ownImage ? logoSheet(own.name) : null
   const logoFrames = sheet ? spriteFrames(sheet) : null
