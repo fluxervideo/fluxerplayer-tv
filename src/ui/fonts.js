@@ -35,6 +35,8 @@ export const FONTS = [
   { family: 'neon-display-web', type: 'web', file: 'fonts/Orbitron-Regular.ttf' },
   { family: 'neon-display-bold-web', type: 'web', file: 'fonts/Orbitron-Bold.ttf' },
   { family: 'eightbit-web', type: 'web', file: 'fonts/PressStart2P-Regular.ttf' },
+  // FLUXER: los rótulos de los universos que enseñan cada película al lado de la que copia.
+  { family: 'bowlby-web', type: 'web', file: 'fonts/BowlbyOne-Regular.ttf' },
   // Reading Room's serif headings.
   { family: 'literata-web', type: 'web', file: 'fonts/Literata-SemiBold.woff' },
   // The modifier letters channel names use ("ᴴᴰ", "ᴸᶦᵍᵃ"), cut from Noto Sans Regular. webOS 3's only

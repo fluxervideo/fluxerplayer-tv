@@ -8,6 +8,9 @@ export const fluxerCanReport = (item) => Boolean(item) && REPORTABLE.includes(it
 /** Los mismos que en la cuenta de Fluxer. */
 export const SYMPTOMS = ['wont_start', 'buffering', 'cuts', 'bad_quality', 'audio', 'lang_missing', 'wrong_item', 'other'];
 
+/** Con estas se ofrece antes el test de velocidad. */
+export const SPEED_SYMPTOMS = ['wont_start', 'buffering', 'cuts'];
+
 // Lo que el Hub no tiene como síntoma va como «Otra cosa» con su texto (en español, para quien lo revisa).
 const AS_COMMENT = {
 	lang_missing: 'Falta el audio o los subtítulos en mi idioma',
@@ -25,7 +28,9 @@ export const reportTitle = (item) => {
 };
 
 /** Lo que llega a FluxerHub (api/app/reports). */
-export const reportBody = (item, symptom, comment) => ({
+export const reportBody = (item, symptom, comment, testId) => ({
+	connection_test_id: testId,
+	app_version: process.env.REACT_APP_VERSION,
 	type: 'technical_issue',
 	title: reportTitle(item),
 	symptom: AS_COMMENT[symptom] ? 'other' : symptom,

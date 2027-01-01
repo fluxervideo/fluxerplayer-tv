@@ -5,6 +5,7 @@ import { router } from '../../../app/router.js'
 import { focusActivePage } from '../../../state/pages.js'
 import { getStore } from '../../../state/store.js'
 import { detailsData, playRoute } from '../../../state/libraryRoutes.js'
+import { openSagaItemMenu } from '../../../fluxer/fluxerSagaWatched.js' // FLUXER
 import { detailTokens } from '../../../pages/Details/modern/tokens.js'
 
 // The long press menu for every card outside Details, with the dialogs its entries open, drawn by
@@ -14,7 +15,10 @@ import { detailTokens } from '../../../pages/Details/modern/tokens.js'
 let host = null
 
 // Whether the menu opened: false when the item offers nothing, so the hold can act as a press.
-export const openItemMenu = (item, options) => (host && item ? host(item, options || {}) : false)
+export const openItemMenu = (item, options) => {
+  if (item && item._fluxerSaga) return openSagaItemMenu(item, options) // FLUXER
+  return host && item ? host(item, options || {}) : false
+}
 
 export default function ItemMenuHost() {
   let modals = null

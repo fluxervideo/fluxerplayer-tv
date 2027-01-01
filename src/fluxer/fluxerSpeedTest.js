@@ -1,6 +1,8 @@
 // FluxerPlayer: mide la descarga desde el servidor de Fluxer. El Hub da el
 // enlace y saca el resultado.
 
+import {appRequest} from './fluxerHub.js';
+
 const PINGS = 6;
 
 export const measureLatency = async (url) => {
@@ -77,3 +79,24 @@ export const measureDownload = ({url, totalBytes, maxSeconds, windowMs, onProgre
 	limit = setTimeout(stop, (maxSeconds + 20) * 1000);
 	xhr.send();
 });
+
+/** Mide con el título del que se reporta un corte. Lo que contesta el Hub; lanza su error si no se puede. */
+export const testForReport = async (item, signal, onProgress) => {
+	const body = {event_id: null, for_report: true, item_id: item.Id};
+	if (item._serverUrl) body.server_url = item._serverUrl;
+	const started = await appRequest('connection-test', {method: 'POST', body, rethrow: true});
+	if (!started || signal.left) return null;
+	const latencies = await measureLatency(started.ping_url);
+	if (signal.left) return null;
+	let painted = 0;
+	const measured = await measureDownload({
+		url: started.video_url, totalBytes: started.bytes, maxSeconds: started.max_seconds, windowMs: started.window_ms, signal,
+		onProgress: (fraction, speed) => {
+			if (Date.now() - painted < 500) return;
+			painted = Date.now();
+			onProgress(fraction, speed);
+		}
+	});
+	if (signal.left) return null;
+	return appRequest(`connection-test/${started.test.id}/result`, {method: 'POST', body: {...measured, latencies_ms: latencies}, rethrow: true});
+};

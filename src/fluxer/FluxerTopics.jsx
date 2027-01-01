@@ -16,6 +16,7 @@ import { routeForItem } from '../state/libraryRoutes.js'
 import { hubTitles } from './fluxerRows.js'
 import { loadTopics, topicTitles } from './fluxerTopics.js'
 import { TILE, itemImage, tileCard, tileOpts } from './fluxerTiles.js'
+import { useTrouble } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
 
 const CLEAR = '#00000000'
@@ -138,6 +139,7 @@ export default function FluxerTopics(props) {
     setLoading(false)
     load()
   }
+  const trouble = useTrouble(() => !loading() && !topics(), () => loadAll(), () => fs.topicsLoadFailed)
   onMount(async () => {
     await fontsReady()
     loadAll()
@@ -233,7 +235,7 @@ export default function FluxerTopics(props) {
   const SLIDE = { x: { duration: 200, easing: 'ease-out' } }
   const message = () => {
     if (loading()) return ''
-    if (!topics()) return fs.topicsLoadFailed
+    if (!topics()) return trouble()
     if (!topics().length) return fs.noTopics
     return ''
   }

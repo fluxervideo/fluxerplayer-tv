@@ -1,6 +1,7 @@
 import { onCleanup } from 'solid-js'
 import { openItemMenu } from './ItemMenuHost.jsx'
 import * as settings from '../../../state/settings.js'
+import { playKey } from '../../../fluxer/fluxerPlayKey.js' // FLUXER
 import { LONG_PRESS_MS } from '../../../utils/longPress.js'
 
 // The card menu for a list of cards outside Details: holding OK on a card for LONG_PRESS_MS opens
@@ -31,6 +32,7 @@ export const menuHold = (itemAt, press, rowKey) => {
       const it = itemAt()
       return !!(it && openItemMenu(it, { ...menuOptions(rowKey ? rowKey() : ''), held: false }))
     },
+    play: () => playKey(itemAt()), // FLUXER: el botón de reproducir del mando
     down: () => {
       if (down) return true
       const it = itemAt()

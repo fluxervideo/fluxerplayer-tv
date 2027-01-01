@@ -28,6 +28,6 @@ export const tileCard = (it, i, { subtitle = '', icon = 'lib_movie', badges = fa
     key: `${it._serverId || ''}-${(it._fluxerSaga && it._fluxerSaga.id) || it.Id}-${i}`, idx: i, icon, title, titleFont: fontFor(title, 'medium'),
     subtitle, subtitleFont: fontFor(subtitle), fav: badges && !!data.IsFavorite, played: badges && !!data.Played, clip: null,
     image: it._fluxerPoster || (tag ? itemImage(it, 'Primary', tag, { maxHeight: 420, quality: 85 }) : ''),
-    raw: it,
+    raw: it, seen: it._fluxerSeen || 0,
   }
 }

@@ -336,7 +336,7 @@ export default function MediaRow(props) {
       }}
       onCaptureEnter={hold.down}
       onCaptureEnterRelease={hold.up}
-      onMenu={hold.menu}
+      onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}
       onEnter={() => {
         if (onSeeAll()) {
           if (props.onRowSeeAll) props.onRowSeeAll(props.row)

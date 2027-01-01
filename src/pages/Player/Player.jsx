@@ -129,6 +129,9 @@ import { siloCanSyncKey } from '../../services/siloSubtitleSync.js'
 
 import { fluxerShow } from '../../fluxer/fluxerCards.js'
 import { twinToPlay } from '../../fluxer/fluxerTwins.js'
+import { watchPlayback } from '../../fluxer/fluxerPlaybackLog.js'
+import FluxerPlayerLogo from '../../fluxer/FluxerPlayerLogo.jsx'
+import { DNS_OR_NETWORK, TIMEOUT, classifyError } from '../../utils/connectionErrors.js'
 
 // A title from another server plays, and is marked, through that server.
 const apiOf = (item) => getApiForItem(item) || api
@@ -567,7 +570,7 @@ export default function Player(props) {
     const PM = playback.PlayMethod
     try {
       const from = serverFor(itemId)
-      const read = await apiOf(from).getItem(itemId)
+      const read = await retryCut(() => apiOf(from).getItem(itemId))
       const item = from ? { ...read, ...from } : read
       if (mine !== my.startGen || gone) return
       if (my.list.length > 1 && my.listPos < my.prerolls) item._preroll = true
@@ -610,7 +613,7 @@ export default function Player(props) {
       }
       let info
       try {
-        info = await playback.getPlaybackInfo(itemId, opts)
+        info = await retryCut(() => playback.getPlaybackInfo(itemId, opts))
       } catch (e) {
         // Plex can turn down a subtitle burned into the picture, and then the video starts without subtitles once
         // the viewer has seen why.
@@ -925,6 +928,18 @@ export default function Player(props) {
     }, 60000)
   }
   // Every stream opens here. The zoom goes on before it opens, since AVPlay takes its display then.
+  // FLUXER: al pasar de capítulo, un corte breve de la conexión se intenta otra vez.
+  async function retryCut(ask) {
+    try {
+      return await ask()
+    } catch (e) {
+      const type = classifyError(e)
+      if (!my.chained || gone || (type !== DNS_OR_NETWORK && type !== TIMEOUT)) throw e
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      if (gone) throw e
+      return ask()
+    }
+  }
   async function openInfo(info, startSeconds, tracks) {
     const session = playback.getCurrentSession()
     serverLogger.playback('Playback: media opened', {
@@ -2583,7 +2598,27 @@ export default function Player(props) {
     if (!my.item) return
     const going = !s.paused
     if (going) engine.pause()
-    fluxerShow({ kind: 'report', item: my.item, onClose: () => !gone && going && s.paused && togglePlay() })
+    // Para medir la conexión hay que dejar de descargar; luego sigue donde estaba.
+    let stopped = false
+    const mine = my.startGen
+    const before = async () => {
+      if (stopped || gone || s.isLive || party.isInGroup()) return
+      stopped = true
+      my.measuring = true
+      playback.stopProgressReporting()
+      await engine.stop()
+    }
+    const onClose = async () => {
+      if (!stopped) return !gone && going && s.paused && togglePlay()
+      my.measuring = false
+      if (gone || mine !== my.startGen) return
+      s.buffering = true
+      const ok = await reloadHere()
+      if (gone || mine !== my.startGen) return
+      if (ok === false) showError('Playback failed. The file format may not be supported.')
+      else if (ok && !going) engine.pause()
+    }
+    fluxerShow({ kind: 'report', item: my.item, before, onClose })
   }
   async function onKidsAction(action) {
     const k = kidsView()
@@ -2886,7 +2921,9 @@ export default function Player(props) {
     else followServer(item.Id)
     my.cues = null
     s.cue = ''
+    my.chained = true // FLUXER
     await start(item.Id, 0, featureStart(item.Id))
+    my.chained = false // FLUXER
     if (s.osd) showOsd()
     else focusDefault()
     // A server's shuffle (Silo's) hands out one item ahead: the one starting now was it, so the server picks the next.
@@ -3423,6 +3460,18 @@ export default function Player(props) {
     if (gone) return
     setupLifecycle()
     every(checkSiloToken, SILO_RENEWAL_CHECK_MS)
+    // FLUXER: cómo va la reproducción.
+    offs.push(watchPlayback(() => ({
+      item: my.item,
+      info: my.info,
+      skip: s.isLive || party.isInGroup(),
+      position: my.pos * 1000,
+      duration: s.dur * 1000,
+      ahead: engine.usesAvplay() ? null : engine.bufferedAhead() * 1000,
+      paused: s.paused,
+      buffering: s.buffering,
+      starting: s.loading || !!my.stopped || !!my.measuring || !!s.error,
+    })))
     // A route without a start position starts where the item was left.
     const given = props.startPositionTicks != null && props.startPositionTicks !== ''
     const ticks = props.resume === false ? 0 : given ? Number(props.startPositionTicks) || 0 : null
@@ -3632,6 +3681,14 @@ export default function Player(props) {
         y={s.subY}
         width={s.subW}
         height={s.subH}
+      />
+
+      {/* FLUXER: lo que se ve, al empezar. */}
+      <FluxerPlayerLogo
+        id={!s.isLive && !s.preroll && !kids ? s.itemId : ''}
+        playing={!s.loading && !s.buffering && !s.paused}
+        logo={s.osdHead && s.osdHead.logo}
+        hidden={s.osd || s.panel !== 'none' || !!s.dialog || !!s.error}
       />
 
       {kids ? (

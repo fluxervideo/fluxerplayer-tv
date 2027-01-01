@@ -1,6 +1,7 @@
 // Facts about an item that the detail screen reads off its media source, plus the small
 // lists that decide which actions an item type is allowed to offer.
 
+import {isCatalan} from '../../fluxer/fluxerPosterKind.js'; // FLUXER
 import $L from '../../services/i18n.js';
 
 import {getImageUrl, videoResolutionLabel} from '../../utils/helpers';
@@ -136,6 +137,8 @@ export const getMediaBadges = (item, versionIndex = 0) => {
 			badges.push({type: 'badgeCodec', label: videoCodec === 'H264' ? 'H.264' : videoCodec});
 		}
 	}
+
+	if (isCatalan(mediaSource?.Path || item.Path)) badges.push({type: 'badgeCatalan', label: 'CAT'}); // FLUXER
 
 	const container = mediaSource?.Container?.toUpperCase();
 	if (container) {

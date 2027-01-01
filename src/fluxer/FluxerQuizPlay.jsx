@@ -12,6 +12,7 @@ import { router } from '../app/router.js'
 import { hubQuizSource } from './fluxerQuiz.js'
 import { themeSongUrl } from './fluxerLibraryQuiz.js'
 import { fluxerShow } from './fluxerCards.js'
+import { troubleText } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
 import { pixelStep, pixelSteps } from './fluxerPixelate.js'
 import * as settings from '../state/settings.js'
@@ -142,7 +143,9 @@ export default function FluxerQuizPlay(props) {
 
   const fail = (e) => {
     clearInterval(timer)
-    setError((e && e.message) || fs.quizFailed)
+    const own = e && e.message
+    setError(own || fs.quizFailed)
+    if (!own) troubleText(fs.quizFailed).then(setError)
     setPhase('failed')
   }
 

@@ -17,6 +17,12 @@ import { getServerUrl } from '../services/jellyfinApi.js'
 import { getImageUrl } from '../utils/helpers.js'
 import { fluxerShow } from './fluxerCards.js'
 import { isSeries, loadSagaById, loadSagas, nextPart, partMessage, partNote, partProgress, partWatched, requestPart, sagaCover } from './fluxerSagas.js'
+import { usePosterBand } from './FluxerBand.jsx'
+import FluxerCatalan from './FluxerCatalan.jsx'
+import { playKey } from './fluxerPlayKey.js'
+import { useTrouble } from './fluxerTrouble.js'
+import { sagaHold } from './fluxerHold.js'
+import { openItemMenu } from '../ui/components/modals/ItemMenuHost.jsx'
 import { fs } from './fluxerStrings.js'
 
 const CLEAR = '#00000000'
@@ -117,6 +123,7 @@ export default function FluxerSaga(props) {
     await fontsReady()
     load(true)
   })
+  const trouble = useTrouble(() => !loading() && !saga(), () => load(true), () => fs.sagaLoadFailed)
   // Al volver, lo que haya visto.
   createEffect(on(props.page.active, (active) => active && data() && load(false), { defer: true }))
 
@@ -154,6 +161,13 @@ export default function FluxerSaga(props) {
     if (!p.item) return ask(p)
     router.to(`/details/${p.item.Id}`, { ...detailsData(p.item), card: p.item, ...(props.detailStyle ? { detailStyle: props.detailStyle } : {}), ...(play && !isSeries(p) ? { autoPlay: true } : {}) })
   }
+  let menued = false
+  const hold = sagaHold({
+    at: () => (saga() && zone() === 'list' && part() && part().item ? part() : null),
+    press: () => open(part(), false),
+    menu: (p, held) => (menued = openItemMenu(p.item, { held })),
+  })
+  const play = () => playKey(part() && part().item)
   const nextSaga = () => {
     const all = data().sagas
     const next = all[(all.indexOf(saga()) + 1) % all.length]
@@ -217,6 +231,7 @@ export default function FluxerSaga(props) {
     const link = (i) => (parts()[i] && partWatched(parts()[i]) ? theme().accent : theme().os(0.2))
     const ink = () => theme().os(it().item ? 1 : 0.55)
     const title = () => fitText(it().title || '', 28, 'bold', 560)
+    const info = usePosterBand(() => it().item)
     return (
       <view y={p.i * ROW_H} width={PANEL_W} height={ROW_H}>
         <view
@@ -265,6 +280,11 @@ export default function FluxerSaga(props) {
           <view x={118} y={147} width={93 * partProgress(it())} height={7} color={theme().accent} />
         </Show>
         </view>
+        <view>
+        <Show when={info() && info().catalan}>
+          <FluxerCatalan x={124} y={20} h={22} />
+        </Show>
+        </view>
         <text fontFamily={fontFor(title(), 'bold')} fontSize={28} x={236} y={partNote(it()) ? 32 : 48} lineHeight={34} maxLines={1} color={ink()}>
           {title() || ' '}
         </text>
@@ -284,7 +304,19 @@ export default function FluxerSaga(props) {
       width={1920}
       height={1080}
       autofocus
-      onFocusChanged={setFocused}
+      onFocusChanged={(has) => {
+        setFocused(has)
+        // Al cerrar el menú, puede haberla marcado como vista.
+        if (has && menued) {
+          menued = false
+          load(false)
+        }
+      }}
+      onCaptureEnter={hold.down}
+      onCaptureEnterRelease={hold.up}
+      onMenu={hold.menu}
+      onPlay={play}
+      onPlayPause={play}
       onUp={() => {
         if (zone() === 'button') {
           if (button() > 0) setButton(button() - 1)
@@ -414,7 +446,7 @@ export default function FluxerSaga(props) {
       <view>
       <Show when={!loading() && !saga()}>
         <text fontFamily={uiFont()} fontSize={28} x={960} y={490} mountX={0.5} color={theme().onSurface}>
-          {fs.sagaLoadFailed}
+          {trouble()}
         </text>
         <view x={860} y={550} width={200} height={BTN_H} borderRadius={14} color={theme().accent}>
           <text fontFamily={uiFont('bold')} fontSize={24} x={100} y={21} mountX={0.5} lineHeight={28} color={theme().onAccent}>

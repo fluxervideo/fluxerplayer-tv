@@ -1547,7 +1547,7 @@ export default function Library(props) {
             {(sk) => <view x={sk.x} y={sk.y} width={sk.w} height={sk.h} borderRadius={10} color={theme().os(0.14)} />}
           </For>
         </view>
-        <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu}>
+        <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}>
           <Show when={gridShown()}>
             <Kept gone={() => (grid = null)}>
               <Grid

@@ -6,6 +6,7 @@ import { textWidth } from '../ui/components/library/measure.js'
 import { uiFont } from '../ui/text.js'
 import { readPosterInfo } from './fluxerPosterInfo.js'
 import { BAND_TYPES, bandHeight } from './fluxerPosterKind.js'
+import FluxerCatalan, { catalanWidth } from './FluxerCatalan.jsx'
 import { fs } from './fluxerStrings.js'
 
 const COLORS = { '4K': ['#f5b800ff', '#000000ff'], HD: ['#1e6fd9ff', '#ffffffff'], SD: ['#5b6270ff', '#ffffffff'], '': ['#262b36ff', '#ffffffff'] }
@@ -42,7 +43,10 @@ export default function FluxerBand(props) {
   const text = () => (info() ? fs.posterKinds[info().kind] : '')
   const size = () => Math.round(h() * 0.66)
   const kindW = () => textWidth(text(), size(), 'medium')
-  const total = () => kindW() + (info().quality ? 8 + textWidth(info().quality, size(), 'bold') : 0)
+  const textW = () => kindW() + (info().quality ? 8 + textWidth(info().quality, size(), 'bold') : 0)
+  const tagH = () => Math.round(h() * 0.7)
+  // Con «CAT», al lado del texto.
+  const total = () => textW() + (info().catalan ? 8 + catalanWidth(tagH()) : 0)
   return (
     <view>
       <Show when={info()}>
@@ -61,6 +65,11 @@ export default function FluxerBand(props) {
           <text x={(props.w - inset() * 2 - total()) / 2 + kindW() + 8} y={(h() - size() * 1.2) / 2 + 2} fontFamily={uiFont('bold')} fontSize={size()} lineHeight={size() * 1.2} color={COLORS[info().quality][1]}>
             {info().quality || ' '}
           </text>
+          <view>
+            <Show when={info().catalan}>
+              <FluxerCatalan x={(props.w - inset() * 2 - total()) / 2 + textW() + 8} y={(h() - tagH()) / 2} h={tagH()} outlined={info().quality === '4K'} />
+            </Show>
+          </view>
         </view>
       </Show>
     </view>

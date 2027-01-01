@@ -59,7 +59,7 @@ export const sagaItems = async (limit) => {
 			Name: capital(saga.name || item.Name),
 			ProductionYear: undefined,
 			Subtitle: fs.sagaMoviesCount(saga.available, saga.total),
-			_fluxerSaga: {id: saga.id, tmdbId: String(tmdbId), page},
+			_fluxerSaga: {id: saga.id, tmdbId: String(tmdbId), page, keys: saga.keys},
 			_fluxerPoster: saga.poster_url || undefined
 		};
 	}).filter(Boolean);

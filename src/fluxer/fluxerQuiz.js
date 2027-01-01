@@ -5,6 +5,7 @@
 import {activeOwner, appRequest} from './fluxerHub.js';
 import {quizOfferedTo} from './fluxerQuizOffer.js';
 import {gamingEnabled} from './fluxerGaming.js';
+import {recentDays} from './fluxerQuizChart.js';
 
 const FEATURES = ['answers2', 'answers3', 'reveal', 'detail', 'photos', 'answer_images', 'audio'];
 
@@ -132,6 +133,7 @@ export const quizStats = async () => {
 	return {
 		games: num(j.games), daily: num(j.daily), perfect: num(j.perfect), bestScore: num(j.best_score), answered: num(j.answered),
 		correct: num(j.correct), bestStreak: num(j.best_streak), averageMs: num(j.avg_ms),
+		recent: recentDays(j.recent),
 		categories: (Array.isArray(j.categories) ? j.categories : []).map((c) => ({name: String(obj(c).name || ''), answered: num(obj(c).answered), correct: num(obj(c).correct)}))
 	};
 };

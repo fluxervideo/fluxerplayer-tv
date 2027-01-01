@@ -25,5 +25,5 @@ export default function FluxerUniverseAll(props) {
       .sort((a, b) => (a.ProductionYear || 9999) - (b.ProductionYear || 9999))
       .map((it, i) => tileCard(it, i, { subtitle: it.ProductionYear ? String(it.ProductionYear) : '', badges: true }))
   }
-  return <FluxerGridPage page={props.page} title={name() || fs.universe} empty={fs.universeLoadFailed} load={load} />
+  return <FluxerGridPage page={props.page} title={name() || fs.universe} empty={fs.universeLoadFailed} load={load} hold />
 }

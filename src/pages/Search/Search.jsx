@@ -926,7 +926,7 @@ export default function Search(props) {
           alpha={hasResults() ? 1 : 0}
           onTabSelect={onTabSelect}
         />
-        <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu}>
+        <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}>
           <For each={rowsKeyed.keys()}>
             {(k) => {
               const row = rowsKeyed.item(k)
@@ -951,7 +951,7 @@ export default function Search(props) {
             }}
           </For>
         </view>
-        <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu}>
+        <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}>
           <Show when={gridShown()} keyed>
             {() => (
               <Kept gone={() => (gridRef = null)}>

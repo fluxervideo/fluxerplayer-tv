@@ -6,6 +6,7 @@ import { textWidth } from './measure.js'
 import { tx } from '../../fx.js'
 import StillLabels from '../details/StillLabels.jsx'
 import FluxerBand, { usePosterBand } from '../../../fluxer/FluxerBand.jsx'
+import { bandHeight } from '../../../fluxer/fluxerPosterKind.js'
 
 // One card of a library grid. Grid owns focus and passes `focused`. Only the artwork rings, in the
 // focus color, and glows for a glow focus effect, so a card without art grows but draws no ring.
@@ -74,6 +75,13 @@ export default function LibraryTile(props) {
           </Show>
         </view>
         <FluxerBand info={c().loading ? null : band()} w={o().cardW} h={o().posterH} radius={8} inset={3} />
+        <view>
+          {/* FLUXER: lo que lleva visto de una saga. */}
+          <Show when={c().seen > 0 && band()}>
+            <view x={3} y={o().posterH - 3 - bandHeight(o().cardW) - 7} width={o().cardW - 6} height={7} color="#0000008a" />
+            <view x={3} y={o().posterH - 3 - bandHeight(o().cardW) - 7} width={(o().cardW - 6) * c().seen} height={7} color={theme().accent} />
+          </Show>
+        </view>
         <view>
           <Show when={!c().image && !c().loading && c().icon}>
             <view

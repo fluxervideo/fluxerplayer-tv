@@ -14,7 +14,9 @@ import {canUpdateItself} from './fluxerUpdate.js';
 import {fs} from './fluxerStrings.js';
 
 const KEY = 'fluxer_setup_version';
-const VERSION = 2;
+const VERSION = 3;
+// Ya había hecho uno anterior: dejarlo no le cambia nada, y así se le dice.
+let returning = false;
 
 // Lo de un ajuste: cada opción lo pone y marca la que ya está.
 const settingOptions = (key, list) => list.map((o) => ({
@@ -26,7 +28,8 @@ const settingOptions = (key, list) => list.map((o) => ({
 export const setupSteps = () => {
 	const steps = [{
 		title: fs.setupTitle, hint: fs.setupSubtitle,
-		options: () => [{label: fs.setupStart}, {label: fs.setupSkipAll, pick: () => 'stop'}]
+		// Lo principal, entrar ya; personalizar, para quien quiera.
+		options: () => [{label: returning ? fs.setupKeepMine : fs.setupKeepDefaults, pick: () => 'stop'}, {label: fs.setupCustomize}]
 	}];
 	if (gamingOffered()) {
 		steps.push({
@@ -97,13 +100,17 @@ export const setupSteps = () => {
 	return steps;
 };
 
-export const runSetup = () => router.to('/fluxer/setup');
+/** `mine`: ya lo había hecho antes. */
+export const runSetup = (mine = true) => {
+	returning = mine;
+	router.to('/fluxer/setup');
+};
 
 /** Una vez por VERSION. Devuelve si ha salido. */
 export const askSetupOnce = async () => {
 	const seen = Number(await getFromStorage(KEY).catch(() => VERSION)) || 0;
 	if (seen >= VERSION) return false;
 	await saveToStorage(KEY, VERSION).catch(() => {});
-	runSetup();
+	runSetup(seen > 0);
 	return true;
 };

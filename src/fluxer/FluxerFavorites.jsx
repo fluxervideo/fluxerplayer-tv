@@ -734,7 +734,7 @@ export default function FluxerFavorites(props) {
         </For>
       </view>
       {/* Películas, Series o un grupo abierto: cuadrícula. */}
-      <view x={20} y={BODY_Y} width={1880} height={BODY_H} clipping onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu}>
+      <view x={20} y={BODY_Y} width={1880} height={BODY_H} clipping onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}>
         <Show when={st.cards.length ? 'g' + my.tab + (st.open || '') + my.status + my.sortKey + my.size : ''} keyed>
           {() => (
             <Kept gone={() => (grid = null)}>
@@ -761,7 +761,7 @@ export default function FluxerFavorites(props) {
         </Show>
       </view>
       {/* «Todo»: una fila por tipo. */}
-      <view x={0} y={BODY_Y - 20} width={1920} height={BODY_H + 20} clipping onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu}>
+      <view x={0} y={BODY_Y - 20} width={1920} height={BODY_H + 20} clipping onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}>
         <view y={st.rowsY} width={1920} height={st.rows.reduce((a, r) => a + r.h, 0) + 20} transition={{ y: { duration: 220, easing: 'ease-out' } }}>
           <For each={rows.keys()}>
             {(k) => {

@@ -11,6 +11,7 @@ import { focusNav } from '../app/focus.js'
 import { canPlayFree, quizHome, quizRanking, startDaily, startFree } from './fluxerQuiz.js'
 import { askCard } from './fluxerRewardCards.js'
 import { startMixed } from './fluxerLibraryQuiz.js'
+import { useTrouble } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
 import * as settings from '../state/settings.js'
 
@@ -42,6 +43,7 @@ export default function FluxerQuiz(props) {
       setFailed(true)
     }
   }
+  const trouble = useTrouble(failed, () => load(), () => fs.quizFailed)
   onMount(async () => {
     await fontsReady()
     await load()
@@ -223,7 +225,7 @@ export default function FluxerQuiz(props) {
       </Show>
       <Show when={failed()}>
         <text fontFamily={uiFont()} fontSize={26} x={960} y={560} mountX={0.5} color={theme().os(0.6)}>
-          {fs.quizFailed}
+          {trouble()}
         </text>
       </Show>
     </view>

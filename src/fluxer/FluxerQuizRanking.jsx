@@ -8,6 +8,7 @@ import { theme } from '../ui/theme.js'
 import { router } from '../app/router.js'
 import { focusNav } from '../app/focus.js'
 import { quizRanking } from './fluxerQuiz.js'
+import { useTrouble } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
 
 const PERIODS = ['week', 'month', 'all']
@@ -38,6 +39,7 @@ export default function FluxerQuizRanking() {
       if (my === asked) setFailed(true)
     }
   }
+  const trouble = useTrouble(failed, () => load(), () => fs.quizFailed)
   onMount(async () => {
     await fontsReady()
     if (holder) holder.setFocus()
@@ -143,7 +145,7 @@ export default function FluxerQuizRanking() {
       </Show>
       <Show when={failed()}>
         <text fontFamily={uiFont()} fontSize={26} x={960} y={560} mountX={0.5} color={theme().os(0.6)}>
-          {fs.quizFailed}
+          {trouble()}
         </text>
       </Show>
     </view>

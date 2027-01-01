@@ -22,7 +22,7 @@ const ALERT_SHADOWS = [
 // one OK that fades and grows in as it takes focus, and variant="exit" is the same card with Cancel
 // and Exit, where Left and Right swap between the two.
 export default function Dialog(props) {
-  const [cur, setCur] = createSignal(0)
+  const [cur, setCur] = createSignal(props.start || 0) // FLUXER: `start`, el botón elegido al salir
   const [opened, setOpened] = createSignal(false)
   const [fontsIn, setFontsIn] = createSignal(false)
   onMount(() => textReady().then(() => setFontsIn(true)))

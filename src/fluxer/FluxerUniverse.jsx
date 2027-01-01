@@ -9,8 +9,12 @@ import { tx } from '../ui/fx.js'
 import { router } from '../app/router.js'
 import { focusNav } from '../app/focus.js'
 import { playThemeUrl, releaseThemeMusic } from '../state/themeMusic.js'
+import FluxerUniverseDuels from './FluxerUniverseDuels.jsx'
 import { loadUniverse } from './fluxerUniverses.js'
 import { isWatched } from './fluxerUniverseTiles.js'
+import { useTrouble } from './fluxerTrouble.js'
+import { sagaHold } from './fluxerHold.js'
+import { sagaMarks, showSagaMenu } from './fluxerSagaWatched.js'
 import { itemImage } from './fluxerTiles.js'
 import { fs } from './fluxerStrings.js'
 
@@ -37,6 +41,7 @@ export default function FluxerUniverse(props) {
   const [zone, setZone] = createSignal('tiles')
   const [focused, setFocused] = createSignal(false)
   let gone = false
+  let duelsView = null
   onCleanup(() => {
     gone = true
     releaseThemeMusic(musicOwner)
@@ -54,8 +59,10 @@ export default function FluxerUniverse(props) {
   }
   onMount(async () => {
     await fontsReady()
-    load()
+    await load()
+    if (!gone && props.page.active() && duelsView) duelsView.setFocus()
   })
+  const trouble = useTrouble(() => !loading() && !data(), () => load(), () => fs.universeLoadFailed)
   // Al volver, lo que haya visto.
   createEffect(on(props.page.active, (active) => active && data() && load(), { defer: true }))
 
@@ -66,7 +73,9 @@ export default function FluxerUniverse(props) {
   })
 
   const universe = () => data() && data().universe
-  const tiles = () => (data() ? data().tiles : [])
+  // Los que enseñan cada película al lado de la que copia tienen su página.
+  const isDuels = createMemo(() => !!(data() && data().universe.sideBySide && data().duels.length))
+  const tiles = () => (data() && !isDuels() ? data().tiles : [])
   const watched = () => (data() ? data().items.filter(isWatched).length : 0)
   const share = () => (data() && data().items.length ? watched() / data().items.length : 0)
   // Al volver no se redibujan los cuadros: los datos se leen por su puesto.
@@ -84,6 +93,12 @@ export default function FluxerUniverse(props) {
     const saga = tiles()[index()]
     if (saga) router.to(`/fluxer/universe-saga/${saga.id}`, { name: saga.name, universe: universe().name, music: saga.music || universe().music })
   }
+  const hold = sagaHold({
+    at: () => (zone() === 'tiles' && data() ? tiles()[index()] || null : null),
+    press: open,
+    menu: (saga, held) => showSagaMenu({ name: saga.name, held, open, load: () => saga.items }),
+  })
+  createEffect(on(sagaMarks, () => data() && load(), { defer: true }))
   const step = (by) => {
     if (by < 0 && (zone() === 'all' || index() === 0)) focusNav()
     else if (zone() === 'tiles') setIndex(Math.max(0, Math.min(tiles().length - 1, index() + by)))
@@ -143,6 +158,11 @@ export default function FluxerUniverse(props) {
       width={1920}
       height={1080}
       autofocus
+      forwardFocus={() => {
+        if (!duelsView) return false
+        duelsView.setFocus()
+        return true
+      }}
       onFocusChanged={setFocused}
       onLeft={() => step(-1)}
       onRight={() => step(1)}
@@ -155,6 +175,9 @@ export default function FluxerUniverse(props) {
         if (tiles().length) setZone('tiles')
         return true
       }}
+      onCaptureEnter={hold.down}
+      onCaptureEnterRelease={hold.up}
+      onMenu={hold.menu}
       onEnter={() => {
         if (data()) open()
         else if (!loading()) {
@@ -170,7 +193,7 @@ export default function FluxerUniverse(props) {
     >
       <view width={1920} height={1080} color={theme().background} />
       <view>
-        <Show when={universe() && universe().hero} keyed>
+        <Show when={universe() && !isDuels() && universe().hero} keyed>
           {(url) => <view width={1920} height={1080} src={url} textureOptions={COVER} />}
         </Show>
       </view>
@@ -178,7 +201,7 @@ export default function FluxerUniverse(props) {
       <view width={1920} height={260} colorTop={bg('80')} colorBottom={bg('00')} />
       <view y={420} width={1920} height={660} colorTop={bg('00')} colorBottom={bg('ff')} />
       <view>
-        <Show when={universe()}>
+        <Show when={universe() && !isDuels()}>
           <text fontFamily={uiFont('bold')} fontSize={22} x={LEFT} y={110} lineHeight={28} letterSpacing={5} color={theme().accent}>
             {fs.universe.toUpperCase()}
           </text>
@@ -228,13 +251,18 @@ export default function FluxerUniverse(props) {
       <view>
         <Show when={!loading() && !data()}>
           <text fontFamily={uiFont()} fontSize={28} x={960} y={490} mountX={0.5} color={theme().onSurface}>
-            {fs.universeLoadFailed}
+            {trouble()}
           </text>
           <view x={860} y={550} width={200} height={68} borderRadius={14} color={theme().accent}>
             <text fontFamily={uiFont('bold')} fontSize={24} x={100} y={21} mountX={0.5} lineHeight={28} color={theme().onAccent}>
               {fs.retry}
             </text>
           </view>
+        </Show>
+      </view>
+      <view>
+        <Show when={isDuels()}>
+          <FluxerUniverseDuels data={data()} reload={load} view={(v) => (duelsView = v)} />
         </Show>
       </view>
     </view>

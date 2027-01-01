@@ -16,7 +16,11 @@ import { toast } from '../state/store.js'
 import { closeCard, currentCard } from './fluxerCards.js'
 import { hubReport } from './fluxerHub.js'
 import { openPortal } from './fluxerPortal.js'
-import { SYMPTOMS, reportBody, reportTitle } from './fluxerReport.js'
+import { SPEED_SYMPTOMS, SYMPTOMS, reportBody, reportTitle } from './fluxerReport.js'
+import ItemMenu from '../ui/components/modals/ItemMenu.jsx'
+import { detailTokens } from '../pages/Details/modern/tokens.js'
+import FluxerReportTest from './FluxerReportTest.jsx'
+import FluxerSagaWatched from './FluxerSagaWatched.jsx'
 import { fs } from './fluxerStrings.js'
 
 const ROW_H = 72
@@ -26,15 +30,17 @@ const AUTO_CLOSE_MS = 10000
 function Report(props) {
   const [cur, setCur] = createSignal(0)
   const [sending, setSending] = createSignal(false)
+  // El síntoma con el que se ofrece el test de velocidad.
+  const [testing, setTesting] = createSignal('')
   const frame = () => coreFrame({ title: fs.reportProblem, subtitle: reportTitle(props.item), wide: true, bodyH: SYMPTOMS.length * ROW_H, cancel: false })
   let root
   let kb
   let text = ''
-  const send = async (symptom, comment) => {
+  const send = async (symptom, comment, testId) => {
     if (sending()) return
     setSending(true)
     try {
-      const id = await hubReport(reportBody(props.item, symptom, comment))
+      const id = await hubReport(reportBody(props.item, symptom, comment, testId))
       toast(id === null ? fs.reportNeedsFluxerLogin : fs.reportSent)
       props.onDone()
     } catch (e) {
@@ -73,6 +79,7 @@ function Report(props) {
       }}
       onEnter={() => {
         if (SYMPTOMS[cur()] === 'other') ask()
+        else if (SPEED_SYMPTOMS.indexOf(SYMPTOMS[cur()]) >= 0) setTesting(SYMPTOMS[cur()])
         else send(SYMPTOMS[cur()])
         return true
       }}
@@ -95,6 +102,18 @@ function Report(props) {
         </Index>
       </view>
       <Keyboard ref={(n) => (kb = n)} overlay onKeyboardChange={(v) => (text = v)} onKeyboardClose={written} />
+      <view width={1920} height={1080}>
+        <Show when={testing()}>
+          <FluxerReportTest
+            ref={(n) => n && setTimeout(() => testing() && n.setFocus(), 0)}
+            item={props.item}
+            sending={sending()}
+            before={props.before}
+            send={(id) => send(testing(), undefined, id)}
+            onExit={props.onDone}
+          />
+        </Show>
+      </view>
     </view>
   )
 }
@@ -182,8 +201,14 @@ export default function FluxerCards(props) {
                 </view>
               )}
             </Match>
+            <Match when={of('menu')} keyed>
+              {(card) => <ItemMenu ref={take} menu={card.menu} held={card.held} tokens={detailTokens()} onMenuPick={answer} onMenuClose={() => answer('cancel')} />}
+            </Match>
+            <Match when={of('sagaWatched')} keyed>
+              {(card) => <FluxerSagaWatched ref={take} title={card.title} load={card.load} onDone={() => answer('cancel')} />}
+            </Match>
             <Match when={of('report')} keyed>
-              {(card) => <Report ref={take} item={card.item} onDone={() => answer('cancel')} />}
+              {(card) => <Report ref={take} item={card.item} before={card.before} onDone={() => answer('cancel')} />}
             </Match>
           </Switch>
         </OverNav>

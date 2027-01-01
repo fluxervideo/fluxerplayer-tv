@@ -7,6 +7,7 @@ import { getStore } from '../store.js'
 import { shell, shellApp } from './shellState.js'
 import { canUpdateItself, updateInBackground } from '../../fluxer/fluxerUpdate.js' // FLUXER
 import { startEvents } from '../../fluxer/fluxerEvents.js' // FLUXER
+import { startPlaybackLog } from '../../fluxer/fluxerPlaybackLog.js' // FLUXER
 
 let info = null
 let timer = null
@@ -39,9 +40,11 @@ settings.onChange((keys) => {
   if (keys.indexOf('fluxerBetaUpdates') >= 0 && canUpdateItself()) setTimeout(() => checkInBackground(false), 1000)
 })
 
+let playbackLog = null // FLUXER: una vez
 // Called whenever the sign-in or the setting changes.
 export const scheduleUpdateCheck = () => {
   startEvents() // FLUXER: errores al Hub
+  if (!playbackLog) playbackLog = startPlaybackLog() // FLUXER
   import('../../fluxer/fluxerRemote.js').then((m) => m.reportInstallation({ onlyIfChanged: true })).catch(() => {}) // FLUXER: la instalación, al Hub (el usuario no ve nada)
   clearTimeout(timer)
   clearTimeout(recheck) // FLUXER

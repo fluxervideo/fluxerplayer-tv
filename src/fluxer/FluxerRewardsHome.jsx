@@ -13,6 +13,7 @@ import { equipReward, loadRewards } from './fluxerGaming.js'
 import { quizOffered } from './fluxerQuiz.js'
 import { progressPart, progressText } from './fluxerRewardCards.js'
 import { fluxerShow } from './fluxerCards.js'
+import { useTrouble } from './fluxerTrouble.js'
 import { fs } from './fluxerStrings.js'
 
 const X = 100
@@ -44,6 +45,7 @@ export default function FluxerRewardsHome(props) {
       setTitleAt(Math.max(0, at))
     }
   }
+  const trouble = useTrouble(failed, () => load(), () => fs.rewardsFailed)
   onMount(async () => {
     await fontsReady()
     if (holder) holder.setFocus()
@@ -237,7 +239,7 @@ export default function FluxerRewardsHome(props) {
       </Show>
       <Show when={failed()}>
         <text fontFamily={uiFont()} fontSize={26} x={960} y={560} mountX={0.5} color={theme().os(0.6)}>
-          {fs.rewardsFailed}
+          {trouble()}
         </text>
       </Show>
     </view>

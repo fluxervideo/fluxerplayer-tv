@@ -61,7 +61,7 @@ export const logError = (error) => {
 	logEvent('app.error', {message: line, detail: error && error.stack});
 };
 
-const deviceInfo = () => ({
+export const deviceInfo = () => ({
 	platform: isWebOS() ? 'webos' : isTizen() ? 'tizen' : 'web',
 	os: cut(typeof navigator !== 'undefined' ? navigator.userAgent : '', 120)
 });
