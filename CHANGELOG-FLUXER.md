@@ -1,5 +1,19 @@
 # Novedades de FluxerPlayer TV
 
+## 1.9.0 — The Asylum, sagas y ayuda con los cortes
+
+- Universos estrena The Asylum: cada parodia al lado de la película que copia. Elige una mitad y empieza.
+- En las sagas ves cuánto llevas visto. Mantén pulsado OK sobre una para marcarla entera como vista, o sobre una película para ver su menú.
+- Suena la música de cada universo y de cada saga al entrar. Se puede quitar en Ajustes.
+- El botón de reproducir del mando empieza lo que tengas elegido, sin pasar por la ficha.
+- Lo que está en catalán lleva la etiqueta CAT.
+- Al empezar un vídeo sale su logo arriba a la izquierda unos segundos.
+- Si reportas que algo se corta, la app puede comprobar tu conexión y decirte si te llega poca velocidad.
+- Si no hay internet o estamos actualizando, la app te lo dice y sigue sola en cuanto vuelve.
+- Un corte breve al pasar de capítulo ya no para la serie.
+- Fluxer Quiz: un gráfico con tus retos de los últimos días.
+- El asistente del principio es más corto: déjalo todo como lo tienes con un solo botón.
+
 ## 1.8.2 — Con su nombre
 
 - En tu lista de aparatos, la app de la tele sale ya como FluxerPlayer.
