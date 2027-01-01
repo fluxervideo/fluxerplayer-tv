@@ -498,6 +498,12 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 
 	const getItem = async (itemId) => {
 		if (itemId === PLEX_PLAYLISTS_VIEW_ID) return playlistsView();
+		const channel = plexChannelOf(itemId);
+		if (channel) {
+			const found = (await (channel.source === CLOUD_SOURCE ? freeChannels() : dvrChannels())).find((c) => c.Id === itemId);
+			if (!found) throw notFound(`Plex channel ${itemId}`);
+			return found;
+		}
 		const state = here();
 		const sectionKey = plexKeyOf(itemId, PLEX_SECTION_PREFIX);
 		if (sectionKey) {
@@ -647,14 +653,20 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 
 	const decide = async (transcoder, query, itemId) => {
 		const decision = await container(`${transcoder}/decision`, query, {timeoutMs: PLAYBACK_TIMEOUT_MS});
-		const decided = first(first(first(decision.Metadata)?.Media)?.Part)?.decision;
+		const decidedPart = first(first(first(decision.Metadata)?.Media)?.Part);
+		const decided = decidedPart?.decision;
 		if (decided !== 'directplay' && decided !== 'transcode') {
 			// The general text only says it can't play, and the transcode one says why the conversion was turned down.
 			const general = decision.generalDecisionText || `Plex can't play item ${itemId}`;
 			const why = decision.transcodeDecisionText;
 			throw Object.assign(new Error(why ? `${general} ${why}` : general), {refused: true, reason: why || general});
 		}
-		return {directPlay: decided === 'directplay', why: decision.directPlayDecisionText || null};
+		const videoDecision = list(decidedPart?.Stream).find((s) => s && s.streamType === 1)?.decision;
+		return {
+			directPlay: decided === 'directplay',
+			videoDirect: decided === 'directplay' || videoDecision === 'copy',
+			why: decision.directPlayDecisionText || null
+		};
 	};
 
 	const livePlaybackInfo = async (itemId, channel, request) => {
@@ -777,9 +789,10 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 			'X-Plex-Session-Identifier': session
 		};
 		// Plex can refuse a start whose session has no decision of its own.
+		let videoDirect = false;
 		if (!directPlay) {
 			try {
-				await decide(transcoder, start, itemId);
+				({videoDirect} = await decide(transcoder, start, itemId));
 			} catch (err) {
 				// Plex keeps the subtitle stored on the part, so a burn it turned down would leave the title refused until
 				// the subtitle is changed on another client. The one Plex had goes back.
@@ -816,6 +829,7 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 			result.TranscodingSubProtocol = 'hls';
 			result.TranscodingContainer = 'ts';
 			result.TranscodeReasons = why ? [why] : [];
+			result.IsVideoDirect = videoDirect;
 			if (burnSubtitle) {
 				result.MediaStreams = result.MediaStreams.map((stream) => (stream.Type === 'Subtitle' && stream.Index === shownSubtitle
 					? {...stream, DeliveryMethod: 'Encode'}
@@ -868,7 +882,7 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 		return null;
 	};
 
-	// The tuners and the free lineup are kept a while, and a load that fails is asked for again next time.
+	// The tuners and the lineups are kept a while, and a load that fails is asked for again next time.
 	const cached = (name, load) => {
 		const state = here();
 		const kept = state[name];
@@ -885,7 +899,7 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 		.filter((dvr) => dvr && typeof dvr.epgIdentifier === 'string')
 		.map((dvr) => ({key: String(dvr.key), epg: dvr.epgIdentifier})));
 
-	const dvrChannels = async () => {
+	const dvrChannels = () => cached('dvrChannels', async () => {
 		const channels = [];
 		for (const dvr of await dvrList()) {
 			const lineup = await container(`/${dvr.epg}/lineups/dvr/channels`);
@@ -894,7 +908,7 @@ export const createPlexApi = ({getBaseUrl, getToken, getUserId, getDeviceInfo, g
 			});
 		}
 		return channels;
-	};
+	});
 
 	const cloudSend = (path, query) => send(`${CLOUD_EPG}${path}`, {headers: CLOUD_HEADERS, query});
 

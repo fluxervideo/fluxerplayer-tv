@@ -1,10 +1,12 @@
 import { Index, createEffect, createMemo, createSignal, on } from 'solid-js'
 import { cssShift, themeSpacing, uiFont } from '../../../ui/text.js'
 import { theme } from '../../../ui/theme.js'
+import { useLit } from '../../../ui/components/previews/bleed.js'
 import { highMs } from '../../../ui/tier.js'
 import { holdPress } from '../../../utils/longPress.js'
 import { tx } from '../../../ui/fx.js'
 import { pointerFocus } from '../../../app/pointer.js'
+import { retainedIndex } from '../../../ui/components/details/keyed.js'
 import { wa } from '../frost/layout.js'
 import { STRIP_H, TICKET, stripLayout } from './layout.js'
 
@@ -19,7 +21,7 @@ const DOTS = [0, 1, 2, 3]
 
 export default function MarqueeStrip(props) {
   const [cur, setCur] = createSignal(0)
-  const [focused, setFocused] = createSignal(false)
+  const [focused, setFocused] = createSignal(useLit())
   const buttons = () => props.buttons || []
   const laid = createMemo(() => stripLayout(buttons(), { ticket: props.ticket, stub: props.stub }))
   const t = () => props.tokens || {}
@@ -28,8 +30,8 @@ export default function MarqueeStrip(props) {
   const ms = () => highMs(180)
 
   createEffect(
-    on(buttons, (list) => {
-      if (cur() >= list.length) setCur(Math.max(0, list.length - 1))
+    on(buttons, (list, before) => {
+      setCur(retainedIndex(list, before, cur()))
     }),
   )
 

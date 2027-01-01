@@ -1,7 +1,7 @@
 import { onMount } from 'solid-js'
 import Ring from '../ui/components/Ring.jsx'
 import { rawTheme } from '../ui/components/account/look.js'
-import { restore } from '../state/auth.js'
+import { startedRestore } from '../state/auth.js'
 import { getFromStorage } from '../services/storage.js'
 import { SETUP_QUESTION_KEYS, noteAnsweredSettings } from '../utils/setupWizardGate.js'
 import { enterApp } from '../state/shell/gate.js'
@@ -44,7 +44,7 @@ export default function Startup(props) {
     let signedIn = false
     try {
       // FLUXER: con la sesión caducada, una nueva desde el Hub.
-      signedIn = (await restore()) || (await restoreFromHub())
+      signedIn = (await startedRestore()) || (await restoreFromHub())
     } catch (e) {
       console.error('[startup] restore failed', e)
     }

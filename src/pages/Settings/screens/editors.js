@@ -1,7 +1,8 @@
 // The editor screens of Settings: Home's Rows and each row's own page, the action and player buttons
 // and the metadata row, the details Sections, the rating sources, the Seerr, IMDb
 // and TMDB lists, the Seasonal Row, the upcoming calendars, custom lists, and the libraries.
-// The rearranging editors work on a copy kept on their view and write it back when they close.
+// The rearranging editors work on a copy kept on their view and write it back when they close. Their
+// edits() gives the settings that copy changes, or null, so the preview can draw them before that.
 import $L from '../../../services/i18n.js'
 import * as settings from '../../../state/settings.js'
 import { api, createApiForServer, getServerType, getServerUrl, getUserId } from '../../../services/jellyfinApi.js'
@@ -10,9 +11,9 @@ import { ownersSupported } from '../../../services/recordingOwners.js'
 import { defaultSettings } from '../../../context/defaultSettings.js'
 import { DEFAULT_HOME_ROWS } from '../../../utils/homeLayout.js'
 import { ratingKey } from '../../../utils/ratingSources.js'
-import { findServerSection, isActiveServerRow, isPickedRow, isSectionTypeRow, isSeerrSliderRow, makePickedRow, makeSeerrSliderRow, mergeFoundRows, otherSavedServerKeys, serverKey } from '../../../utils/pickedRows.js'
+import { findServerSection, isActiveServerRow, isPickedRow, isSectionTypeRow, isSeerrSliderRow, makePickedRow, mergeFoundRows, otherSavedServerKeys, serverKey } from '../../../utils/pickedRows.js'
 import { getGenresIncludeTypes } from '../../../utils/homeRowSorting.js'
-import { isSupportedSlider, loadDiscoverSliders, reconcileSliderRows } from '../../../utils/seerrSliders.js'
+import { isSupportedSlider, loadDiscoverSliders, reconcileSliderRows, sliderRow } from '../../../utils/seerrSliders.js'
 import { getSeerrHomeRowConfigs, SEERR_CONFIG_TO_SECTION } from '../../../utils/seerrHomeRows.js'
 import { seasonalCountryLabel, seasonalTitle } from '../../../utils/seasonalTitles.js'
 import { SEASONAL_COUNTRY_OPTIONS, SEASONAL_HOLIDAYS } from '../../../utils/seasonalRow.js'
@@ -37,12 +38,17 @@ import { toggleEntry } from '../schemaEntries.js'
 import { mergesContinueWatchingNextUp } from '../../../utils/kidsMode.js'
 import { mergesLibraries } from '../../../utils/mergedCopies.js'
 import { MUSIC_ROWS, detailsFor, followedKindFor, followsAll, imageTypeFor, kindFor, rowTypesOf, skipsCarousel, withAll, withAllType, withRow, withRowType } from '../../../utils/homeRowTypes.js'
-import { detailSettingsStyle, detailsTree } from '../../../state/themeTrees.js'
+import { detailsTree } from '../../../state/themeTrees.js'
 
 import { hubRowsActive, isHubRow, restoreHubHome, rowLocked } from '../../../fluxer/fluxerHubHome.js'
 
 export const SCREENS = {}
 export const CUSTOM = {}
+
+const saveEdits = (page, view) => {
+  const held = SCREENS[view.view].edits(page, view)
+  if (held) settings.update(held)
+}
 
 const withOrder = (rows) => rows.map((row, order) => ({ ...row, order }))
 const listKey = (items) => items.map((item) => `${item.id}:${item.enabled ? 1 : 0}`).join(',')
@@ -248,7 +254,7 @@ const openHomeRows = (page, view) => {
       view.sections = sections
       view.loading = false
       page.refresh()
-      page.$setTimeout(() => page.focusList(null), 0)
+      page.landOn(view, null)
     }
   )
 }
@@ -464,11 +470,12 @@ SCREENS.homeRows = {
     })
     return out
   },
-  leave: (page, view) => {
-    if (!view.rows || view.loading) return
+  leave: saveEdits,
+  edits: (page, view) => {
+    if (!view.rows || view.loading) return null
     const added = view.found.added
     const rows = withOrder(view.rows.filter((row) => row.enabled || !added[row.id]))
-    if (listKey(rows) === view.opened) return
+    if (listKey(rows) === view.opened) return null
     const updates = { homeRows: rows }
     // Older app versions still show or hide these rows by their own switches, so each follows its row.
     const switchMap = {
@@ -483,7 +490,7 @@ SCREENS.homeRows = {
     rows.forEach((row) => {
       if (switchMap[row.id]) updates[switchMap[row.id]] = row.enabled
     })
-    settings.update(updates)
+    return updates
   },
 }
 
@@ -580,8 +587,9 @@ SCREENS.buttonLayout = {
     })
     return out
   },
-  leave: (page, view) => {
-    if (!view.buttons || listKey(view.buttons) === view.opened) return
+  leave: saveEdits,
+  edits: (page, view) => {
+    if (!view.buttons || listKey(view.buttons) === view.opened) return null
     const s = settings.all()
     const kind = LAYOUT_TITLES[view.kind] ? view.kind : 'detail'
     const { catalog, orderKey, hiddenKey } = layoutKeys(kind, page.ctx)
@@ -590,7 +598,7 @@ SCREENS.buttonLayout = {
       { order: view.buttons.map((b) => b.id), hidden: view.buttons.filter((b) => !b.enabled).map((b) => b.id) },
       { order: s[orderKey], hidden: s[hiddenKey] }
     )
-    settings.update({ [orderKey]: merged.order, [hiddenKey]: merged.hidden })
+    return { [orderKey]: merged.order, [hiddenKey]: merged.hidden }
   },
 }
 
@@ -612,7 +620,7 @@ SCREENS.detailSections = {
     const s = settings.all()
     const ctx = page.ctx
     const shows = sectionVisibility(s.hiddenDetailSectionsTv)
-    const offered = offeredSections(detailSettingsStyle(s), ctx.seerr.isEnabled, Boolean(detailsTree(s)))
+    const offered = offeredSections(s.detailScreenStyle, ctx.seerr.isEnabled, Boolean(detailsTree(s)))
     const out = [
       {
         type: 'text',
@@ -712,16 +720,16 @@ SCREENS.ratingSources = {
     })
     return out
   },
-  leave: (page, view) => {
-    if (!view.selected || view.selected.join(',') === view.opened) return
-    settings.set(ratingKey(view.surface || '', 'mdblistRatingSources'), view.selected)
-  },
+  leave: saveEdits,
+  edits: (page, view) =>
+    !view.selected || view.selected.join(',') === view.opened ? null : { [ratingKey(view.surface || '', 'mdblistRatingSources')]: view.selected },
 }
 
 // One Home row's page: whether it shows, and its own type, details and image type. Its sids start
 // with the row's on Rows, so the preview focuses the row.
 SCREENS.homeRowLook = {
   clean: true,
+  edits: (page, view) => SCREENS.homeRows.edits(page, view.parent),
   entries: (page, view) => {
     const id = view.id
     const rt = rowTypesOf(settings.all())
@@ -897,13 +905,13 @@ SCREENS.seerrHomeRows = {
     })
     if (view.sliders.length) out.push({ type: 'section', k: 'sec-sliders', text: $L('Seerr Discover Sliders') })
     view.sliders.forEach((slider) => {
-      const entry = makeSeerrSliderRow({ serverUrl: getServerUrl(), sliderId: slider.id, sliderType: slider.type, name: slider.title }, true, 0)
+      const entry = sliderRow(slider)
       const shown = (s.homeRows || []).some((row) => row.id === entry.id && row.enabled)
       out.push(
         toggleItem('seerrslider-' + slider.id, slider.title, shown, () => {
           // A slider put on Home for the first time joins the end. One taken off keeps its entry.
           const current = Array.isArray(settings.get('homeRows')) ? settings.get('homeRows') : []
-          const made = makeSeerrSliderRow({ serverUrl: getServerUrl(), sliderId: slider.id, sliderType: slider.type, name: slider.title }, true, current.length)
+          const made = sliderRow(slider, current.length)
           const existing = current.find((row) => row.id === made.id)
           settings.set('homeRows', existing ? current.map((row) => (row.id === made.id ? { ...row, enabled: !row.enabled } : row)) : [...current, made])
         })
@@ -1322,7 +1330,7 @@ const loadLibraryVisibility = async (page, view) => {
   }
   view.loading = false
   page.refresh()
-  page.$setTimeout(() => page.focusList(null), 0)
+  page.landOn(view, null)
 }
 
 const saveLibraryVisibility = async (page, view) => {
@@ -1443,8 +1451,8 @@ const loadLibraryOrder = async (page, view) => {
   view.loading = false
   page.refresh()
   // Nothing here can take focus while the list loads, so the first row, or Retry, asks for it once it shows.
-  if (view.libraries && view.libraries.length) page.$setTimeout(() => page.focusList(rowIdOf(view.libraries[0])), 0)
-  else if (view.loadFailed) page.$setTimeout(() => page.focusList('library-order-retry'), 0)
+  if (view.libraries && view.libraries.length) page.landOn(view, rowIdOf(view.libraries[0]))
+  else if (view.loadFailed) page.landOn(view, 'library-order-retry')
 }
 
 // The server replaces the whole configuration on every write, so each save starts from the

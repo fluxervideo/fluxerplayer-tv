@@ -3,9 +3,11 @@ import { formatClockTime, shiftedNow } from '../../../utils/clock.js'
 import { normalLine, normalShift } from '../../text.js'
 import Runner from '../shell/saver/Runner.jsx'
 import { gradientFrame, gradientImages, isGradientBackdrop } from '../shell/saver/gradient.js'
+import { bannerSrc } from '../shell/saver/logo.js'
 import { drawn } from '../shell/sprite.js'
 import { gradientUrl } from './mediaBarKit.js'
 import { CONTAIN, COVER } from './kit.js'
+import { useBleed, wholeScreen } from './bleed.js'
 
 // The screensaver over the Home preview: the first sample title's backdrop or the animated palette,
 // dimmed by Dimming Level, with the logo, clock or runner placed by Position and Size, drifting
@@ -24,6 +26,8 @@ const RUNNER_SIZE = 96
 const CLOCK_SIZE = 32
 
 export default function ScreensaverPreview(props) {
+  const bleed = useBleed()
+  const whole = createMemo(() => wholeScreen(bleed()))
   const [clockText, setClockText] = createSignal('')
   const [left, setLeft] = createSignal(false)
   let mover
@@ -159,26 +163,28 @@ export default function ScreensaverPreview(props) {
   })
 
   return (
-    <view width={960} height={540} color="#000000ff" clipping>
-      <view width={960} height={540} src={libraryUrl()} color={libraryUrl() ? '#ffffffff' : '#00000000'} textureOptions={COVER} />
-      <view width={960} height={540} src={radial()} color={radial() ? '#ffffffff' : '#00000000'} />
-      <view x={448} y={238} width={64} height={64} src="icons/preview/movie.webp" color="#00a4dc40" alpha={radial() ? 1 : 0} />
-      <view>
-        <Show when={gradient()} keyed>
-          {(g) => (
-            <view scale={0.5} pivot={0} width={1920} height={1080} clipping>
-              <view ref={orbit} x={-1536} y={-864} width={4992} height={2808} src={g.orbit} color="#ffffffff" />
-              <view ref={flash} x={-1536} y={-864} width={4992} height={2808} src={g.flash || ''} color={g.flash ? '#ffffffff' : '#00000000'} alpha={g.flash ? 0.5 : 0} />
-              <view ref={accent} width={1920} height={1080}>
-                <view ref={accentInner} width={1920} height={1080} src={g.accent} color="#ffffffff" />
+    <view width={960} height={540}>
+      <view x={whole().x} y={whole().y} scale={whole().scale} pivot={0} width={960} height={540} color="#000000ff" clipping>
+        <view width={960} height={540} src={libraryUrl()} color={libraryUrl() ? '#ffffffff' : '#00000000'} textureOptions={COVER} />
+        <view width={960} height={540} src={radial()} color={radial() ? '#ffffffff' : '#00000000'} />
+        <view x={448} y={238} width={64} height={64} src="icons/preview/movie.webp" color="#00a4dc40" alpha={radial() ? 1 : 0} />
+        <view>
+          <Show when={gradient()} keyed>
+            {(g) => (
+              <view scale={0.5} pivot={0} width={1920} height={1080} clipping>
+                <view ref={orbit} x={-1536} y={-864} width={4992} height={2808} src={g.orbit} color="#ffffffff" />
+                <view ref={flash} x={-1536} y={-864} width={4992} height={2808} src={g.flash || ''} color={g.flash ? '#ffffffff' : '#00000000'} alpha={g.flash ? 0.5 : 0} />
+                <view ref={accent} width={1920} height={1080}>
+                  <view ref={accentInner} width={1920} height={1080} src={g.accent} color="#ffffffff" />
+                </view>
               </view>
-            </view>
-          )}
-        </Show>
+            )}
+          </Show>
+        </view>
+        <view width={960} height={540} color="#000000ff" alpha={dim()} />
       </view>
-      <view width={960} height={540} color="#000000ff" alpha={dim()} />
       <view ref={mover} x={untrack(anchor).x} y={untrack(anchor).y} width={box().w} height={box().h}>
-        <view width={box().w} height={box().h} src="resources/banner-dark.webp" textureOptions={CONTAIN} alpha={component() === 'moonfinLogo' ? 1 : 0} />
+        <view width={box().w} height={box().h} src={bannerSrc(box().w)} textureOptions={CONTAIN} alpha={component() === 'moonfinLogo' ? 1 : 0} />
         <text
           x={box().w / 2}
           y={(box().h - normalLine(clockSize())) / 2 + normalShift(clockSize())}

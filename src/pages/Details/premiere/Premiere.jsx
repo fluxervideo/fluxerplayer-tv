@@ -13,6 +13,7 @@ import { byKey } from '../../../ui/components/details/keyed.js'
 import { SMOOTH_SCROLL } from '../../../ui/components/details/env.js'
 import { cssShift, fontFor } from '../../../ui/text.js'
 import { navOnLeft, sideNavRoom, theme } from '../../../ui/theme.js'
+import Scenery, { Scrim } from '../../../ui/components/previews/Scenery.jsx'
 import { hex } from '../../../ui/color.js'
 import { focusNav } from '../../../app/focus.js'
 import { router } from '../../../app/router.js'
@@ -24,7 +25,7 @@ import { actionRow } from '../modern/actions.js'
 import { ACTIONS, NAVBAR, trackProps } from '../stage/stageRules.js'
 import { collectionStops, rowStops, seerrSeasonsStop } from '../stage/stops.js'
 import { seerrBlock } from '../stage/seerrBlock.js'
-import { EPISODES_ID, FACTS_ID, NO_CHIP, SEERR_ID, SeerrChip, TRACKS_ID, createStopFocus, railHandlers } from '../stage/page.jsx'
+import { EPISODES_ID, FACTS_ID, NO_CHIP, SEERR_ID, SLOTS, SeerrChip, TRACKS_ID, createStopFocus, railHandlers, railPool } from '../stage/page.jsx'
 import { premiereDim, premiereNeighbour, premiereScrim } from './premiereRules.js'
 import { HERO_PAD_X, VIEW_H, layoutHero, premiereLeft, premiereSkeleton } from './layout.js'
 import { rgbTriplet } from '../../../ui/themeColor.js'
@@ -38,7 +39,6 @@ const FRAME = 3
 const FRAME_PAD = { top: 26.7, x: 30, bottom: 30 }
 const EPISODE_CARD = { sidebar: 418, top: 431 }
 const AUTO_BUTTONS = 6
-const SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
 const NONE = { x: 0, y: 0, show: false }
 const NO_RING = { x: 0, y: 0, w: 0, h: 0, show: false }
@@ -77,7 +77,7 @@ export default function Premiere(props) {
   const [facts, setFacts] = createSignal(NONE)
   const [ep, setEp] = createSignal(NONE)
   const [cardW, setCardW] = createSignal(EPISODE_CARD.top)
-  const [slots, setSlots] = createSignal(SLOTS.map(() => NONE))
+  const [slots, setSlots] = createSignal([])
   const [dl, setDl] = createSignal({ x: 0, y: 0, bars: downloadsLayout(null) })
   const frames = byKey(() => frameList().map((f) => ({ ...f, k: f.id })), GONE_FRAME)
 
@@ -85,6 +85,8 @@ export default function Premiere(props) {
   const m = { v: null, id: null, pos: {}, rails: {}, stops: [], contentH: VIEW_H, behind: [], buttons: [], laying: false }
   let root
   const refs = { rails: [] }
+  const pool = railPool(SLOTS, () => layout())
+  const slotAt = (i) => slots()[i] || NONE
 
   const seerrOn = () => zone() === SEERR_ID && activeElement() === root
 
@@ -176,7 +178,7 @@ export default function Premiere(props) {
     const framed = []
     const railRefs = {}
     const slotPos = []
-    let slot = 0
+    pool.begin()
     let y = VIEW_H
     let block = null
     let chipsAt = NONE
@@ -211,11 +213,13 @@ export default function Premiere(props) {
           whole = !block.chip
           seerrAt = { x: ix, y: inner, show: true, w: iw, h: block.h }
         }
-      } else if (sec.rail && slot < SLOTS.length && sec.rail.entries.length && refs.rails[slot]) {
-        h = refs.rails[slot].draw({ ...sec.rail, w: iw, bleed: FRAME_PAD.x, bleedRight: FRAME_PAD.x, sectionTitle: true })
-        slotPos[slot] = { x: ix, y: inner }
-        railRefs[sec.id] = { slot, cfg: sec.rail }
-        slot++
+      } else if (sec.rail && sec.rail.entries.length) {
+        const at = pool.slot(sec.id)
+        if (pool.has(refs.rails, at)) {
+          h = refs.rails[at].draw({ ...sec.rail, w: iw, bleed: FRAME_PAD.x, bleedRight: FRAME_PAD.x, sectionTitle: true })
+          slotPos[at] = { x: ix, y: inner }
+          railRefs[sec.id] = { slot: at, cfg: sec.rail }
+        }
       }
       if (!h) return
       if (titled) {
@@ -238,26 +242,27 @@ export default function Premiere(props) {
     setFactsRing(factsBox ? { ...factsBox, show: true } : NO_RING)
     if (!factsBox) setSeerrPart('chip')
     setSeerrPos(seerrAt || { ...NONE, w: 0, h: 0 })
-    for (let i = slot; i < SLOTS.length; i++) {
-      if (refs.rails[i]) refs.rails[i].draw({ id: `none${i}`, kind: 'poster', entries: [], w: iw, gap: 0, clearance: 0, titleGap: 0 })
-      slotPos[i] = NONE
-    }
+    pool.clear(refs.rails)
     setSlots(slotPos)
     setFrames(framed)
+    const held = refs.rails.indexOf(activeElement()) >= 0
+    const was = m.stops
+    const before = m.pos
     m.rails = railRefs
     m.pos = pos
     m.stops = stops
     m.contentH = stops.length ? y + 107 : VIEW_H
+    anchorStop(before)
     setTrackH(m.contentH)
 
     const laid = layoutHero(out, v, { L, logo: logoFor(v), arrow: stops.length > 0, bars: downloadsLayout(v.seerr && v.seerr.downloads, { center: true }) })
     setAct({ buttons: m.buttons, x: L, y: laid.actY, w: heroW, held: !v.settled })
     setDl(laid.dl)
     setHero(finishList(out))
-    if (zone() !== 'actions' && !pos[zone()]) setZone('actions')
+    if (zone() !== 'actions' && !pos[zone()]) refocusGone(was, held, focusStop)
   }
 
-  const { focusZone, lost, setScroll, onAction, onBack, onPointerFocus } = createStopFocus({
+  const { focusZone, lost, setScroll, anchorStop, refocusGone, onAction, onBack, onPointerFocus } = createStopFocus({
     m, refs, p: page, root: () => root, zone: [zone, setZone], scroll: [scroll, setScrollTo], toolbar, moreFrame: MORE_FRAME,
   })
   // Focus lands, then the section is brought up near the top of the screen, so the page reads down
@@ -348,8 +353,8 @@ export default function Premiere(props) {
       onBack={onBack}
     >
       <view transition={SMOOTH_SCROLL ? SCROLL : undefined} y={-scroll()} width={1920} height={trackH()}>
-        <view alpha={backdrop() ? 1 : 0} width={1920} height={1080} src={backdrop() || undefined} textureOptions={BACKDROP_FIT} />
-        <view alpha={scrim() ? 1 : 0} width={1920} height={1080} src={scrim() || undefined} />
+        <Scenery alpha={backdrop() ? 1 : 0} src={backdrop()} textureOptions={BACKDROP_FIT} />
+        <Scrim src={scrim()} />
         <view alpha={props.held ? 0 : 1} width={1920} height={trackH()}>
           <view width={1920} height={trackH()}>
             <For each={frames.keys()}>
@@ -399,7 +404,7 @@ export default function Premiere(props) {
             alpha={facts().show ? 1 : 0}
             tokens={tokens()}
             onFactsEdge={(dir) => (vertical(dir) ? move(FACTS_ID, dir) : sideways(dir))}
-            onFactsPerson={(person) => router.to(`/person/${person.Id}`)}
+            onFactsPerson={(person) => page.onCellSelect({ kind: 'person', item: person })}
             onFactsStudio={(name) => router.to('/library/all', { studioName: name })}
           />
           <Episodes
@@ -416,6 +421,7 @@ export default function Premiere(props) {
             onEpisodeLong={(e) => page.onCellLong({ item: e, kind: 'card' })}
             onEpisodesFocus={() => {}}
             onSeasonShown={page.pickSeason}
+            onSeasonOpen={page.openSeason}
             onEpisodesResize={layout}
           />
           <view x={seerrPos().x} y={seerrPos().y} width={seerrPos().w} height={seerrPos().h} alpha={seerrPos().show ? 1 : 0}>
@@ -432,19 +438,21 @@ export default function Premiere(props) {
               border={{ width: 1, color: WHOLE_RING }}
             />
           </view>
-          {SLOTS.map((i) => (
-            <StageRail
-              ref={(n) => (refs.rails[i] = n)}
-              x={slots()[i].x}
-              y={slots()[i].y}
-              tokens={tokens()}
-              onRailEdge={(id, dir) => vertical(dir) && move(id, dir)}
-              onRailSelect={onRailSelect}
-              onRailLong={onRailLong}
-              onRailFocus={() => {}}
-              onRailNearEnd={onRailNearEnd}
-            />
-          ))}
+          <For each={pool.ids()}>
+            {(i) => (
+              <StageRail
+                ref={(n) => (refs.rails[i] = n)}
+                x={slotAt(i).x}
+                y={slotAt(i).y}
+                tokens={tokens()}
+                onRailEdge={(id, dir) => vertical(dir) && move(id, dir)}
+                onRailSelect={onRailSelect}
+                onRailLong={onRailLong}
+                onRailFocus={() => {}}
+                onRailNearEnd={onRailNearEnd}
+              />
+            )}
+          </For>
         </view>
       </view>
     </view>

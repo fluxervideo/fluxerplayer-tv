@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { CATALOGS, DETAILS_CATALOG as details, MEDIA_BAR_CATALOG as bar, PERSON_CATALOG as person, OPEN, arrange, blocks, entryOrder, parse, prune, screenTree, siblings, themeTree, widths } from './screenLayout.js'
+import { CATALOGS, DETAILS_CATALOG as details, MEDIA_BAR_CATALOG as bar, PERSON_CATALOG as person, OPEN, arrange, blocks, coverAt, entryOrder, parse, prune, screenTree, siblings, themeTree, widths } from './screenLayout.js'
 
 const root = fileURLToPath(new URL('./fixtures/', import.meta.url))
 const read = (path) => JSON.parse(readFileSync(root + path, 'utf8'))
@@ -51,6 +51,9 @@ const mediaBar = screenTree(good.screens, 'mediaBar', bar)
 assert.equal(`${mediaBar.type} ${mediaBar.height} ${mediaBar.gap}`, 'overlay 0.8 large', 'The media bar tree starts with an overlay as tall as it says')
 const kids = mediaBar.children
 assert.equal(`${kids[0].options.scrim} ${kids[2].options.style} ${kids[3].options.style} ${kids[3].align}`, 'start bars pair bottomEnd', 'and its blocks keep their options')
+assert.equal(`${kids[0].options.image} ${kids[0].options.position}`, 'thumb topEnd', 'down to the picture and the part of it kept in view')
+assert.deepEqual(coverAt('topEnd').resizeMode, { type: 'cover', clipX: 1, clipY: 0 }, 'A backdrop crops to keep its position in view')
+assert.deepEqual(coverAt(undefined).resizeMode, { type: 'cover', clipX: 0.5, clipY: 0.5 }, 'or its center')
 assert.equal(kids.length, 4, "Nothing comes back that the bar's tree leaves out")
 assert.equal(themeTree(good.screens, 'watch', details) || themeTree(good.screens, 'futureScreen', details), null, "A screen this app doesn't draw is passed over")
 assert.equal(themeTree(null, 'details', details) || themeTree({ details: 'column' }, 'details', details), null, 'and so is a theme without trees')
@@ -100,6 +103,8 @@ assert.equal(`${laid.blocks.overview.x} ${laid.blocks.overview.y}`, '250 50', 'a
 const cast = laid.blocks.cast
 const similar = laid.blocks.similar
 assert.equal(`${cast.x} ${cast.y} ${cast.clip[1]} ${similar.x} ${similar.clip[0]} ${similar.clip[1]} ${laid.blocks.extras.clip[0]}`, '-446 217 54 27 0 527 473', "A rail slides inside its card, and its viewport isn't cut off")
+const railBox = laid.rails['0.1']
+assert.equal(`${railBox.x} ${railBox.w} ${railBox.h} ${railBox.reach}`, '27 946 100 473', 'A rail keeps its box and how far it can slide')
 const card = laid.cards['0.1']
 assert.equal(`${card.join(' ')} ${laid.size[1]}`, '0 197 1000 140 484', 'A card wraps its padded content')
 const overlay = parse({ type: 'column', children: [{ type: 'overlay', gap: 'none', height: 0.5, children: ['backdrop', { block: 'title', align: 'bottomEnd' }] }, 'actions'] }, details).root.children[0]

@@ -42,6 +42,7 @@ import { listenRemoteSearch, pendingRemoteSearch } from './remoteSearch.js'
 import { menuHold } from '../../ui/components/modals/menuHold.js'
 import { initialCardCount } from '../../utils/rowWindow.js'
 import { rewardsSearch } from '../../fluxer/fluxerGaming.js' // FLUXER
+import { seasonEpisodeCode } from '../../utils/episodeLabel.js'
 
 // The route isn't kept alive, so coming back from a result opens a fresh Search. Recent searches
 // stay on this device.
@@ -64,6 +65,9 @@ const CARET_BLINK_MS = 530
 const TABS_Y = 268
 const CONTENT_Y = 355
 const GRID_Y = 383
+// The "Still searching" line under the tabs, and the room it takes above the results.
+const STILL_H = 36
+const STILL_ROOM = STILL_H + 12
 const ROW_GAP = 40
 const CARD_GAP = 20
 const CHIPS_Y = 365
@@ -73,7 +77,7 @@ const withinGrace = (promise, ms) => Promise.race([promise, new Promise((resolve
 const jellyfinSubtitle = (item) => {
   switch (item.Type) {
     case 'Episode':
-      return `${item.SeriesName || ''} S${item.ParentIndexNumber != null ? item.ParentIndexNumber : '?'}E${item.IndexNumber != null ? item.IndexNumber : '?'}`
+      return [item.SeriesName, seasonEpisodeCode(item)].filter(Boolean).join(' ')
     case 'Program':
       return episodeLine(item) || item.ProductionYear || ''
     case 'Person':
@@ -189,6 +193,7 @@ export default function Search(props) {
   const [query, setQuery] = createSignal('')
   const [loading, setLoading] = createSignal(false)
   const [groups, setGroups] = createSignal([])
+  const [searchNo, setSearchNo] = createSignal(0)
   const [seerrResults, setSeerrResults] = createSignal([])
   const [gameResults, setGameResults] = createSignal([])
   // Seerr and Games answer after the library, so the page keeps searching instead of saying no results.
@@ -199,6 +204,7 @@ export default function Search(props) {
   const [grown, setGrown] = createSignal({})
   const [smartItems, setSmartItems] = createSignal([])
   const [smartSeerr, setSmartSeerr] = createSignal([])
+  const [smartQuery, setSmartQuery] = createSignal('')
   const [activeTab, setActiveTab] = createSignal('all')
   const [zone, setZoneSig] = createSignal('field')
   const [rowIndex, setRowIndex] = createSignal(0)
@@ -238,6 +244,13 @@ export default function Search(props) {
   const totalCount = () =>
     groups().reduce((sum, g) => sum + g.items.length, 0) + seerrResults().length + gameResults().length + smartItems().length + smartSeerr().length
   const hasResults = () => totalCount() > 0
+  // Names the sources still out, the way their rows and tabs do.
+  const stillSearching = createMemo(() => {
+    const pending = [seerrPending() && seerrLabel(), gamesPending() && $L('Games')].filter(Boolean)
+    return pending.length ? $L('Still searching {sources}').replace('{sources}', pending.join(' · ')) : ''
+  })
+  const stillLine = () => (hasResults() ? stillSearching() : '')
+  const stillRoom = () => (stillLine() ? STILL_ROOM : 0)
   const tabs = createMemo(() => {
     const list = []
     if (seerrResults().length) list.push({ id: 'seerr', label: `${seerrLabel()}: ${seerrResults().length}` })
@@ -249,11 +262,11 @@ export default function Search(props) {
   // The All tab: Smart Search first, then the type groups, then Seerr, then games.
   const rows = createMemo(() => {
     const raw = []
-    if (smartItems().length) raw.push({ id: 'smart', title: $L('Smart Search'), items: smartItems(), kind: 'jellyfin' })
+    if (smartItems().length) raw.push({ id: 'smart', title: $L('Smart Search'), items: smartItems(), kind: 'jellyfin', from: smartQuery() })
     if (smartSeerr().length) {
-      raw.push({ id: 'smartSeerr', title: $L('Smart Search on {name}').replace('{name}', seerrLabel()), items: smartSeerr(), kind: 'seerr' })
+      raw.push({ id: 'smartSeerr', title: $L('Smart Search on {name}').replace('{name}', seerrLabel()), items: smartSeerr(), kind: 'seerr', from: smartQuery() })
     }
-    groups().forEach((g) => raw.push({ id: g.key, title: g.title, items: g.items, kind: 'jellyfin' }))
+    groups().forEach((g) => raw.push({ id: g.key, title: g.title, items: g.items, kind: 'jellyfin', from: searchNo() }))
     if (seerrResults().length) raw.push({ id: 'seerr', title: seerrLabel(), items: seerrResults(), kind: 'seerr' })
     if (gameResults().length) raw.push({ id: 'games', title: $L('Games'), items: gameResults(), kind: 'game' })
     const serverUrl = getServerUrl()
@@ -278,6 +291,8 @@ export default function Search(props) {
       const shape = r.kind === 'jellyfin' ? SHAPES[aspectClassForType(r.items[0] && r.items[0].Type)] : SHAPES.poster
       return {
         key: r.id,
+        // The search these results came from. The row goes back to its first card when it changes.
+        from: r.from || r.items,
         i,
         h,
         hs,
@@ -293,6 +308,7 @@ export default function Search(props) {
       }
     })
   })
+  const rowOf = (node) => rows().find((r) => rowRefs[r.key] === node)
   // Where each row starts, with the rows near focus at their own height and the rest at their
   // placeholder's.
   const activeRow = () => Math.min(rowIndex(), Math.max(0, rows().length - 1))
@@ -303,7 +319,7 @@ export default function Search(props) {
   const rowTops = createMemo(() => {
     const active = activeRow()
     const heights = rowHeights()
-    let y = CONTENT_Y
+    let y = CONTENT_Y + stillRoom()
     return rows().map((r) => {
       const top = y
       y += (Math.abs(r.i - active) <= 1 ? heights[r.i] : r.ph) + ROW_GAP
@@ -329,7 +345,7 @@ export default function Search(props) {
     const cellW = (cards[0] ? cards[0].w : 157) + CARD_GAP
     const columns = Math.max(1, Math.floor((1920 - lft - 120 + CARD_GAP) / cellW))
     // Each wrapped line is as tall as its tallest card, 30 apart.
-    let y = GRID_Y
+    let y = GRID_Y + stillRoom()
     for (let at = 0; at < cards.length; at += columns) {
       const line = cards.slice(at, at + columns)
       const lineH = line.reduce((m, c) => Math.max(m, c.h), 0)
@@ -402,7 +418,7 @@ export default function Search(props) {
     if (kbOpen()) return kb && kb.setFocus()
     if (zone() === 'tabs' && hasResults() && tabsRef) return tabsRef.setFocus()
     if (zone() === 'content' && hasResults()) {
-      const row = rows()[rowIndex()]
+      const row = rows()[activeRow()]
       const el = activeTab() === 'all' ? row && rowRefs[row.key] : gridRef
       if (el) return el.setFocus()
     }
@@ -551,6 +567,7 @@ export default function Search(props) {
       batch(() => {
         setUnified(uni)
         showResults(people || [])
+        setSearchNo(id)
         setGrown({})
         setRowIndex(0)
         setScroll(0)
@@ -627,22 +644,29 @@ export default function Search(props) {
     const s = settings.all()
     const info = seerrState().pluginInfo
     const enabled = !!s.useMoonfinPlugin && !!info && info.smartSearchEnabled === true
-    const none = () => {
-      setSmartItems([])
-      setSmartSeerr([])
-    }
+    const none = () => setSmart(q, [], [])
     if (!enabled || q.split(/\s+/).length < 2 || q.toLowerCase().indexOf('studio:') === 0) return none()
     api.smartSearch(q, SMART_SEARCH_LIMIT).then((res) => {
       if (id !== my.smartReq) return
       if (!res || res.Ready !== true) return none()
-      batch(() => {
-        setSmartItems(withoutBlockedItems(res.Items || []))
-        setSmartSeerr(seerrState().enabled && !isKidsMode(s) ? res.Seerr || [] : [])
-      })
+      setSmart(q, withoutBlockedItems(res.Items || []), seerrState().enabled && !isKidsMode(s) ? res.Seerr || [] : [])
     }).catch(() => {
       if (id === my.smartReq) none()
     })
   }
+  // Smart Search's rows go above the others, so a focused row moves and the page scrolls with it.
+  const setSmart = (q, items, seerr) =>
+    batch(() => {
+      const was = rowOf(activeElement())
+      const top = was && rowTops()[was.i]
+      setSmartQuery(q)
+      setSmartItems(items)
+      setSmartSeerr(seerr)
+      const row = was && rowOf(activeElement())
+      if (!row) return
+      setRowIndex(row.i)
+      setScroll(Math.max(0, scroll() + rowTops()[row.i] - top))
+    })
   // Recorded once a search returns, so the half-typed prefixes never reach the list.
   const remember = (q) => {
     rewardsSearch(q) // FLUXER: avatares y logros «buscar un texto»
@@ -903,9 +927,9 @@ export default function Search(props) {
         for (let p = n; p; p = p.parent) {
           if (p === tabsRef) return setZone('tabs') || true
           if (p === gridRef) return setZone('content') || true
-          const at = rows().findIndex((r) => rowRefs[r.key] === p)
-          if (at >= 0) {
-            setRowIndex(at)
+          const row = rowOf(p)
+          if (row) {
+            setRowIndex(row.i)
             setZone('content')
             return true
           }
@@ -926,10 +950,22 @@ export default function Search(props) {
           alpha={hasResults() ? 1 : 0}
           onTabSelect={onTabSelect}
         />
+        <view>
+          <Show when={stillLine()}>
+            <view x={left() + 60} y={CONTENT_Y}>
+              <Spinner size={STILL_H} />
+              <text fontFamily={font} fontSize={18} lineHeight={33} x={STILL_H + 10} y={(STILL_H - 33) / 2 + shift18} color={theme().os(0.7)}>
+                {stillLine()}
+              </text>
+            </view>
+          </Show>
+        </view>
         <view onCaptureEnter={hold.down} onCaptureEnterRelease={hold.up} onMenu={hold.menu} onPlay={hold.play} onPlayPause={hold.play}>
           <For each={rowsKeyed.keys()}>
             {(k) => {
               const row = rowsKeyed.item(k)
+              // A focused row that goes away hands focus to the one in its place.
+              onCleanup(() => rowRefs[k] === activeElement() && later(focusZone, 0))
               return (
                 <SearchRow
                   ref={(n) => (rowRefs[k] = n)}
@@ -996,7 +1032,7 @@ export default function Search(props) {
           <Show when={searching() && !hasResults()}>
             <Spinner x={middle() - 36} y={348} size={72} />
             <text fontFamily={font} fontSize={18} lineHeight={33} x={middle()} y={440 + shift18} mountX={0.5} color={theme().os(0.7)}>
-              {$L('Searching...')}
+              {(!loading() && stillSearching()) || $L('Searching...')}
             </text>
           </Show>
         </view>

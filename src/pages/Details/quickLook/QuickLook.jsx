@@ -11,6 +11,7 @@ import { byKey } from '../../../ui/components/details/keyed.js'
 import { taglineBlock, textWidth, wrapLines } from '../../../ui/components/details/measure.js'
 import { cssShift, fontFor, uiFont } from '../../../ui/text.js'
 import { theme } from '../../../ui/theme.js'
+import Scenery, { usePageBleed } from '../../../ui/components/previews/Scenery.jsx'
 import { hex } from '../../../ui/color.js'
 import { scrimSrc } from '../../../utils/scrimImage.js'
 import { isInside } from '../../../app/PageStack.jsx'
@@ -51,6 +52,7 @@ const NONE = { x: 0, y: 0, show: false }
 // their own do, so it covers the longest drawer.
 const TRACK_H = 100000
 const SCROLL = { y: { duration: 220, easing: 'ease-out' } }
+const SLIDE = { x: { duration: 220, easing: 'ease-out' } }
 const GONE = {
   k: '', i: -1, x: 0, w: 0, edge: 1, name: '', count: '', countX: 0, nameW: 0, textY: 0, trackY: 0, trackW: 0, share: 0, total: 0, dot: null, dotX: 0, dotY: 0,
   font: 'roboto', countFont: 'roboto',
@@ -66,6 +68,7 @@ const surfaceRgb = () => {
 
 export default function QuickLook(props) {
   const [open, setOpen] = createSignal(false)
+  const past = usePageBleed()
   const [focused, setFocused] = createSignal(false)
   const [surface, setSurface] = createSignal('#101010ff')
   const [backdrop, setBackdrop] = createSignal('')
@@ -80,6 +83,15 @@ export default function QuickLook(props) {
   const [seasons, setSeasons] = createSignal([])
   const [seasonsPos, setSeasonsPos] = createSignal(NONE)
   const [seasonCur, setSeasonCur] = createSignal(0)
+  const [seasonShift, setSeasonShift] = createSignal(0)
+  // The season row slides by the least that shows the whole focused card.
+  const pickSeason = (i) => {
+    const c = untrack(seasons)[i]
+    if (!c) return
+    setSeasonCur(i)
+    const at = untrack(seasonShift)
+    setSeasonShift(c.x < at ? c.x : c.x + c.w > at + W ? c.x + c.w - W : at)
+  }
   const [openRing, setOpenRing] = createSignal('#00a4dcff')
   const [accent, setAccent] = createSignal('#00a4dcff')
   const [dl, setDl] = createSignal({ x: 0, y: 0, bars: downloadsLayout(null) })
@@ -144,6 +156,7 @@ export default function QuickLook(props) {
           setZone('actions')
           scrollTo(0, false)
           setSeasonCur(0)
+          setSeasonShift(0)
           if (refs.actions) refs.actions.selectFirst()
         }
         setOpen(true)
@@ -396,11 +409,10 @@ export default function QuickLook(props) {
       onUp={own((z) => move(z, 'up'))}
       onDown={own((z) => move(z, 'down'))}
       onLeft={own((z) => {
-        // Focus doesn't scroll the season row, so a card past its edge stays cut off.
-        if (z === SEASONS_ID && untrack(seasonCur) > 0) setSeasonCur(untrack(seasonCur) - 1)
+        if (z === SEASONS_ID && untrack(seasonCur) > 0) pickSeason(untrack(seasonCur) - 1)
       })}
       onRight={own((z) => {
-        if (z === SEASONS_ID && untrack(seasonCur) < untrack(seasons).length - 1) setSeasonCur(untrack(seasonCur) + 1)
+        if (z === SEASONS_ID && untrack(seasonCur) < untrack(seasons).length - 1) pickSeason(untrack(seasonCur) + 1)
       })}
       onEnter={own((z) => {
         if (z === OPEN_ID) return props.page.openFullPage(v.item, true)
@@ -410,19 +422,21 @@ export default function QuickLook(props) {
         else if (s) props.page.openFullPage(s.raw, false)
       })}
     >
-      <view width={1920} height={1080} color="#0000009e" />
-      <view x={DRAWER_X} width={DRAWER_W} height={1080} color={surface()}>
-        <view width={EDGE} height={1080} color="#ffffff1a" />
-        <view x={EDGE} width={INNER_W} height={SCROLL_H} clipping>
-          <view transition={glide() ? SCROLL : undefined} y={-scroll()} width={INNER_W} height={TRACK_H}>
+      <Scenery color="#0000009e" />
+      <Scenery x={DRAWER_X} width={DRAWER_W} color={surface()} />
+      <Scenery x={DRAWER_X} width={EDGE} color="#ffffff1a" />
+      <view x={DRAWER_X} width={DRAWER_W} height={1080}>
+        <view x={EDGE} y={-past().t} width={INNER_W + past().r} height={SCROLL_H + past().t} clipping>
+          <view transition={glide() ? SCROLL : undefined} y={past().t - scroll()} width={INNER_W} height={TRACK_H}>
             <view
               alpha={backdrop() ? 1 : 0}
-              width={INNER_W}
-              height={HEADER_H}
+              y={-past().t}
+              width={INNER_W + past().r}
+              height={HEADER_H + past().t}
               src={backdrop() || undefined}
               textureOptions={{ resizeMode: { type: 'cover', clipX: 0.5, clipY: 0.3 } }}
             />
-            <view alpha={backdrop() && fade() ? 1 : 0} width={INNER_W} height={HEADER_H} src={fade() || undefined} />
+            <view alpha={backdrop() && fade() ? 1 : 0} y={-past().t} width={INNER_W + past().r} height={HEADER_H + past().t} src={fade() || undefined} />
             <Draw list={list()} w={INNER_W} h={TRACK_H} />
             <SeerrStatusDownloads x={dl().x} y={dl().y} bars={dl().bars} />
             <StyledActions
@@ -448,7 +462,7 @@ export default function QuickLook(props) {
               onChipsEdge={onChipsEdge}
             />
             <view x={seasonsPos().x} y={seasonsPos().y} width={W} height={SEASON_H} alpha={seasonsPos().show ? 1 : 0} clipping>
-              <view width={TRACK_H} height={SEASON_H}>
+              <view transition={SLIDE} x={-seasonShift()} width={TRACK_H} height={SEASON_H}>
                 <For each={cards.keys()}>
                   {(k) => {
                     const s = () => cards.at(k)

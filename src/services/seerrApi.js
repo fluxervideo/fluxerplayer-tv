@@ -298,12 +298,12 @@ const normalizeKeys = (obj) => {
 	return result;
 };
 
-const pingOnce = async (sUrl, sToken) => {
+const pingOnce = async (sUrl, sToken, profile) => {
 	if (!sUrl || !sToken) {
 		throw new Error('Server URL and token required');
 	}
 
-	const result = await moonbaseFetch(sUrl, sToken, `/Moonfin/Ping`, {
+	const result = await moonbaseFetch(sUrl, sToken, `/Moonfin/Ping?profile=${encodeURIComponent(profile)}`, {
 		method: 'GET',
 		headers: {
 			'Accept': 'application/json',
@@ -327,9 +327,10 @@ const pingOnce = async (sUrl, sToken) => {
 };
 
 // More than one caller pings at launch, so a ping still on its way is shared.
-const sharedPing = sharePending((sUrl, sToken) => `${sUrl}|${sToken}`, pingOnce);
+const sharedPing = sharePending((sUrl, sToken, profile) => `${sUrl}|${sToken}|${profile}`, pingOnce);
 
-export const moonfinPing = (serverUrl, token) => sharedPing(serverUrl || jellyfinServerUrl, token || jellyfinAccessToken);
+// Brings the admin's defaults for that profile along.
+export const moonfinPing = (serverUrl, token, profile = 'tv') => sharedPing(serverUrl || jellyfinServerUrl, token || jellyfinAccessToken, profile);
 
 // The messages the admin wrote for this viewer, as the plugin sends them.
 export const getMoonfinMessages = async (serverUrl, token) => {
@@ -988,17 +989,12 @@ export const removeFailedRequest = async (requestId) => {
 	return request(`/request/${requestId}/remove`, {method: 'POST'});
 };
 
-export const getMyRequests = async (requestedByUserId, take = 50, skip = 0) => {
-	const result = await request(`/request?filter=all&requestedBy=${requestedByUserId}&take=${take}&skip=${skip}&sort=modified`);
-	return result;
-};
-
 // The Recent Requests read, everyone's or just the one user's.
-export const getRecentRequests = async (requestedBy, take = 15) =>
-	request(`/request?skip=0&take=${take}${requestedBy != null ? `&requestedBy=${requestedBy}` : ''}`);
+export const getRecentRequests = async (requestedBy, take = 15, skip = 0) =>
+	request(`/request?skip=${skip}&take=${take}${requestedBy != null ? `&requestedBy=${requestedBy}` : ''}`);
 
-export const getRecentlyAdded = async (take = 20) => {
-	return request(`/media?filter=allavailable&sort=mediaAdded&take=${take}`);
+export const getRecentlyAdded = async (take = 20, skip = 0) => {
+	return request(`/media?filter=allavailable&sort=mediaAdded&take=${take}&skip=${skip}`);
 };
 
 // The watchlist response needs reshaping before anything downstream can use it.
@@ -1205,7 +1201,6 @@ export default {
 	declineRequest,
 	retryRequest,
 	removeFailedRequest,
-	getMyRequests,
 	getRecentRequests,
 	getRecentlyAdded,
 	getWatchlist,

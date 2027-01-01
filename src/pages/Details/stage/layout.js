@@ -3,9 +3,10 @@
 import { cssShift, fontFor, themeSpacing } from '../../../ui/text.js'
 import { textWidth } from '../../../ui/components/details/measure.js'
 import { formatDetailReleaseDate } from '../../../utils/dateFormat.js'
-import { metaPieces, ratingValues } from '../modern/meta.js'
-import { ratingEntries, ratingsRow } from '../modern/hero.js'
+import { metaPieces } from '../modern/meta.js'
+import { ratingsRow } from '../modern/hero.js'
 import { drawStatusPill, drawStatusPills, statusPillH, statusPillsW, statusPillW } from '../statusPill.js'
+import { spacedLength } from '../../../ui/letterSpacing.js'
 
 // A Seerr title's TMDB art has no server blur, so a small size of it stands in for one.
 // shortcut: w300 stretched is softer than sharp but not a 20px blur, draw a real blur if it reads too crisp.
@@ -16,7 +17,7 @@ export const softExternal = (url, blur) => (blur > 0 && /image\.tmdb\.org|\/t\/p
 const spacedW = (str, size, weight, ls) => {
   const s = String(str)
   const inherit = /^neon-/.test(fontFor(s, weight)) ? themeSpacing() : 0
-  return textWidth(s, size, weight) + (ls ? (ls - inherit) * s.length : 0)
+  return textWidth(s, size, weight) + (ls ? (ls - inherit) * spacedLength(s) : 0)
 }
 
 export const txt = (out, k, x, y, str, size, weight, color, extra) => {
@@ -126,8 +127,7 @@ export const stageTechLine = (out, chips, x0, y0, maxW, t, { center = false, k =
 // source names off, as Quick Look does.
 export const stageRatings = (out, v, x0, y0, maxW, t, { center = false, labels } = {}) => {
   const s = v.settings
-  const entries = ratingEntries(ratingValues(v.item, s, v.mdbRatings || []))
-  if (!entries.length) return 0
+  if (!v.ratings.length) return 0
   const style = { labels: labels === false ? false : s.showRatingLabels !== false, badges: s.showRatingBadges !== false }
-  return ratingsRow(out, entries, x0, y0, maxW, style, t, center)
+  return ratingsRow(out, v.ratings, x0, y0, maxW, style, t, center)
 }

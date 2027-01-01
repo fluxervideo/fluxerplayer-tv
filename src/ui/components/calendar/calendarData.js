@@ -3,7 +3,7 @@ import { checkSeerr, seerrState } from '../../../state/seerr.js'
 import { api, getServerUrl, getApiKey } from '../../../services/jellyfinApi.js'
 import { loadCalendar, seriesProgress } from '../../../services/calendarApi.js'
 import { shiftedNow } from '../../../utils/clock.js'
-import { addDays, behindOnSeries, calendarAllows, followsSeries, isEpisode, startOfDay } from '../../../utils/calendarEntries.js'
+import { addDays, behindOnSeries, calendarAllows, followsSeries, inLibrary, isEpisode, startOfDay } from '../../../utils/calendarEntries.js'
 
 // The whole calendar window loaded once and filtered with the calendar settings. loadCalendar
 // caches the fetch, so each screen asks on its own.
@@ -56,6 +56,16 @@ export const filterCalendar = (all, s = settings.all()) => {
   }
 }
 
+// The settings that only show on some entries, for their preview to open on one of those.
+const LEADS = {
+  calendarShowBadges: (e) => !!e.badge,
+  calendarSpoilerSafe: (e) => isEpisode(e) && behindOnSeries(progress[e.itemId]),
+  calendarRequestButton: (e) => !e.monitored && !inLibrary(e) && e.tmdbId != null,
+}
+
+/** The entries the setting [key] shows on, none for a setting that shows on them all. */
+export const leadEntries = (key, entries) => (LEADS[key] ? entries.filter(LEADS[key]) : [])
+
 // The settings the views draw with, so a change from Settings redraws them.
 const LOOK_KEYS = [
   'calendarStyle', 'calendarScope', 'calendarShowEpisodes', 'calendarShowMovies', 'calendarLibraryIds', 'calendarShowSpecials',
@@ -64,4 +74,4 @@ const LOOK_KEYS = [
   'radarrCalendarShowPhysical', 'navbarPosition', 'visualTheme', 'customThemeId', 'oledMode', 'focusBorderColor',
   'clockDisplay', 'dateFormat', 'timeOffsetHours', 'calendarWeekStart',
 ]
-export const lookKey = () => LOOK_KEYS.map((k) => JSON.stringify(settings.get(k))).join('|')
+export const lookKey = (s = settings.all()) => LOOK_KEYS.map((k) => JSON.stringify(s[k])).join('|')

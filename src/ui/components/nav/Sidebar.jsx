@@ -12,6 +12,8 @@ import { textShadowCopies } from './textShadow.js'
 import { navBack } from './navBack.js'
 import { focusScroll } from './focusScroll.js'
 import SidebarRow from './SidebarRow.jsx'
+import { previewPalette } from '../previews/palette.js'
+import { useRunOut } from '../previews/Scenery.jsx'
 import SidebarMusicCard, { sidebarMusicHeight, CARD_KEYS } from '../music/SidebarMusicCard.jsx'
 import { planLine } from '../../../fluxer/fluxerPlan.js'
 import { hex2 } from '../../themeColor.js'
@@ -20,7 +22,8 @@ import { FluxerAvatarDecoration } from '../../../fluxer/FluxerDecoration.jsx' //
 
 // The classic sidebar: a 78px rail of icons down the left edge that opens to 280px with labels
 // while it holds focus. Music playing behind the screens adds its card under Settings, one more stop
-// after the last row.
+// after the last row. Settings' live preview draws it without the music, open when `opened` says so, and
+// passes the settings it's trying as `preview`.
 const ITEM_H = 68
 const ITEM_PITCH = 74
 const LIB_H = 50
@@ -54,12 +57,13 @@ export default function Sidebar(props) {
   const nav = { $store: store, $router: router }
   const friendsTick = friendsTicker()
   const [cur, setCur] = createSignal(1)
-  const [open, setOpen] = createSignal(false)
+  const [held, setOpen] = createSignal(false)
+  const open = () => held() || !!props.opened
   // FLUXER: la clave del grupo abierto (bibliotecas o un submenú del modo Gaming).
   const [openKey, setOpenKey] = createSignal(null)
   const [scroll, setScroll] = createSignal(0)
   const [mcur, setMcur] = createSignal(0)
-  const musicOn = () => audioPlayer.audio.active
+  const musicOn = () => !props.preview && audioPlayer.audio.active
   const rowNodes = {}
   let userNode
   // FLUXER: el plan, bajo el nombre.
@@ -68,7 +72,7 @@ export default function Sidebar(props) {
   const turnMs = highMs(200)
 
   const t = createMemo(() => theme())
-  const vis = createMemo(() => navVisibility(store, friendsTick()))
+  const vis = createMemo(() => navVisibility(store, friendsTick(), props.preview))
   const entries = createMemo(() => navEntries(vis(), { side: true }))
   // What each row opens, in row order.
   const rowEntries = createMemo(() => {
@@ -169,12 +173,15 @@ export default function Sidebar(props) {
   const maxScroll = () => Math.max(0, contentH() + NAV_PAD * 2 - navClipH())
   const railW = () => (open() ? SIDEBAR_OPEN_W : SIDEBAR_W)
   const itemW = () => railW() - NAV_PAD * 2
+  const fill = () => (props.preview ? previewPalette(props.preview).navbarRail : t().navOverlay)
+  const runOut = useRunOut()
+  const wash = createMemo(() => runOut({ w: railW() * SOLID, h: 1080 }))
   const fx = highMs(150)
   const widthMs = highMs(200)
   const grow = { duration: widthMs }
 
   const { avatar, name: userName, initial } = navUser(store)
-  const clock = navClock(() => vis().showClock)
+  const clock = navClock(() => vis().showClock, () => props.preview)
   // FLUXER: el fondo de la cabecera y del pie (el del menú, el doble de opaco) y el alto del pie.
   const band = () => {
     const c = t().navOverlay
@@ -296,13 +303,14 @@ export default function Sidebar(props) {
         return true
       }}
     >
-      <view width={railW() * SOLID} height={1080} color={t().navOverlay} alpha={open() ? 1 : 0} transition={{ width: grow }} />
+      <view x={wash().x} y={wash().y} width={wash().w} height={wash().h} color={fill()} alpha={open() ? 1 : 0} transition={{ width: grow }} />
       <view
         x={railW() * SOLID}
+        y={wash().y}
         width={railW() * (1 - SOLID)}
-        height={1080}
-        colorLeft={t().navOverlay}
-        colorRight={t().navOverlay.slice(0, 7) + '00'}
+        height={wash().h}
+        colorLeft={fill()}
+        colorRight={fill().slice(0, 7) + '00'}
         alpha={open() ? 1 : 0}
         transition={{ x: grow, width: grow }}
       />
@@ -374,16 +382,19 @@ export default function Sidebar(props) {
             </text>
           </view>
           <view>
-            <Show when={avatar()}>
-              <view
-                x={15}
-                y={15}
-                width={50}
-                height={50}
-                borderRadius={25}
-                src={avatar()}
-                textureOptions={{ resizeMode: { type: 'cover' } }}
-              />
+            {/* A fresh node per picture, since webOS once left a swapped src loaded but never drawn. */}
+            <Show when={avatar()} keyed>
+              {(src) => (
+                <view
+                  x={15}
+                  y={15}
+                  width={50}
+                  height={50}
+                  borderRadius={25}
+                  src={src}
+                  textureOptions={{ resizeMode: { type: 'cover' } }}
+                />
+              )}
             </Show>
           </view>
           {/* FLUXER: adorno del tema */}

@@ -10,7 +10,7 @@ import { goHome } from '../library/goHome.js'
 import { browseRefresh } from '../../../state/browseCache.js'
 import { isKidsMode } from '../../../utils/kidsMode.js'
 import { isLiveTvLibrary, librariesForNav } from '../../../utils/liveTvLibrary.js'
-import { isGameLibrary } from '../../../utils/gameLibrary.js'
+import { libraryIcon } from '../../../utils/libraryLook.js'
 import { isInGroup, state as partyState } from '../../../state/watchParty.js'
 import { friendsState } from './friends.js'
 import { relaunchToUpdate } from '../../../fluxer/fluxerUpdate.js' // FLUXER
@@ -23,27 +23,10 @@ import { quizOfferedTo } from '../../../fluxer/fluxerQuizOffer.js'
 import { menuLists, refreshMenuLists } from '../../../fluxer/fluxerMenuLists.js'
 import { activeOwner } from '../../../fluxer/fluxerHub.js'
 
-const ICON_BY_COLLECTION_TYPE = {
-  movies: 'movie_rounded',
-  tvshows: 'tv_rounded',
-  music: 'music_note_rounded',
-  books: 'menu_book_rounded',
-  audiobooks: 'menu_book_rounded',
-  livetv: 'live_tv_rounded',
-  homevideos: 'photo_library_rounded',
-  photos: 'photo_library_rounded',
-  boxsets: 'collections_bookmark_rounded',
-  playlists: 'playlist_play_rounded',
-}
-
-const libraryIcon = (lib) => {
-  if (isGameLibrary(lib.Id, lib.CollectionType, lib.Name)) return 'icons/nav_sports_esports.webp'
-  return `icons/nav_${ICON_BY_COLLECTION_TYPE[(lib.CollectionType || '').toLowerCase()] || 'video_library_rounded'}.webp`
-}
-
 // `store` is read so a computed that calls this re-runs when the libraries, Seerr or the settings
 // change, and `friendsTick` is a count the style bumps on onFriendsChange, so the Friends button
-// and its badge follow the plugin's answers. [prefs] are the settings Settings' live preview tries.
+// and its badge follow the plugin's answers. [prefs] are the settings Settings' live preview tries, and
+// it shows Messages with none to read.
 export const navVisibility = (store, friendsTick = 0, prefs = null) => {
   const s = store.settingsVersion >= 0 ? prefs || settings.all() : {}
   const seerr = store.seerrAvailable || store.seerrName ? seerrState() : seerrState()
@@ -71,7 +54,7 @@ export const navVisibility = (store, friendsTick = 0, prefs = null) => {
     showSyncPlay: !kids && s.syncplayEnabled !== false && s.showSyncPlayButton !== false,
     navLibraries,
     showLibraries: !kids && s.showLibrariesInToolbar !== false && navLibraries.length > 0,
-    showMessages: s.showServerMessagesButton === true && shell.messages > 0,
+    showMessages: s.showServerMessagesButton === true && (!!prefs || shell.messages > 0),
     // Only where the Achievement Badges plugin has friends switched on, so it never takes a color
     // slot for a button that can't open.
     showFriends: friends.social && s.showFriendsButton === true,

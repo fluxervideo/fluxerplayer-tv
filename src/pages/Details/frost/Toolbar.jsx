@@ -6,7 +6,9 @@ import { holdPress } from '../../../utils/longPress.js'
 import { buttonLook, tagFor, toolbarLayout, TAG_H } from './toolbar.js'
 import { wa } from './layout.js'
 import { tx } from '../../../ui/fx.js'
+import { useLit } from '../../../ui/components/previews/bleed.js'
 import { pointerFocus } from '../../../app/pointer.js'
+import { retainedIndex } from '../../../ui/components/details/keyed.js'
 
 // Frost's toolbar: Play a pill in the accent, the rest bare 90px icons that take a lighter platter
 // and grow when focused, with the label floating above on a dark tag. The pane is the ornament glass
@@ -35,7 +37,7 @@ export function Rim(props) {
 
 export default function Toolbar(props) {
   const [cur, setCur] = createSignal(0)
-  const [focused, setFocused] = createSignal(false)
+  const [focused, setFocused] = createSignal(useLit())
   const lk = () => props.look || LOOK
   const semi = () => uiFont('bold')
   const buttons = () => props.buttons || []
@@ -47,8 +49,8 @@ export default function Toolbar(props) {
   const sq = (r) => (props.pixel ? 0 : r)
 
   createEffect(
-    on(buttons, (list) => {
-      if (cur() >= list.length) setCur(Math.max(0, list.length - 1))
+    on(buttons, (list, before) => {
+      setCur(retainedIndex(list, before, cur()))
     }),
   )
 

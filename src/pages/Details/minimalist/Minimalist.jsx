@@ -4,6 +4,7 @@ import { activeElement } from '@solidtv/solid'
 import ActionButtons from '../../../ui/components/details/ActionButtons.jsx'
 import { cssShift, fontFor, themeSpacing } from '../../../ui/text.js'
 import { navOnLeft, rgba, sideNavRoom, theme } from '../../../ui/theme.js'
+import Scenery from '../../../ui/components/previews/Scenery.jsx'
 import { focusNav } from '../../../app/focus.js'
 import { isKidsMode } from '../../../utils/kidsMode.js'
 import { actionRow } from '../modern/actions.js'
@@ -97,7 +98,7 @@ export default function Minimalist(props) {
     page.setBehind(row.behind)
 
     // The episodes go first, since the rest stands on them.
-    const hasEpisodes = showsEpisodes(it.Type)
+    const hasEpisodes = showsEpisodes(it.Type) && (it.Type !== 'Episode' || v.showsSection('moreEpisodes'))
     const epW = 1920 - 56 - left
     let episodesH = 0
     if (hasEpisodes && episodes) {
@@ -242,9 +243,9 @@ export default function Minimalist(props) {
         return true
       }}
     >
-      <view width={1920} height={1080} color={theme().page} />
-      <view alpha={backdrop() ? 1 : 0} width={1920} height={1080} src={backdrop() || undefined} textureOptions={COVER} />
-      <view width={1920} height={1080} color={scrim()} />
+      <Scenery color={theme().page} />
+      <Scenery alpha={backdrop() ? 1 : 0} src={backdrop()} textureOptions={COVER} />
+      <Scenery color={scrim()} />
       <view alpha={props.held ? 0 : 1}>
         <view alpha={logo().show ? 1 : 0} x={logo().x} y={logo().y} width={logo().w} height={logo().h} src={logo().src || undefined} />
         <text
@@ -356,6 +357,7 @@ export default function Minimalist(props) {
           onEpisodesFocus={() => (m.zone = 'episodes')}
           onEpisodesResize={repaint}
           onSeasonShown={page.pickSeason}
+          onSeasonOpen={page.openSeason}
           onEpisodeSelect={(e) => page.onCellSelect({ kind: 'episode', item: e })}
           onEpisodeLong={(e) => page.onCellLong({ kind: 'episode', item: e })}
         />

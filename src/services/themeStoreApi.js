@@ -64,7 +64,7 @@ const entriesOf = (data, filePattern, fluxer) => {
 		}));
 };
 
-// One theme's JSON by its catalog file path, unchecked. The caller validates it with parseThemeSpec.
+// One theme's JSON by its catalog file path, unchecked. The caller validates it with parseExternalTheme.
 export const fetchThemeJson = fetchJson;
 
 // The catalog theme with this id, unchecked, or null when the catalog has none.

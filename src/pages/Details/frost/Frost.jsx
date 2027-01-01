@@ -10,6 +10,7 @@ import { byKey } from '../../../ui/components/details/keyed.js'
 import { textWidth, wrapLines } from '../../../ui/components/details/measure.js'
 import { cssShift, fontFor, themeSpacing, uiFont } from '../../../ui/text.js'
 import { navOnLeft, theme } from '../../../ui/theme.js'
+import Scenery, { Scrim } from '../../../ui/components/previews/Scenery.jsx'
 import { highMs } from '../../../ui/tier.js'
 import { hex } from '../../../ui/color.js'
 import { seerrBadgeStyle, spacedWidth, statusBanner, statusDot } from '../../../ui/components/seerr/look.js'
@@ -22,7 +23,7 @@ import { scrimSrc } from '../../../utils/scrimImage.js'
 import { formatDetailReleaseDate } from '../../../utils/dateFormat.js'
 import { formatDuration } from '../../../utils/helpers.js'
 import { actionRow } from '../modern/actions.js'
-import { groupEpisodesBySeason, seasonLabel } from '../nouveau/nouveauSeasons.js'
+import { groupEpisodesBySeason, seasonLabel, showsSeasonTabs } from '../nouveau/nouveauSeasons.js'
 import { ACTIONS, NAVBAR, collectionGroups, collectionLabel, resumeLine, stageTrackChoices } from '../stage/stageRules.js'
 import { seerrSeasonCards } from '../stage/stops.js'
 import { seerrFactsAndStreaming } from '../../../utils/seerrMediaFacts.js'
@@ -55,6 +56,7 @@ const TABS = {
   chapters: { label: () => $L('Chapters'), src: 'icons/cls_chapter.webp' },
   extras: { label: () => $L('Extras'), icon: 'core_video_library_outlined' },
   related: { label: () => $L('More Like This'), icon: 'core_grid_view' },
+  collections: { label: () => $L('Collections'), icon: 'core_collections_bookmark_outlined' },
   details: { label: () => $L('Details'), icon: 'core_info_outline' },
 }
 const SEGMENT_LABELS = { recommendations: () => $L('Recommendations'), similar: () => $L('Similar'), about: () => $L('About') }
@@ -247,9 +249,10 @@ export default function Frost(props) {
     // A single chapter is the whole title, so it takes two to make a tab.
     const chapters = v.showsSection('chapters') && !seerrOnly && (it.Chapters || NONE).length > 1 ? it.Chapters.length : 0
     const similar = v.similar || NONE
+    const parentPosters = (v.collectionSections || NONE).reduce((acc, section) => acc.concat(section.items), [])
     const tabList = frostTabs(it, {
       seerrOnly, showsSection: v.showsSection, items: collectionPosters.length, seasons: seerrSeasons.length, cast: cast.length,
-      chapters, extras: extras.length, related: seerrOnly ? segments.length : similar.length, seerr: segments.length,
+      chapters, extras: extras.length, related: seerrOnly ? segments.length : similar.length, collections: parentPosters.length, seerr: segments.length,
     })
     const cur = untrack(tab)
     const shownTab = tabList.indexOf(cur) >= 0 ? cur : 'overview'
@@ -258,11 +261,12 @@ export default function Frost(props) {
     let posters = NONE
     if (shownTab === 'items') posters = collectionPosters
     else if (shownTab === 'related' && !seerrOnly) posters = similar
+    else if (shownTab === 'collections') posters = parentPosters
     else if (shownSegment === 'recommendations') posters = v.seerr.recommendationCards || NONE
     else if (shownSegment === 'similar') posters = v.seerr.similarCards || NONE
     let pillList = NONE
     let shownPill = 0
-    if (shownTab === 'episodes' && numbers.length > 1) {
+    if (shownTab === 'episodes' && showsSeasonTabs(it, seasonGroups)) {
       pillList = numbers.map((n) => ({ label: seasonLabel(n), season: n }))
       shownPill = numbers.indexOf(shownSeason)
     } else if (segs.length) {
@@ -427,7 +431,7 @@ export default function Frost(props) {
     ctx = {
       tab: m.tab, tabs: m.tabs, navbarTop: !untrack(navOnLeft), hasText: Boolean(next['overview:text']), tracks: trackList.length, pills: m.pills.length,
       shownPill: m.shownPill, start: m.start,
-      counts: { items: posters, episodes: m.seasonEpisodes.length, seasons: m.seerrSeasons.length, cast: m.cast.length, chapters: m.chapters, extras: m.extras.length, related: posters, seerr: posters },
+      counts: { items: posters, episodes: m.seasonEpisodes.length, seasons: m.seerrSeasons.length, cast: m.cast.length, chapters: m.chapters, extras: m.extras.length, related: posters, collections: posters, seerr: posters },
     }
     // The window's scroll holds until its content is too short for it, as an element's scrollTop does.
     setWscroll(Math.min(untrack(wscroll), windowMax()))
@@ -545,7 +549,8 @@ export default function Frost(props) {
     if (remembered && focusKey(remembered)) return
     let first = ctx.start
     if (ctx.tab === 'overview') first = ctx.hasText ? 'overview:text' : 'overview:track:0'
-    if (!focusKey(first)) focusKey(`tab:${ctx.tab}`)
+    // A tab with nothing to focus, like an overview without text or tracks, keeps focus on the buttons
+    if (!focusKey(first) && !focusKey(`${ctx.tab}:pill:0`)) toActions()
   }
   const step = (side) => {
     const key = untrack(fk)
@@ -593,8 +598,9 @@ export default function Frost(props) {
     if (key.indexOf(':pill:') > 0) {
       const pill = untrack(pills)[Number(key.split(':')[2])]
       if (!pill) return
-      if (pill.season != null) season = pill.season
-      else segment = pill.segment
+      if (pill.season == null) segment = pill.segment
+      else if (pill.selected) return props.page.openSeason(pill.season)
+      else season = pill.season
       delete memory[m.tab]
       drawTab()
       return
@@ -678,10 +684,10 @@ export default function Frost(props) {
       }}
       onBack={back}
     >
-      <view alpha={env() ? 1 : 0} width={1920} height={1080} src={env() || undefined} textureOptions={{ resizeMode: { type: 'cover' } }} />
-      <view alpha={envSoft() ? 1 : 0} width={1920} height={1080} src={envSoft() || undefined} textureOptions={{ resizeMode: { type: 'cover' } }} shader={softBlur()} />
-      <view width={1920} height={1080} color={dim()} />
-      <view alpha={vignette() ? 1 : 0} width={1920} height={1080} src={vignette() || undefined} />
+      <Scenery alpha={env() ? 1 : 0} src={env()} textureOptions={{ resizeMode: { type: 'cover' } }} />
+      <Scenery alpha={envSoft() ? 1 : 0} src={envSoft()} textureOptions={{ resizeMode: { type: 'cover' } }} shader={softBlur()} />
+      <Scenery color={dim()} />
+      <Scrim src={vignette()} />
       <view x={stg().x} y={stg().y} width={stg().w} height={stg().h} scale={stg().k} pivot={0} alpha={props.held ? 0 : 1}>
         <view x={36} y={18} width={win().w} height={win().h} borderRadius={66} color={look().glass} />
         {/* The window's content, art and rim scroll together inside its clip when a focused stop
@@ -719,14 +725,11 @@ export default function Frost(props) {
               <view alpha={tab() === 'overview' ? 1 : 0} width={win().w} height={win().h}>
                 <Draw list={ovList()} />
                 <view
-                  transition={tx({ scale: { duration: fx() } })}
                   alpha={ovText().show ? 1 : 0}
                   x={ovText().x}
                   y={ovText().y}
                   width={ovText().w}
                   height={ovText().h}
-                  pivot={0.5}
-                  scale={textOn() ? 1.02 : 1}
                 >
                   <view alpha={textOn() ? 1 : 0} width={ovText().w} height={ovText().h} borderRadius={30} color={ink('platter', '#ffffff24')} />
                   <view>

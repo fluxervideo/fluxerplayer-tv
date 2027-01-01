@@ -44,6 +44,8 @@ List the key changes included in this PR.
 ## Testing
 Describe how this change was tested.
 
+Tested on (TV make, model and OS version):
+
 - [ ] Tested on emulator
 - [ ] Tested on physical device
 - [ ] Manual testing completed
